@@ -1,0 +1,133 @@
+Prep
+	Install Rider, get JetBrains educational license
+	Learn about C# - differences from Java
+	Learn about Nuget (briefly)
+	Get github account and get added to LevisEdit project (ask mphipps)
+
+Setup Project
+	Make a project for the data structure
+	Make a project for the style control
+	Make a project for the text draw control
+	Make a project for the "shell" of the application
+
+---------------
+
+Data Structure
+	A document is a linked list of rows.
+	A row is a linked list of unsigned integer (uint32). 
+
+	A word is a string and a style id (uint32).
+	A wordMap is a Dictionary<uint32, word>. (Dictionary is C#'s HashMap).
+	You might ask - why not use a reference to word in row. References are 64 bits; uint32 is 32 bits.
+
+	A style is (probably incomplete list): name (user defined), fontname, font size, isBold, isUnderline, isItalic, isStrikeThrough, isSubscript, isSuperscript, backgroundColor, foregroundColor
+	A styleMap is a Dictionary<uint32, style>.
+
+	Data Structure needs to be able to read/write itself to a flat structure (memory area). You should make two different versions - JSON (easily readable) and a binary format. JSON can render to a string. The binary format should be an array of bytes (this will be hard - please design and ask for a review of your design). These formats should be as small as possible. Remember - the linked lists and dictionaries are expandable, but the flat version is fixed in size (i.e. we know how big items are).
+
+	Data Structure also needs to be able to import plain text. Give it a default style - foreground = white, background = black
+		- A "word" is any set of characters, split by a single space. If a document has multiple spaces, make a word to represent the extra spaces.
+
+	Build methods to support the style control:
+		getListOfStyles - returns all of the style objects
+		getStyleByName
+		updateStyleByName
+		insertNewStyle
+		deleteStyle(doomedStyle) - delete a style. Should fail if there are any items in the document with this style
+		deleteStyle(doomedStyle, replacementStyle) - delete a style. Anything in the document with the doomedStyle has its style changed.
+
+	Build methods to support the textDraw control
+		getAllRows
+		getWord(uint32)
+		getStyle(uint32)
+		uint32 replaceWordContents(uint32 word, string newString)
+		uint32 changeWordStyle(uint32 word, uint32 newStyle)
+		uint32 addWord(string newString, uint32 currentStyle)
+
+	Build methods to support the whole app
+		newDocument()
+		loadLevisDocument()
+		saveLevisDocument()
+		loadPlainText()
+		storePlainText()
+
+	Be careful with replaceWordContents  and changeWordStyle - these is not "just" changing word; that would change EVERY instance of a string in the document. Instead, this is creating a new word UNLESS a word exists that matches the new combination of contents and style.
+
+	Testing should be unit tests. Make sure that you test:
+		Import text, export the same text (ignore style). Make sure it matches. (This is called round-tripping).
+		Create (programmatically) several styles. Make some words in each of the styles. Round-trip both flat structure formats.	
+	
+---------------
+
+Style Control
+
+	The style control should allow user to choose a style, create a style, edit a style, delete a style.
+	It should show styles in their own style. That is - if I have a style that is bold and underline, show the style by name, bolded and underlined.
+	The control should be as small as possible in its "closed" state - a text box showing only the current style.
+	When the user wants to select a new style, they should open the style drop down and see all of the available styles.
+	There should also be a way for the user to add or delete a style.
+	Adding should show a panel, forcing the user to enter a name, and, at minimum, choose a font and size. 
+	Deleting should try to delete and, if it fails, prompt the user to choose a replacement.
+
+	The currently selected style should be a read-only property. 
+
+	Testing - build a (very) small application that "just" shows all of the currently available styles in a text control and has a style control.
+	Ensure that adding/deleting does what you would expect and on add/remove, trigger a re-render of the text control.
+
+---------------
+TextDraw Control
+	This is a UserDraw control - you must do all of the drawing yourself.
+	One of the big innovations intended for this project is that we cache our word drawing. So you need a Dictionary<uint32, IBitmap>. 	
+	When you encounter a word that is not in the cache, draw it into an IBitmap and insert it into the cache.
+	
+	To render:
+	foreach (row r in rows)
+		deltay = 0
+		foreach (item i in row)
+			draw(i,x,y)
+			x += i.width + spaceWidth // some width for a space; maybe 1/2 of the font size?
+			deltay = max(deltay, i.height)
+		y += deltay + vertSpace // a few pixels to separate rows
+
+	You will also need to draw a cursor and keep track of its location.
+
+	Handling key presses:
+	As the user types, they are building a word. We don't want to make every combination of their typing a real word - only when they hit "space".
+They do want to see what they type as they type it. You will show their text in place in the document.
+	Space gets special handling - that's where you have to make some decisions - is this a completely new word or an edit of a word? Then you have to update the data structure and redraw.
+
+	Some other important keys:
+	return/enter/newline - create a new row and update the cursor position. If done as an edit in the middle of a line, split the line.
+	tab - tabs in levisEdit should be a word that is rendered as four spaces. We never edit the tab "word". 
+	up/down/left/right - these move the cursor. The user can't move beyond the end of the row (right) or document(down) more than enough to enter new text. For example - if you have a line of text: "hello" - the user could move right until the cursor is at: "hello ". 
+	home - move the cursor to x=0, same row.
+	end - move the cursor to x=max, same row.
+	page up/down - move up/down to the next "paragraph" - defined by a row with no words (a blank line).
+
+---------------
+
+Shell - 
+	This is our "real" application. 
+	It should have a style control along the top and a menu that allows the user to chose options.
+	Load/Save/Quit should be in the menu, to start.
+	Load/Save should use the Data Structure's functions (binary mode)
+	The rest of the window should be a scrollable with the text draw control inside.
+	If the text has been modified and the app is exited, warn the user, allowing them to save (or save-as, if no filename is chosen) or abandon their changes.
+
+-----------------
+
+Stretch goals
+
+Search and Replace - this is a little tricky. The UI should allow me to search or search and replace. We have to iterate over the words because we could have multiple words with matching text. For the search term, we have to split it into words. For example - if I search for "hello world", I have to find all of the instances of "hello" and "world" in the word list. Let's say that "hello" maps to words 17, 23 and "world" maps to words 92, 193. I now have to search the document looking for (17 or 23) followed by (92 or 193). That's a match. When I replace, I use the style of the replaced text with the new text. If the styles vary, you can use the style of the first word. For example - if I want to replace "hello world" with "goodbye friend" and hello is underlined and world is bold, then "goodbye friend" should be just underlined.
+
+Selecting text - shift-arrow keys (and home/end/page up/down) should select text. Typing text should remove the selected text and replace it with the typed text. Control-c/x should put the text into the system's clipboard.
+
+Support paste - take the text from the system clipboard and insert it at the current cursor position
+
+Add print support - Avalonia has some support for taking a graphical control and printing it. Don't reinvent the wheel, here.
+
+Measure and consider - if we do a lot of editing, does it maybe make sense to add a reference in each word so that we build a reference linked list of all of the words with the same string?
+
+EMOJIS! - "word" doesn't necessarily have to be a TYPED word. Make an emoji class. Change the wordMap to <uint32, drawnThing> (pick a better name). emojis can't be edited, only added and removed. They don't really have a style, either. Add a UI for picking an emoji. Each emoji is its own drawnThing - don't try to have a group of emojis in a single drawnThing.
+
+Images - if we can have emojis, why not in-line images?
