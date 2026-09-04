@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using LevisEdit.Shell.UI;
 
 namespace LevisEdit.Shell;
 
