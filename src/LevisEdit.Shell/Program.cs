@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using System;
 using LevisEdit.Shell.UI;
+using LevisEdit.Shell.Core;
 
 namespace LevisEdit.Shell;
 
@@ -10,8 +11,14 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        using (CoreApplication _ = CoreApplication.Instance)
+        {
+            BuildAvaloniaApp()
+                .StartWithClassicDesktopLifetime(args);
+        }
+    }
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
