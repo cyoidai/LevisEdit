@@ -15,9 +15,9 @@ public class DocumentManager
     public DocumentManager()
     {}
 
-    public LevisDocument Create(string path)
+    public LevisDocument Create()
     {
-        LevisDocument document = new LevisDocument();
+        LevisDocument document = new();
         m_documents.Add(document);
         DocumentOpened?.Invoke(this, document);
         return document;
