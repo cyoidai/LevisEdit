@@ -1,0 +1,28 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:LevisEdit.Shell.UI.ViewModels"
+    x:DataType="vm:AboutLevisEditViewModel"
+    x:Class="LevisEdit.Shell.UI.Views.AboutLevisEdit"
+    SizeToContent="Height" Width="320"
+    Title="About LevisEdit"
+>
+    <Border Padding="16">
+        <StackPanel Spacing="8">
+            <!-- <Image Source="/UI/Assets/avalonia-logo.ico" Height="128" Width="128" /> -->
+            <TextBlock Text="LevisEdit" FontSize="24" FontWeight="Bold" TextAlignment="Center" />
+            <TextBlock Text="LevisEdit is a cross-platform, lightweight, structured text editor built primarily with .NET and AvaloniaUI." TextWrapping="Wrap" />
+            <StackPanel Spacing="4">
+                <!-- <TextBlock>
+                    <Run Text="{Binding Name}" />
+                    <Run Text="v" /><Run Text="{Binding Version}" />
+                </TextBlock> -->
+                <TextBlock Text="Copyright (c) 2026 mphipps1" />
+                <TextBlock Text="License: MIT" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Click="Close">OK</Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

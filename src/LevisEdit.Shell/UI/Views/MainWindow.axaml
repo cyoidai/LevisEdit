@@ -20,24 +20,46 @@
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Menu Grid.Row="0">
-            <MenuItem Header="File">
-                <MenuItem Header="_New..." />
+            <MenuItem Header="_File">
                 <Separator />
                 <MenuItem Header="_Save" />
                 <MenuItem Header="Save _As..." />
                 <MenuItem Header="Save All" />
                 <Separator />
-                <MenuItem Header="_Exit" Click="Exit" />
+                <MenuItem Header="_Exit" Click="Close" />
             </MenuItem>
-            <MenuItem Header="Edit">
+            <MenuItem Header="_Edit">
             </MenuItem>
-            <MenuItem Header="View">
+            <MenuItem Header="_View">
             </MenuItem>
-            <MenuItem Header="Tools">
+            <MenuItem Header="_Tools">
+                <MenuItem Header="_Theme">
+                    <MenuItem
+                        Header="_Default"
+                        ToggleType="Radio"
+                        GroupName="Theme"
+                        IsChecked="{Binding IsDefaultTheme}"
+                        Command="{Binding SetDefaultThemeCommand}"
+                    />
+                    <MenuItem
+                        Header="_Light"
+                        ToggleType="Radio"
+                        GroupName="Theme"
+                        IsChecked="{Binding IsLightTheme}"
+                        Command="{Binding SetLightThemeCommand}"
+                    />
+                    <MenuItem
+                        Header="_Dark"
+                        ToggleType="Radio"
+                        GroupName="Theme"
+                        IsChecked="{Binding IsDarkTheme}"
+                        Command="{Binding SetDarkThemeCommand}"
+                    />
+                </MenuItem>
                 <MenuItem Header="_Options..." />
             </MenuItem>
-            <MenuItem Header="Help">
-                <MenuItem Header="_About LevisEdit..." />
+            <MenuItem Header="_Help">
+                <MenuItem Header="_About LevisEdit..." Click="OpenAboutLevisEdit" />
             </MenuItem>
         </Menu>
         <TextBlock Grid.Row="1" Text="style toolbar" />
