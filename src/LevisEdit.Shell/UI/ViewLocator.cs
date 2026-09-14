@@ -2,7 +2,9 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Dock.Model.Core;
 using LevisEdit.Shell.UI.ViewModels;
+using LevisEdit.Shell.UI.Views;
 
 namespace LevisEdit.Shell.UI;
 
@@ -14,24 +16,20 @@ namespace LevisEdit.Shell.UI;
     Url = "https://docs.avaloniaui.net/docs/concepts/view-locator")]
 public class ViewLocator : IDataTemplate
 {
-    public Control? Build(object? param)
+    public Control Build(object? param)
     {
-        if (param is null)
-            return null;
+        ArgumentNullException.ThrowIfNull(param);
 
-        var name = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-        var type = Type.GetType(name);
-
-        if (type != null)
+        return param switch
         {
-            return (Control)Activator.CreateInstance(type)!;
-        }
-
-        return new TextBlock { Text = "Not Found: " + name };
+            AboutLevisEditViewModel => new AboutLevisEdit(),
+            MessageDialogViewModel => new MessageDialog(),
+            _ => new TextBlock { Text = $"No view for {param.GetType().Name}" }
+        };
     }
 
     public bool Match(object? data)
     {
-        return data is ViewModelBase;
+        return data is ViewModelBase or IDockable;
     }
 }

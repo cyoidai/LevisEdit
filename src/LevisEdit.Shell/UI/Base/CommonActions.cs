@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
-using LevisEdit.Document;
 using LevisEdit.Shell.Core;
+using LevisEdit.Shell.UI.ViewModels;
 
 namespace LevisEdit.Shell.UI.Base;
 
@@ -11,18 +11,51 @@ namespace LevisEdit.Shell.UI.Base;
 /// </summary>
 public static class CommonActions
 {
-    public static LevisDocument NewDocument()
+    public static async Task NewDocumentAsync()
     {
-        return CoreApplication.Instance.DocumentManager.Create();
+        CoreApplication.Instance.DocumentManager.Create();
     }
 
-    public static async Task<bool> SaveAsync()
+    public static async Task OpenDocumentAsync()
     {
-        throw new NotImplementedException();
+        await NotImplementedAsync();
     }
 
-    public static async Task<bool> SaveAllAsync()
+    /// <summary>
+    /// Saves the current document to disk. For temporary documents, this
+    /// function will handle the save as case.
+    /// </summary>
+    public static async Task SaveAsync()
     {
-        throw new NotImplementedException();
+        await NotImplementedAsync();
+    }
+
+    /// <summary>
+    /// Saves the current document as a file to disk.
+    /// </summary>
+    public static async Task SaveAsAsync()
+    {
+        await NotImplementedAsync();
+    }
+
+    public static async Task SaveAsCopyAsync()
+    {
+        await NotImplementedAsync();
+    }
+
+    public static async Task SaveAllAsync()
+    {
+        await NotImplementedAsync();
+    }
+
+    public static async Task<MessageDialogViewModel.StandardButton?> NotImplementedAsync()
+        => await ErrorAsync("Not implemented");
+    public static async Task<MessageDialogViewModel.StandardButton?> ErrorAsync(Exception e)
+        => await ErrorAsync(e.ToString());
+    public static async Task<MessageDialogViewModel.StandardButton?> ErrorAsync(string error)
+    {
+        return await DialogService.ShowDialogAsync<MessageDialogViewModel.StandardButton?>(
+            MessageDialogViewModel.Error(error)
+        );
     }
 }

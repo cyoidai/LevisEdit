@@ -21,10 +21,15 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Menu Grid.Row="0">
             <MenuItem Header="_File">
+                <MenuItem Header="_New" Command="{Binding NewCommand}" />
                 <Separator />
-                <MenuItem Header="_Save" />
-                <MenuItem Header="Save _As..." />
-                <MenuItem Header="Save All" />
+                <MenuItem Header="_Open..." Command="{Binding OpenCommand}" />
+                <MenuItem Header="Open Recent" x:Name="recentDocuments" />
+                <Separator />
+                <MenuItem Header="_Save" Command="{Binding SaveCommand}" />
+                <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" />
+                <MenuItem Header="Save As Copy..." Command="{Binding SaveAsCopyCommand}" />
+                <MenuItem Header="Save All" Command="{Binding SaveAllCommand}" />
                 <Separator />
                 <MenuItem Header="_Exit" Click="Close" />
             </MenuItem>
