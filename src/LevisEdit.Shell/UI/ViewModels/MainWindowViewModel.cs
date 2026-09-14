@@ -47,6 +47,12 @@ public partial class MainWindowViewModel : ViewModelBase
         await CommonActions.SaveAllAsync();
     }
 
+    [RelayCommand]
+    public static async Task AboutLevisEdit()
+    {
+        await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
+    }
+
     public static bool IsDefaultTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Default;
     public static bool IsLightTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Light;
     public static bool IsDarkTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Dark;

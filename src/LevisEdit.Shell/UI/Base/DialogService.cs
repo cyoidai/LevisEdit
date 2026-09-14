@@ -25,6 +25,8 @@ public static class DialogService
         return owner;
     }
 
+    public static async Task ShowDialogAsync(object viewModel)
+        => await ShowDialogAsync<bool?>(viewModel);
     public static async Task<TResult?> ShowDialogAsync<TResult>(object viewModel)
     {
         Window owner = GetActiveWindow();
