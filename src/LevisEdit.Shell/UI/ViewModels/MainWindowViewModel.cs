@@ -11,47 +11,13 @@ public partial class MainWindowViewModel : ViewModelBase
     public MainWindowViewModel()
     {}
 
-    [RelayCommand]
-    public static async Task New()
-    {
-        await CommonActions.NewDocumentAsync();
-    }
-
-    [RelayCommand]
-    public static async Task Open()
-    {
-        await CommonActions.OpenDocumentAsync();
-    }
-
-    [RelayCommand]
-    public static async Task Save()
-    {
-        await CommonActions.SaveAsync();
-    }
-
-    [RelayCommand]
-    public static async Task SaveAs()
-    {
-        await CommonActions.SaveAsAsync();
-    }
-
-    [RelayCommand]
-    public static async Task SaveAsCopy()
-    {
-        await CommonActions.SaveAsCopyAsync();
-    }
-
-    [RelayCommand]
-    public static async Task SaveAll()
-    {
-        await CommonActions.SaveAllAsync();
-    }
-
-    [RelayCommand]
-    public static async Task AboutLevisEdit()
-    {
-        await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
-    }
+    [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
+    [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();
+    [RelayCommand] public static async Task Save() => await CommonActions.SaveAsync();
+    [RelayCommand] public static async Task SaveAs() => await CommonActions.SaveAsAsync();
+    [RelayCommand] public static async Task SaveAsCopy() => await CommonActions.SaveAsCopyAsync();
+    [RelayCommand] public static async Task Options() => await CommonActions.NotImplementedAsync();
+    [RelayCommand] public static async Task AboutLevisEdit() => await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
 
     public static bool IsDefaultTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Default;
     public static bool IsLightTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Light;
