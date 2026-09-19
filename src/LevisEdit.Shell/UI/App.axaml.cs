@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using LevisEdit.Shell.Core;
 using LevisEdit.Shell.UI.ViewModels;
 using LevisEdit.Shell.UI.Views;
 
@@ -19,7 +20,7 @@ public partial class App : Application
         {
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(),
+                DataContext = new MainWindowViewModel(CoreApplication.Instance.DocumentManager),
             };
         }
 

@@ -9,7 +9,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Title = CoreApplication.ApplicationName;
     }
 
     public void Close(object? sender, RoutedEventArgs eventArgs)

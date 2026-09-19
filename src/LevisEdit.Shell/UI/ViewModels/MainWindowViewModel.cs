@@ -1,15 +1,40 @@
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Styling;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LevisEdit.Document;
+using LevisEdit.Shell.Core;
 using LevisEdit.Shell.UI.Base;
 
 namespace LevisEdit.Shell.UI.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
-    public MainWindowViewModel()
-    {}
+    [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
+    private readonly DocumentManager m_documentManager;
+
+    public MainWindowViewModel(DocumentManager documentManager)
+    {
+        m_documentManager = documentManager;
+        m_documentManager.DocumentOpened += OnDocumentOpened;
+        m_documentManager.DocumentClosed += OnDocumentClosed;
+    }
+
+    private void OnDocumentOpened(object? sender, LevisDocument document)
+    {
+        SetWindowTitle();
+        document.PathChanged += (_, _) => SetWindowTitle();
+        document.IsDirtyChanged += (_, _) => SetWindowTitle();
+    }
+
+    private void OnDocumentClosed(object? sender, LevisDocument document)
+    {
+        document.PathChanged -= (_, _) => SetWindowTitle();
+        document.IsDirtyChanged -= (_, _) => SetWindowTitle();
+        SetWindowTitle();
+    }
+
 
     [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
     [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();
@@ -25,4 +50,15 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] public static async Task SetDefaultTheme() => Application.Current?.RequestedThemeVariant = ThemeVariant.Default;
     [RelayCommand] public static async Task SetLightTheme() => Application.Current?.RequestedThemeVariant = ThemeVariant.Light;
     [RelayCommand] public static async Task SetDarkTheme() => Application.Current?.RequestedThemeVariant = ThemeVariant.Dark;
+
+    private void SetWindowTitle()
+    {
+        LevisDocument? document = m_documentManager.Document;
+        if (document is null)
+            Title = CoreApplication.ApplicationName;
+        else
+            Title = document.IsDirty
+                ? document.FileName + "*"
+                : document.FileName;
+    }
 }
