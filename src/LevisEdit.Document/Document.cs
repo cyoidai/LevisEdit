@@ -37,7 +37,7 @@ public class LevisDocument
         Read();
     }
 
-    public void Append(TextWord word)
+    public void Append(IWord word)
     {
         if (m_rows.Count == 0)
             m_rows.Add(new List<uint>());

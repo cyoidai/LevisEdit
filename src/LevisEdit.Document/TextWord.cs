@@ -4,7 +4,7 @@ namespace LevisEdit.Document;
 /// This class represents a word in a Levis document that contains textual
 /// and styling information for that text.
 /// </summary>
-public class TextWord : BaseWord
+public partial class TextWord : BaseWord
 {
     private string m_content;
     private uint m_styleId;

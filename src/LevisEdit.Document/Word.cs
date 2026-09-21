@@ -21,3 +21,34 @@ public class BaseWord : IWord
         set => m_id = value;
     }
 }
+
+public class WordText : BaseWord
+{
+    protected string m_text = "";
+    public string Text
+    {
+        get => m_text;
+    }
+
+    public WordText(string text)
+    {
+        m_text = text;
+    }
+}
+
+public class CharWord : BaseWord
+{
+    protected char m_text;
+    public char Text
+    {
+        get => m_text;
+        set => m_text = value;
+    }
+
+    public CharWord(char c)
+    {
+       Text = c;
+    }
+}
+
+
