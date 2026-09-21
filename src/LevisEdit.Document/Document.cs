@@ -53,7 +53,7 @@ public class LevisDocument
         m_StyleList.Append(style);
     }
 
-    public IReadOnlyCollection<IWord> Words => m_wordList;
+   
     public IReadOnlyCollection<IStyle> Styles => m_styleMap.Values;
 
     /// <summary>
