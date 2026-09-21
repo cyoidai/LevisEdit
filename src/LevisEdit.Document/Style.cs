@@ -1,3 +1,5 @@
+using System.Drawing;
+
 namespace LevisEdit.Document;
 
 public interface IStyle
@@ -24,8 +26,8 @@ public class BaseStyle : IStyle
     protected bool is_strickthrough = false;
     protected bool is_subscript = false;
     protected bool is_superscript = false;
-    protected UInt32 background_color;
-    protected UInt32 text_color;
+    protected Color background_color;
+    protected Color text_color;
     public BaseStyle(string name)
     {
         m_name = name;
@@ -99,13 +101,13 @@ public class BaseStyle : IStyle
         set => is_strickthrough = value;
     }
 
-    public UInt32 BackgroundColor
+    public Color BackgroundColor
     {
         get => background_color;
         set => background_color = value;
     }
 
-    public UInt32 TextColor
+    public Color TextColor
     {
         get => text_color;
         set => text_color = value;

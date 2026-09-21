@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using Dock.Model.Core;
 using LevisEdit.Shell.UI.ViewModels;
 using LevisEdit.Shell.UI.Views;
 
@@ -30,6 +29,6 @@ public class ViewLocator : IDataTemplate
 
     public bool Match(object? data)
     {
-        return data is ViewModelBase or IDockable;
+        return data is ViewModelBase;
     }
 }

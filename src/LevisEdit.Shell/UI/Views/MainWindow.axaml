@@ -8,6 +8,7 @@
     x:Class="LevisEdit.Shell.UI.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
     Icon="/Assets/avalonia-logo.ico"
+    Title="{Binding Title}"
 >
     <Design.DataContext>
         <!--
@@ -28,8 +29,7 @@
                 <Separator />
                 <MenuItem Header="_Save" Command="{Binding SaveCommand}" />
                 <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" />
-                <MenuItem Header="Save As Copy..." Command="{Binding SaveAsCopyCommand}" />
-                <MenuItem Header="Save All" Command="{Binding SaveAllCommand}" />
+                <MenuItem Header="Save As _Copy..." Command="{Binding SaveAsCopyCommand}" />
                 <Separator />
                 <MenuItem Header="_Exit" Click="Close" />
             </MenuItem>
@@ -61,7 +61,7 @@
                         Command="{Binding SetDarkThemeCommand}"
                     />
                 </MenuItem>
-                <MenuItem Header="_Options..." />
+                <MenuItem Header="_Options..." Command="{Binding OptionsCommand}" />
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="_About LevisEdit..." Command="{Binding AboutLevisEditCommand}" />
