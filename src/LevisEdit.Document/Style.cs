@@ -26,6 +26,7 @@ public class BaseStyle : IStyle
     protected bool is_strikethrough = false;
     protected bool is_subscript = false;
     protected bool is_superscript = false;
+    protected double m_spaceBeneath = 0.5;
     protected Color background_color;
     protected Color text_color;
     public BaseStyle(string name)
@@ -111,6 +112,12 @@ public class BaseStyle : IStyle
     {
         get => text_color;
         set => text_color = value;
+    }
+
+    public double SpaceBeneath
+    {
+        get => m_spaceBeneath;
+        set => m_spaceBeneath = value;
     }
 
     /// <summary>Alias of <see cref="Name"/></summary>
