@@ -131,3 +131,5 @@ Measure and consider - if we do a lot of editing, does it maybe make sense to ad
 EMOJIS! - "word" doesn't necessarily have to be a TYPED word. Make an emoji class. Change the wordMap to <uint32, drawnThing> (pick a better name). emojis can't be edited, only added and removed. They don't really have a style, either. Add a UI for picking an emoji. Each emoji is its own drawnThing - don't try to have a group of emojis in a single drawnThing.
 
 Images - if we can have emojis, why not in-line images?
+
+Multiple Docs at Once - Multiple tabs in the application and sharing styles between documents
