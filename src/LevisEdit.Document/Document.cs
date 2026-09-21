@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace LevisEdit.Document;
 
 /// <summary>
@@ -8,8 +10,9 @@ public class LevisDocument
     private bool m_isTemporary;
     private string m_path;
     private bool m_isDirty;
-    private readonly List<List<uint>> m_rows = [];
-    private readonly Dictionary<uint, IWord> m_wordMap = new();
+    private readonly List<IWord> m_rawDoc = new();
+    private readonly List<IWord> m_wordList = new();
+    private readonly ObservableCollection<IStyle> m_StyleList = new();
     private readonly Dictionary<uint, IStyle> m_styleMap = new();
     private uint m_wordIdCounter = 0;
     private uint m_styleIdCounter = 0;
@@ -39,11 +42,7 @@ public class LevisDocument
 
     public void Append(IWord word)
     {
-        if (m_rows.Count == 0)
-            m_rows.Add(new List<uint>());
-        word.Id = ++m_wordIdCounter;
-        m_rows.Last().Add(word.Id);
-        m_wordMap.Add(word.Id, word);
+        m_rawDoc.Append(word);
     }
 
     public void AddStyle(IStyle style)
@@ -51,9 +50,11 @@ public class LevisDocument
         uint styleId = ++m_styleIdCounter;
         style.Id = styleId;
         m_styleMap.Add(style.Id, style);
+        
+        m_StyleList.Append(style);
     }
 
-    public IReadOnlyCollection<IWord> Words => m_wordMap.Values;
+    public IReadOnlyCollection<IWord> Words => m_wordList;
     public IReadOnlyCollection<IStyle> Styles => m_styleMap.Values;
 
     /// <summary>
