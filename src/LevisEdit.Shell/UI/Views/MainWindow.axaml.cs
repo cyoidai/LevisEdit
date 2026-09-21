@@ -1,6 +1,7 @@
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using LevisEdit.Shell.Core;
+using LevisEdit.Shell.UI.Base;
 
 namespace LevisEdit.Shell.UI.Views;
 
@@ -9,11 +10,26 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Title = CoreApplication.ApplicationName;
     }
 
-    public void Close(object? sender, RoutedEventArgs eventArgs)
+    private bool canClose = false;
+    public void Close(object? o, RoutedEventArgs e) => Close();
+    public async Task RequestCloseAsync()
     {
-        Close();
+        if (await CommonActions.CloseDocumentAsync())
+        {
+            canClose = true;
+            Close();
+        }
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!canClose)
+        {
+            _ = RequestCloseAsync();
+            e.Cancel = true;
+        }
+        base.OnClosing(e);
     }
 }

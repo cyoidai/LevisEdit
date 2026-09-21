@@ -1,57 +1,48 @@
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Styling;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LevisEdit.Document;
+using LevisEdit.Shell.Core;
 using LevisEdit.Shell.UI.Base;
 
 namespace LevisEdit.Shell.UI.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
-    public MainWindowViewModel()
-    {}
+    [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
+    private readonly DocumentManager m_documentManager;
 
-    [RelayCommand]
-    public static async Task New()
+    public MainWindowViewModel(DocumentManager documentManager)
     {
-        await CommonActions.NewDocumentAsync();
+        m_documentManager = documentManager;
+        m_documentManager.DocumentOpened += OnDocumentOpened;
+        m_documentManager.DocumentClosed += OnDocumentClosed;
     }
 
-    [RelayCommand]
-    public static async Task Open()
+    private void OnDocumentOpened(object? sender, LevisDocument document)
     {
-        await CommonActions.OpenDocumentAsync();
+        SetWindowTitle();
+        document.PathChanged += (_, _) => SetWindowTitle();
+        document.IsDirtyChanged += (_, _) => SetWindowTitle();
     }
 
-    [RelayCommand]
-    public static async Task Save()
+    private void OnDocumentClosed(object? sender, LevisDocument document)
     {
-        await CommonActions.SaveAsync();
+        document.PathChanged -= (_, _) => SetWindowTitle();
+        document.IsDirtyChanged -= (_, _) => SetWindowTitle();
+        SetWindowTitle();
     }
 
-    [RelayCommand]
-    public static async Task SaveAs()
-    {
-        await CommonActions.SaveAsAsync();
-    }
 
-    [RelayCommand]
-    public static async Task SaveAsCopy()
-    {
-        await CommonActions.SaveAsCopyAsync();
-    }
-
-    [RelayCommand]
-    public static async Task SaveAll()
-    {
-        await CommonActions.SaveAllAsync();
-    }
-
-    [RelayCommand]
-    public static async Task AboutLevisEdit()
-    {
-        await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
-    }
+    [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
+    [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();
+    [RelayCommand] public static async Task Save() => await CommonActions.SaveAsync();
+    [RelayCommand] public static async Task SaveAs() => await CommonActions.SaveAsAsync();
+    [RelayCommand] public static async Task SaveAsCopy() => await CommonActions.SaveAsCopyAsync();
+    [RelayCommand] public static async Task Options() => await CommonActions.NotImplementedAsync();
+    [RelayCommand] public static async Task AboutLevisEdit() => await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
 
     public static bool IsDefaultTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Default;
     public static bool IsLightTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Light;
@@ -59,4 +50,15 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] public static async Task SetDefaultTheme() => Application.Current?.RequestedThemeVariant = ThemeVariant.Default;
     [RelayCommand] public static async Task SetLightTheme() => Application.Current?.RequestedThemeVariant = ThemeVariant.Light;
     [RelayCommand] public static async Task SetDarkTheme() => Application.Current?.RequestedThemeVariant = ThemeVariant.Dark;
+
+    private void SetWindowTitle()
+    {
+        LevisDocument? document = m_documentManager.Document;
+        if (document is null)
+            Title = CoreApplication.ApplicationName;
+        else
+            Title = document.IsDirty
+                ? document.FileName + "*"
+                : document.FileName;
+    }
 }
