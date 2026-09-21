@@ -25,14 +25,21 @@ public class BaseWord : IWord
 public class WordText : BaseWord
 {
     protected string m_text = "";
+    protected IStyle m_style;
     public string Text
     {
         get => m_text;
     }
 
-    public WordText(string text)
+    public IStyle Style
+    {
+        get => m_style;
+    }
+
+    public WordText(string text, IStyle style)
     {
         m_text = text;
+        m_style = style;
     }
 }
 

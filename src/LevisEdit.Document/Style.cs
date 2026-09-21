@@ -19,11 +19,11 @@ public class BaseStyle : IStyle
     protected uint m_id = 0;
     protected string font_name;
     protected string m_name;
-    protected byte font_size;
+    protected double font_size;
     protected bool is_bold = false;
     protected bool is_italic = false;
     protected bool is_underline = false;
-    protected bool is_strickthrough = false;
+    protected bool is_strikethrough = false;
     protected bool is_subscript = false;
     protected bool is_superscript = false;
     protected Color background_color;
@@ -43,7 +43,7 @@ public class BaseStyle : IStyle
         set => m_name = value;
     }
 
-    public byte FontSize
+    public double FontSize
     {
         get => font_size;
         set
@@ -97,8 +97,8 @@ public class BaseStyle : IStyle
 
     public bool IsStrikethrough
     {
-        get => is_strickthrough;
-        set => is_strickthrough = value;
+        get => is_strikethrough;
+        set => is_strikethrough = value;
     }
 
     public Color BackgroundColor
