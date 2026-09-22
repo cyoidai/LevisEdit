@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text;
 
 namespace LevisEdit.Document;
 
@@ -7,14 +8,13 @@ namespace LevisEdit.Document;
 /// </summary>
 public class LevisDocument
 {
-    private bool m_isTemporary;
-    private string m_path;
-    private bool m_isDirty;
-    private readonly List<IWord> m_rawDoc = new();
-    private readonly ObservableCollection<IStyle> m_StyleList = new();
-    private readonly Dictionary<uint, IStyle> m_styleMap = new();
-    private uint m_wordIdCounter = 0;
-    private uint m_styleIdCounter = 0;
+    private bool _isTemporary;
+    private string _path;
+    private bool _isDirty;
+    private readonly List<IWord> _words = new();
+    private readonly ObservableCollection<IStyle> _styleList = new();
+    private readonly Dictionary<uint, IStyle> _styleMap = new();
+    private uint _styleIdCounter = 0;
     private static uint s_bufferCounter = 0;
 
     /// <summary>
@@ -22,9 +22,9 @@ public class LevisDocument
     /// </summary>
     public LevisDocument()
     {
-        m_isTemporary = true;
-        m_path = $"/fake/path/Untitled-{s_bufferCounter++}";
-        m_isDirty = true;
+        _isTemporary = true;
+        _path = $"/fake/path/Untitled-{s_bufferCounter++}";
+        _isDirty = true;
     }
 
     /// <summary>
@@ -33,41 +33,43 @@ public class LevisDocument
     /// <param name="path">Path to file</param>
     public LevisDocument(string path)
     {
-        m_isTemporary = false;
-        m_path = path;
-        m_isDirty = false;
+        _isTemporary = false;
+        _path = path;
+        _isDirty = false;
         Read();
     }
 
-    public void Append(IWord word)
+    public void AppendWord(IWord word)
     {
-        m_rawDoc.Append(word);
+        _words.Add(word);
+        TextChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void AddStyle(IStyle style)
     {
-        uint styleId = ++m_styleIdCounter;
+        uint styleId = ++_styleIdCounter;
         style.Id = styleId;
-        m_styleMap.Add(style.Id, style);
-        
-        m_StyleList.Append(style);
+        _styleMap.Add(style.Id, style);
+        _styleList.Add(style);
     }
 
-   
-    public IReadOnlyCollection<IStyle> Styles => m_styleMap.Values;
+    /// <summary>
+    /// Gets the styles possessed by this document.
+    /// </summary>
+    public IReadOnlyCollection<IStyle> Styles => _styleMap.Values;
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
     /// This is returned to false when <see cref="Write"/> is called. Temporary
     /// documents are always dirty.
     /// </summary>
-    public bool IsDirty => m_isDirty;
+    public bool IsDirty => _isDirty;
 
     /// <summary>
     /// A temporary document describes an open document with an unset path. To
     /// mark a document no longer temporary, set a value for <see cref="Path"/>.
     /// </summary>
-    public bool IsTemporary => m_isTemporary;
+    public bool IsTemporary => _isTemporary;
 
     /// <summary>
     /// Gets or sets the absolute path of the file on disk.
@@ -80,18 +82,22 @@ public class LevisDocument
     /// </summary>
     public string Path
     {
-        get => m_path;
+        get => _path;
         set
         {
-            if (value != m_path)
+            if (value != _path)
             {
-                m_path = value;
-                m_isTemporary = false;
-                PathChanged?.Invoke(this, m_path);
+                _path = value;
+                _isTemporary = false;
+                PathChanged?.Invoke(this, _path);
             }
         }
     }
-    public string FileName => System.IO.Path.GetFileName(m_path);
+    /// <summary>
+    /// Gets the filename for this document on disk. This is simply an alias of
+    /// calling <see cref="System.IO.Path.GetFileName"/> on <see cref="Path"/>.
+    /// </summary>
+    public string FileName => System.IO.Path.GetFileName(_path);
 
     /// <summary>
     /// Reads <see cref="Path"/> and loads its contents into this object.
@@ -101,13 +107,13 @@ public class LevisDocument
     /// </exception>
     public void Read()
     {
-        if (m_isTemporary)
+        if (_isTemporary)
             throw new InvalidOperationException("Cannot read a temporary document from disk");
         throw new NotImplementedException();
-        if (m_isDirty is true)
+        if (_isDirty is true)
         {
-            m_isDirty = false;
-            IsDirtyChanged?.Invoke(this, m_isDirty);
+            _isDirty = false;
+            IsDirtyChanged?.Invoke(this, _isDirty);
         }
     }
 
@@ -119,16 +125,26 @@ public class LevisDocument
     /// </exception>
     public void Write()
     {
-        if (m_isTemporary)
+        if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
         throw new NotImplementedException();
-        if (m_isDirty is true)
+        if (_isDirty is true)
         {
-            m_isDirty = false;
-            IsDirtyChanged?.Invoke(this, m_isDirty);
+            _isDirty = false;
+            IsDirtyChanged?.Invoke(this, _isDirty);
         }
     }
 
     public event EventHandler<bool>? IsDirtyChanged;
     public event EventHandler<string>? PathChanged;
+    public event EventHandler<EventArgs>? TextChanged;
+
+    public override string ToString()
+    {
+        StringBuilder sb = new();
+        foreach (IWord word in _words)
+            if (word is TextWord textWord)
+                sb.Append(textWord.Text);
+        return sb.ToString();
+    }
 }

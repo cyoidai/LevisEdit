@@ -14,48 +14,10 @@ public interface IWord
 
 public class BaseWord : IWord
 {
-    protected uint m_id = 0;
+    protected uint _id = 0;
     public uint Id
     {
-        get => m_id;
-        set => m_id = value;
+        get => _id;
+        set => _id = value;
     }
 }
-
-public class WordText : BaseWord
-{
-    protected string m_text = "";
-    protected IStyle m_style;
-    public string Text
-    {
-        get => m_text;
-    }
-
-    public IStyle Style
-    {
-        get => m_style;
-    }
-
-    public WordText(string text, IStyle style)
-    {
-        m_text = text;
-        m_style = style;
-    }
-}
-
-public class CharWord : BaseWord
-{
-    protected char m_text;
-    public char Text
-    {
-        get => m_text;
-        set => m_text = value;
-    }
-
-    public CharWord(char c)
-    {
-       Text = c;
-    }
-}
-
-
