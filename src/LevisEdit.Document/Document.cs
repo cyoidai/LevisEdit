@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
+using System.IO;
 
 namespace LevisEdit.Document;
 
@@ -7,12 +9,12 @@ namespace LevisEdit.Document;
 /// </summary>
 public class LevisDocument
 {
+    private string name;
     private bool m_isTemporary;
     private string m_path;
     private bool m_isDirty;
-    private readonly List<IWord> m_rawDoc = new();
-    private readonly ObservableCollection<IStyle> m_StyleList = new();
-    private readonly Dictionary<uint, IStyle> m_styleMap = new();
+    private readonly List<IWord> m_WordList = new();
+    private  readonly ObservableCollection<IStyle> m_StyleList = new();
     private uint m_wordIdCounter = 0;
     private uint m_styleIdCounter = 0;
     private static uint s_bufferCounter = 0;
@@ -41,20 +43,15 @@ public class LevisDocument
 
     public void Append(IWord word)
     {
-        m_rawDoc.Append(word);
+        m_WordList.Add(word);
+        m_isTemporary = false;
     }
 
     public void AddStyle(IStyle style)
     {
-        uint styleId = ++m_styleIdCounter;
-        style.Id = styleId;
-        m_styleMap.Add(style.Id, style);
-        
-        m_StyleList.Append(style);
+        m_StyleList.Add(style);
     }
-
-   
-    public IReadOnlyCollection<IStyle> Styles => m_styleMap.Values;
+    
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
@@ -110,7 +107,57 @@ public class LevisDocument
             IsDirtyChanged?.Invoke(this, m_isDirty);
         }
     }
+    
+    
+    
+    /// <summary>
+    /// Helper functions to turn the document object into a JSON string
+    /// </summary>
+    private static string JsonifyStyles(LevisDocument doc, JsonSerializerOptions options,Dictionary<IStyle,int> usedStyles)
+    {
+        int id = 0;
+        string JsonString = "\"styles\":\n[\n";
+        foreach (var s in doc.m_StyleList)
+        {
+            if (!usedStyles.ContainsKey(s))
+            {
+                usedStyles.Add(s,id++);
+            }
+            
+            JsonString +=  JsonSerializer.Serialize(s,s.GetType(), options)+",\n";
+        }
+        return JsonString.Substring(0,JsonString.Length-2)+"\n]\n";
+    }
+    private static string JsonifyWords(LevisDocument doc, JsonSerializerOptions options,Dictionary<IStyle,int> usedStyles)
+    {
+        string JsonString = "\"words\":\n[\n";
+        
+        foreach (WordText s in doc.m_WordList)
+        {
+            JsonString += "{\n\t\"text\":\""+s.Text+"\",\n"
+                          + "\t\"styleID\":"+ usedStyles[s.Style]+"\n},\n";
+        }
+        return JsonString.Substring(0,JsonString.Length-2)+"\n]";
+    }
 
+    private static string JsonifyDocument(LevisDocument doc)
+    {
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+        
+        string JsonString = "{\n\"styleIDcount\":" + doc.m_StyleList.Count + ",\n";
+        
+        Dictionary<IStyle, int> usedStyles = new();
+        
+        JsonString += JsonifyStyles(doc, options,usedStyles) + ",\n";
+
+        JsonString+=JsonifyWords(doc,options,usedStyles);
+        
+        return JsonString + "\n}";
+    }
     /// <summary>
     /// Writes the current content of the document to <see cref="Path"/>.
     /// </summary>
@@ -119,13 +166,15 @@ public class LevisDocument
     /// </exception>
     public void Write()
     {
-        if (m_isTemporary)
-            throw new InvalidOperationException("Cannot write a temporary document to disk");
-        throw new NotImplementedException();
+        if (m_isTemporary){
+            m_isTemporary = false;
+            //prompt user to name the file, and then create the file
+        }
         if (m_isDirty is true)
         {
             m_isDirty = false;
             IsDirtyChanged?.Invoke(this, m_isDirty);
+            
         }
     }
 
