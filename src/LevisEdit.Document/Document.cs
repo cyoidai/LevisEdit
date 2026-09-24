@@ -47,7 +47,7 @@ public class LevisDocument
 
     public void AddStyle(IStyle style)
     {
-        uint styleId = ++_styleIdCounter;
+        uint styleId = _styleIdCounter++;
         style.Id = styleId;
         _styleMap.Add(style.Id, style);
         _styleList.Add(style);
