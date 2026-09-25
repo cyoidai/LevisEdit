@@ -7,17 +7,28 @@ namespace LevisEdit.Document;
 public interface IWord
 {
     /// <summary>
-    /// Gets or sets the unique identifier for this word in this document.
+    /// Gets or sets the style for this word.
     /// </summary>
-    public uint Id { get; set; }
+    public IStyle Style { get; set; }
 }
 
-public class BaseWord : IWord
+public class BaseWord<TStyle> : IWord
+    where TStyle : IStyle
 {
-    protected uint _id = 0;
-    public uint Id
+    protected TStyle _style;
+    public BaseWord(TStyle style)
     {
-        get => _id;
-        set => _id = value;
+        _style = style;
+    }
+    IStyle IWord.Style
+    {
+        get => Style;
+        set => Style = (TStyle)value;
+    }
+    /// <inheritdoc cref="IWord.Style"/>
+    public TStyle Style
+    {
+        get => _style;
+        set => _style = value;
     }
 }
