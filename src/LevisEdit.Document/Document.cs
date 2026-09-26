@@ -16,6 +16,8 @@ public class LevisDocument
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _styleIdCounter = 0;
     private static uint s_bufferCounter = 0;
+    public enum StorageFormat { Binary, JSON }
+    private StorageFormat _storageFormat;
 
     /// <summary>
     /// Creates a new blank temporary Levis document.
@@ -23,8 +25,9 @@ public class LevisDocument
     public LevisDocument()
     {
         _isTemporary = true;
-        _path = $"/fake/path/Untitled-{s_bufferCounter++}";
+        _path = $"/fake/path/Untitled-{s_bufferCounter++}.levis";
         _isDirty = true;
+        _storageFormat = StorageFormat.Binary;
     }
 
     /// <summary>
@@ -36,6 +39,10 @@ public class LevisDocument
         _isTemporary = false;
         _path = path;
         _isDirty = false;
+        if (System.IO.Path.GetExtension(path) == ".json")
+            _storageFormat = StorageFormat.JSON;
+        else
+            _storageFormat = StorageFormat.Binary;
         Read();
     }
 
@@ -98,6 +105,15 @@ public class LevisDocument
     /// calling <see cref="System.IO.Path.GetFileName"/> on <see cref="Path"/>.
     /// </summary>
     public string FileName => System.IO.Path.GetFileName(_path);
+
+    /// <summary>
+    /// Gets or sets the storage format to use when reading and writing to disk.
+    /// </summary>
+    public StorageFormat DiskStorageFormat
+    {
+        get => _storageFormat;
+        set => _storageFormat = value;
+    }
 
     /// <summary>
     /// Reads <see cref="Path"/> and loads its contents into this object.
