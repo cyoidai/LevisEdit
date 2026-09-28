@@ -14,7 +14,7 @@ public class LevisDocument
     private string _path;
     private bool _isDirty;
     private readonly List<IWord> _words = new();
-    private readonly ObservableCollection<TextStyle> _styleList = new();
+    private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _styleIdCounter = 0;
     private static uint s_bufferCounter = 0;
@@ -54,7 +54,7 @@ public class LevisDocument
         TextChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void AddStyle(TextStyle style)
+    public void AddStyle(IStyle style)
     {
         uint styleId = _styleIdCounter++;
         style.Id = styleId;
@@ -66,6 +66,8 @@ public class LevisDocument
     /// Gets the styles possessed by this document.
     /// </summary>
     public IReadOnlyCollection<IStyle> Styles => _styleMap.Values;
+
+    public IReadOnlyCollection<IWord> Words => _words;
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
@@ -116,9 +118,7 @@ public class LevisDocument
         get => _storageFormat;
         set => _storageFormat = value;
     }
-    
-    
-    
+
     /// <summary>
     /// Helper functions to turn a JSON string into a document
     /// </summary>
@@ -156,7 +156,7 @@ public class LevisDocument
 
         return results;
     }
-    
+
     private static LevisDocument DeJsonifyDocument(string json)
     {
         json=json.Replace("\n", "").Replace("\r", "").Replace("\t", "");
@@ -209,9 +209,9 @@ public class LevisDocument
         };
 
         string JsonString = "{";
-        
+
         Dictionary<IStyle, int> usedStyles = new();
-        
+
         JsonString += JsonifyStyles(this,usedStyles) + ",\n";
 
         JsonString+=JsonifyWords(this,usedStyles);
