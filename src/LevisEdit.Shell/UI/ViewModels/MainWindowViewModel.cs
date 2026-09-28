@@ -24,17 +24,19 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnDocumentOpened(object? sender, LevisDocument document)
     {
         SetWindowTitle();
-        document.PathChanged += (_, _) => SetWindowTitle();
-        document.IsDirtyChanged += (_, _) => SetWindowTitle();
+        document.PathChanged += OnDocumentPathChanged;
+        document.IsDirtyChanged += OnDocumentIsDirtyChanged;
     }
 
     private void OnDocumentClosed(object? sender, LevisDocument document)
     {
-        document.PathChanged -= (_, _) => SetWindowTitle();
-        document.IsDirtyChanged -= (_, _) => SetWindowTitle();
+        document.PathChanged -= OnDocumentPathChanged;
+        document.IsDirtyChanged -= OnDocumentIsDirtyChanged;
         SetWindowTitle();
     }
 
+    private void OnDocumentPathChanged(object? sender, string path) => SetWindowTitle();
+    private void OnDocumentIsDirtyChanged(object? sender, bool isDirty) => SetWindowTitle();
 
     [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
     [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();

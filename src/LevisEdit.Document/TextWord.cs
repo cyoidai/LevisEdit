@@ -4,34 +4,26 @@ namespace LevisEdit.Document;
 /// This class represents a word in a Levis document that contains textual
 /// and styling information for that text.
 /// </summary>
-public partial class TextWord : BaseWord
+public class TextWord : BaseWord<TextStyle>
 {
-    private string m_content;
-    private uint m_styleId;
+    private string _text;
 
     public TextWord(TextStyle style)
         : this(string.Empty, style)
     {}
     public TextWord(string content, TextStyle style)
+        : base(style)
     {
-        m_content = content;
-        m_styleId = style.Id;
+        _text = content;
     }
 
     /// <summary>Gets or sets the text content of this word</summary>
-    public string Content
+    public string Text
     {
-        get => m_content;
-        set => m_content = value;
+        get => _text;
+        set => _text = value;
     }
 
-    /// <summary>Gets or sets the style used by this word</summary>
-    public uint StyleId
-    {
-        get => m_styleId;
-        set => m_styleId = value;
-    }
-
-    /// <summary>Alias of <see cref="Content"/></summary>
-    public override string ToString() => m_content;
+    /// <summary>Alias of <see cref="Text"/></summary>
+    public override string ToString() => _text;
 }

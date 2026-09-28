@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using LevisEdit.Document;
 using LevisEdit.Shell.Core;
 using LevisEdit.Shell.UI.ViewModels;
 
@@ -26,9 +31,26 @@ public static class CommonActions
         return true;
     }
 
-    public static async Task OpenDocumentAsync()
+    public static async Task<bool> OpenDocumentAsync()
     {
-        await NotImplementedAsync();
+        if (!await CloseDocumentAsync())
+            return false;
+        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = [".levis", ".json"] };
+        IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
+        {
+            Title = "Open Document",
+            AllowMultiple = false,
+            FileTypeFilter = [levisDocumentType],
+            SuggestedFileType = levisDocumentType
+        });
+        if (files.Count >= 1)
+        {
+            IStorageFile file = files.First();
+            CoreApplication.Instance.DocumentManager.Open(file.Path.LocalPath);
+            return true;
+        }
+        return false;
+
     }
 
     /// <summary>
@@ -73,8 +95,13 @@ public static class CommonActions
     /// </summary>
     public static async Task<bool> SaveAsync()
     {
-        await NotImplementedAsync();
-        return true;
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null)
+            return true;
+        if (document.IsTemporary)
+            return await WriteDocument(document, saveAs: true);
+        else
+            return await WriteDocument(document, saveAs: false);
     }
 
     /// <summary>
@@ -82,14 +109,65 @@ public static class CommonActions
     /// </summary>
     public static async Task<bool> SaveAsAsync()
     {
-        await NotImplementedAsync();
-        return true;
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null) return true;
+        return await WriteDocument(document, saveAs: true);
     }
 
     public static async Task<bool> SaveAsCopyAsync()
     {
-        await NotImplementedAsync();
-        return true;
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null) return true;
+        // calling save as copy on a temporary document is same as save as
+        if (document.IsTemporary)
+            return await WriteDocument(document, saveAs: true);
+        else
+        {
+            string oldPath = document.Path;
+            LevisDocument.StorageFormat oldFormat = document.DiskStorageFormat;
+            bool success = await WriteDocument(document, saveAs: true);
+            if (success)
+            {
+                document.Path = oldPath;
+                document.DiskStorageFormat = oldFormat;
+            }
+            return success;
+        }
+    }
+
+    private static async Task<bool> WriteDocument(LevisDocument document, bool saveAs)
+    {
+        if (saveAs)
+        {
+            FilePickerFileType levisDocumentBinaryType = new("Levis Document") { Patterns = [".levis"] };
+            FilePickerFileType levisDocumentJsonType = new("Levis Document") { Patterns = [".json"] };
+            FilePickerSaveOptions options = new ()
+            {
+                Title = $"Choose a save location for {document.FileName}",
+                SuggestedFileName = Path.GetFileNameWithoutExtension(document.FileName) + ".levis",
+                ShowOverwritePrompt = true,
+                FileTypeChoices = [levisDocumentBinaryType, levisDocumentJsonType],
+                SuggestedFileType = levisDocumentBinaryType
+            };
+            IStorageFile? file = await DialogService.SaveFilePickerAsync(options);
+            if (file is null)
+                return false;
+            document.Path = file.Path.LocalPath;
+            if (file.Path.LocalPath.EndsWith(".json"))
+                document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
+            else
+                document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
+        }
+        try
+        {
+            document.Write();
+            return true;
+        }
+        catch (IOException e)
+        {
+            await ErrorAsync(e);
+        }
+        return false;
     }
 
     public static async Task<MessageDialogViewModel.StandardButton?> NotImplementedAsync()
