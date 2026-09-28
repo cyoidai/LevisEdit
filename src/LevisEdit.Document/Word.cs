@@ -9,24 +9,28 @@ public interface IWord
     /// <summary>
     /// Gets or sets the style for this word.
     /// </summary>
-    public IStyle Style { get; set; }
+    public IStyle? Style { get; set; }
 }
 
 public class BaseWord<TStyle> : IWord
     where TStyle : IStyle
 {
-    protected TStyle _style;
-    public BaseWord(TStyle style)
+    protected TStyle? _style;
+    public BaseWord()
+    {
+        _style = default;
+    }
+    public BaseWord(TStyle? style)
     {
         _style = style;
     }
-    IStyle IWord.Style
+    IStyle? IWord.Style
     {
         get => Style;
-        set => Style = (TStyle)value;
+        set => Style = (TStyle?)value;
     }
     /// <inheritdoc cref="IWord.Style"/>
-    public TStyle Style
+    public TStyle? Style
     {
         get => _style;
         set => _style = value;
