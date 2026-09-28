@@ -110,7 +110,7 @@ public partial class MessageDialog : DialogBase
         {
             MessageDialogViewModel.Severity.Information => (StreamGeometry?)this.FindResource("mui_Info"),
             MessageDialogViewModel.Severity.Question => (StreamGeometry?)this.FindResource("mui_Question"),
-            MessageDialogViewModel.Severity.Warning => (StreamGeometry?)this.FindResource("mui_Warning"),
+            MessageDialogViewModel.Severity.Warning => (StreamGeometry?)this.FindResource("mui_WarningRounded"),
             MessageDialogViewModel.Severity.Error => (StreamGeometry?)this.FindResource("mui_Error"),
             _ => null
         };
