@@ -8,10 +8,13 @@ public class TextWord : BaseWord<TextStyle>
 {
     private string _text;
 
+    public TextWord()
+        : this(string.Empty, default)
+    {}
     public TextWord(TextStyle style)
         : this(string.Empty, style)
     {}
-    public TextWord(string content, TextStyle style)
+    public TextWord(string content, TextStyle? style)
         : base(style)
     {
         _text = content;
