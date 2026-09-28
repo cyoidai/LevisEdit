@@ -13,16 +13,23 @@ public interface IStyle
     /// Gets or sets a user-defined name for this style.
     /// </summary>
     public string Name { get; set; }
+    /// <summary>
+    /// This value is true when there exists at least one word that is currently
+    /// using this style.
+    /// </summary>
+    public bool IsInUse { get; }
 }
 
 public class BaseStyle : IStyle
 {
     protected uint _id = 0;
     protected string _name;
+    protected bool _isInUse;
 
     public BaseStyle(string name)
     {
         _name = name;
+        _isInUse = false;
     }
     public uint Id
     {
@@ -33,6 +40,11 @@ public class BaseStyle : IStyle
     {
         get => _name;
         set => _name = value;
+    }
+    public bool IsInUse
+    {
+        get => _isInUse;
+        set => _isInUse = value;
     }
 
     /// <summary>Alias of <see cref="Name"/></summary>
