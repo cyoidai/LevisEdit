@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace LevisEdit.Document;
 
@@ -12,7 +14,7 @@ public class LevisDocument
     private string _path;
     private bool _isDirty;
     private readonly List<IWord> _words = new();
-    private readonly ObservableCollection<IStyle> _styleList = new();
+    private readonly ObservableCollection<TextStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _styleIdCounter = 0;
     private static uint s_bufferCounter = 0;
@@ -52,7 +54,7 @@ public class LevisDocument
         TextChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void AddStyle(IStyle style)
+    public void AddStyle(TextStyle style)
     {
         uint styleId = _styleIdCounter++;
         style.Id = styleId;
@@ -113,6 +115,107 @@ public class LevisDocument
     {
         get => _storageFormat;
         set => _storageFormat = value;
+    }
+    
+    
+    
+    /// <summary>
+    /// Helper functions to turn a JSON string into a document
+    /// </summary>
+    private static ObservableCollection<IStyle> GetJsonStyles(string json)
+    {
+        ObservableCollection<IStyle> results = new();
+        foreach (string s in Regex.Split(json,@"(?<=}),(?={)"))
+        {
+            results.Add(JsonSerializer.Deserialize<TextStyle>(s));
+        }
+        return results;
+    }
+
+    private static TextStyle GetStyleByName(string name, ObservableCollection<IStyle> styles)
+    {
+        foreach (TextStyle s in styles)
+        {
+            if (s.Name == name)
+            {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private static List<IWord> GetJsonWords(string json,ObservableCollection<IStyle> styles)
+    {
+        List<IWord> results = new();
+        foreach (string s in Regex.Split(json, @"(?<=}),(?={)"))
+        {
+            var temp=s.Replace("{","").Replace("}","");
+            var temps = temp.Split(":");
+            results.Add(new TextWord(temps[1].Substring(1, temps[1].Length - 2-",\"styleName\"".Length),GetStyleByName(temps[2].Replace("\"",""),styles)));
+        }
+
+        return results;
+    }
+    
+    private static LevisDocument DeJsonifyDocument(string json)
+    {
+        json=json.Replace("\n", "").Replace("\r", "").Replace("\t", "");
+        LevisDocument document = new LevisDocument();
+        ObservableCollection<IStyle> styles = GetJsonStyles(json.Substring(json.IndexOf("\"styles\""),json.IndexOf("\"words\"")-json.IndexOf("\"styles\"")-2).Replace("\"styles\":","").Replace("[","").Replace("]",""));
+        List<IWord> words = GetJsonWords(json.Substring(json.IndexOf("\"words\""),json.Length-json.IndexOf("\"words\"")-2).Replace("\"words\":[",""),styles);
+        return document;
+    }
+    /// <summary>
+    /// Helper functions to turn the document object into a JSON string
+    /// </summary>
+    private string JsonifyStyles(LevisDocument doc,Dictionary<IStyle,int> usedStyles)
+    {
+        int id = 0;
+        foreach (IStyle style in _styleList)
+        {
+            if (!usedStyles.ContainsKey(style))
+            {
+                usedStyles.Add(style, id);
+            }
+        }
+
+        return "\"styles\":\n"+JsonSerializer.Serialize(doc._styleList,typeof(ObservableCollection<TextStyle>));
+    }
+    private string JsonifyWords(LevisDocument doc,Dictionary<IStyle,int> usedStyles)
+    {
+        string JsonString = "\"words\":\n[\n";
+
+        if (_words.Count == 0)
+        {
+            return JsonString+"\n]";
+        }
+        else
+        {
+            foreach (TextWord s in _words)
+            {
+                JsonString += "{\n\t\"text\":\""+s.Text+"\",\n"
+                              + "\t\"styleName\":\""+ s.Style.Name+"\"\n},\n";
+            }
+            return JsonString.Substring(0,JsonString.Length-2)+"\n]";
+        }
+    }
+
+    public string JsonifyDocument()
+    {
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        string JsonString = "{";
+        
+        Dictionary<IStyle, int> usedStyles = new();
+        
+        JsonString += JsonifyStyles(this,usedStyles) + ",\n";
+
+        JsonString+=JsonifyWords(this,usedStyles);
+        return JsonString + "\n}";
     }
 
     /// <summary>
