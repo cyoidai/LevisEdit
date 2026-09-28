@@ -1,8 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace LevisEdit.Document;
 
 /// <summary>
 /// This interface represents a style for a Levis document.
 /// </summary>
+[JsonPolymorphic]
+[JsonDerivedType(typeof(TextStyle), "text")]
 public interface IStyle
 {
     /// <summary>
