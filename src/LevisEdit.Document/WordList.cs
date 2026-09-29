@@ -1,0 +1,53 @@
+using System.Collections;
+using System.Text;
+
+namespace LevisEdit.Document;
+
+/// <summary>
+/// This class is the data structure that maintains the words of a document.
+/// </summary>
+public class WordList : IEnumerable<IWord>
+{
+    private readonly List<IWord> _words = [];
+
+    public WordList()
+    {}
+
+    public void Append(IWord word) => Add(word);
+    public void Add(IWord word)
+    {
+        _words.Add(word);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Clear()
+    {
+        _words.Clear();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Shorthand for setting and getting only textual data from the document.
+    /// </summary>
+    public string Text
+    {
+        get
+        {
+            StringBuilder sb = new();
+            foreach (IWord word in _words)
+                if (word is TextWord textWord)
+                    sb.Append(textWord.Text);
+            return sb.ToString();
+        }
+        set
+        {
+            Clear();
+            _words.Add(new TextWord(value));
+        }
+    }
+
+    public event EventHandler<EventArgs>? Changed;
+
+    public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}

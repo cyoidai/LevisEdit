@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace LevisEdit.Document;
 
@@ -14,7 +12,7 @@ public class LevisDocument
     private bool _isTemporary;
     private string _path;
     private bool _isDirty;
-    private readonly List<IWord> _words = new();
+    private readonly WordList _words = new();
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _styleIdCounter = 0;
@@ -67,6 +65,7 @@ public class LevisDocument
     /// Gets the styles possessed by this document.
     /// </summary>
     public IReadOnlyCollection<IStyle> Styles => _styleMap.Values;
+    public IEnumerator<IWord> Words => _words.GetEnumerator();
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
@@ -117,9 +116,7 @@ public class LevisDocument
         get => _storageFormat;
         set => _storageFormat = value;
     }
-    
-    
-    
+
     /// <summary>
     /// Helper functions to turn a JSON string into a document
     /// </summary>
@@ -162,7 +159,7 @@ public class LevisDocument
 
             IStyle? style = GetStyleByName(styleName);
 
-            
+
             _words.Add(new TextWord(text, (TextStyle)style));
         }
     }
@@ -257,12 +254,17 @@ public class LevisDocument
     public event EventHandler<string>? PathChanged;
     public event EventHandler<EventArgs>? TextChanged;
 
-    public override string ToString()
+    /// <inheritdoc cref="WordList.Text"/>
+    public string Text
     {
-        StringBuilder sb = new();
-        foreach (IWord word in _words)
-            if (word is TextWord textWord)
-                sb.Append(textWord.Text);
-        return sb.ToString();
+        get => _words.Text;
+        set => _words.Text = value;
+    }
+    /// <inheritdoc cref="WordList.Text"/>
+    public override string ToString() => _words.Text;
+
+    public void Clear()
+    {
+        throw new NotImplementedException();
     }
 }
