@@ -28,6 +28,7 @@ public class LevisDocument
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
+        PropagateEvents();
     }
 
     /// <summary>
@@ -43,13 +44,19 @@ public class LevisDocument
             _storageFormat = StorageFormat.JSON;
         else
             _storageFormat = StorageFormat.Binary;
+        PropagateEvents();
         Read();
+    }
+
+    private void PropagateEvents()
+    {
+        _words.Changed += (o, e) => ContentChanged?.Invoke(this, e);
     }
 
     public void AppendWord(IWord word)
     {
         _words.Add(word);
-        TextChanged?.Invoke(this, EventArgs.Empty);
+        ContentChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void AddStyle(IStyle style)
@@ -63,8 +70,8 @@ public class LevisDocument
     /// <summary>
     /// Gets the styles possessed by this document.
     /// </summary>
-    public IReadOnlyCollection<IStyle> Styles => _styleMap.Values;
-    public IEnumerator<IWord> Words => _words.GetEnumerator();
+    public ObservableCollection<IStyle> Styles => _styleList;
+    public IEnumerable<IWord> Words => _words;
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
@@ -254,7 +261,10 @@ public class LevisDocument
 
     public event EventHandler<bool>? IsDirtyChanged;
     public event EventHandler<string>? PathChanged;
-    public event EventHandler<EventArgs>? TextChanged;
+    /// <summary>
+    /// This event is invoked whenever a redrawing of the document is required.
+    /// </summary>
+    public event EventHandler<EventArgs>? ContentChanged;
 
     /// <inheritdoc cref="WordList.Text"/>
     public string Text

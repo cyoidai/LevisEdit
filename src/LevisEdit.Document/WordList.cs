@@ -35,14 +35,14 @@ public class WordList : IEnumerable<IWord>
         {
             StringBuilder sb = new();
             foreach (IWord word in _words)
-                if (word is TextWord textWord)
-                    sb.Append(textWord.Text);
+                sb.Append(word.ToString());
             return sb.ToString();
         }
         set
         {
             Clear();
             _words.Add(new TextWord(value));
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
