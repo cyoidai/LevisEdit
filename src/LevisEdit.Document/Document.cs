@@ -16,7 +16,6 @@ public class LevisDocument
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _styleIdCounter = 0;
-    private static uint s_bufferCounter = 0;
     public enum StorageFormat { Binary, JSON }
     private StorageFormat _storageFormat;
 
@@ -26,7 +25,7 @@ public class LevisDocument
     public LevisDocument()
     {
         _isTemporary = true;
-        _path = $"/fake/path/Untitled-{s_bufferCounter++}.levis";
+        _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
     }
