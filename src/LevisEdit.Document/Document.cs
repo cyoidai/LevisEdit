@@ -186,13 +186,16 @@ public class LevisDocument
     {
         var words = new JsonArray();
 
-        foreach (TextWord word in _words)
+        foreach (IWord word in _words)
         {
-            words.Add(new JsonObject
+            if (word.GetType() == typeof(TextWord))
             {
-                ["text"] = word.Text,
-                ["styleName"] = word.Style.Name
-            });
+                words.Add(new JsonObject
+                {
+                    ["text"] = ((TextWord)word).Text,
+                    ["styleName"] = word.Style?.Name
+                });
+            }
         }
 
         root["words"] = words;

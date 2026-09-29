@@ -1,9 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace LevisEdit.Document;
 
 /// <summary>
 /// This interface represents a "word" in a Levis Document. A word is the
 /// smallest unit of information in a Levis document.
 /// </summary>
+[JsonPolymorphic]
+[JsonDerivedType(typeof(TextWord), "text")]
 public interface IWord
 {
     /// <summary>
