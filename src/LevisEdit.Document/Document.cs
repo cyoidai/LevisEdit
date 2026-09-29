@@ -29,6 +29,7 @@ public class LevisDocument
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
         PropagateEvents();
+        AddDefaultStyles();
     }
 
     /// <summary>
@@ -265,6 +266,12 @@ public class LevisDocument
     /// This event is invoked whenever a redrawing of the document is required.
     /// </summary>
     public event EventHandler<EventArgs>? ContentChanged;
+
+    private void AddDefaultStyles()
+    {
+        foreach (TextStyle style in TextStyle.DefaultStyles())
+            AddStyle(style);
+    }
 
     /// <inheritdoc cref="WordList.Text"/>
     public string Text

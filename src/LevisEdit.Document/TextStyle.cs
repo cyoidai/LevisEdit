@@ -98,4 +98,41 @@ public class TextStyle : BaseStyle
         get => _spaceBelow;
         set => _spaceBelow = value;
     }
+
+    public static List<TextStyle> DefaultStyles()
+    {
+        return
+        [
+            new TextStyle("Paragraph"),
+            new TextStyle("Title")
+            {
+                FontSize = 48.0,
+                IsBold = true
+            },
+            new TextStyle("Subtitle")
+            {
+                FontSize = 16.0,
+                IsItalic = true
+            },
+            new TextStyle("Chapter")
+            {
+                FontSize = 32.0,
+                IsBold = true
+            },
+            new TextStyle("Heading 1")
+            {
+                FontSize = 24.0,
+                IsBold = true
+            },
+            new TextStyle("Heading 2")
+            {
+                FontSize = 16.0,
+                IsBold = true
+            },
+            new TextStyle("Heading 3")
+            {
+                FontSize = 14.0
+            }
+        ];
+    }
 }
