@@ -9,15 +9,15 @@ public class TextWord : BaseWord<TextStyle>
     private string _text;
 
     public TextWord()
-        : this(string.Empty, default)
+        : this(string.Empty, null)
     {}
-    public TextWord(TextStyle style)
-        : this(string.Empty, style)
+    public TextWord(string text)
+        : this(text, null)
     {}
-    public TextWord(string content, TextStyle? style)
+    public TextWord(string text, TextStyle? style)
         : base(style)
     {
-        _text = content;
+        _text = text;
     }
 
     /// <summary>Gets or sets the text content of this word</summary>
