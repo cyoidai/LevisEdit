@@ -13,8 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../LevisEdit.Document/LevisEdit.Document.csproj" />
-    <ProjectReference Include="../LevisEdit.StyleEditor/LevisEdit.StyleEditor.csproj" />
-    <ProjectReference Include="../LevisEdit.TextEditor/LevisEdit.TextEditor.csproj" />
+    <ProjectReference Include="../LevisEdit.UI/LevisEdit.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,8 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/LevisEdit.Document/LevisEdit.Document.csproj" />
     <Project Path="src/LevisEdit.Shell/LevisEdit.Shell.csproj" />
-    <Project Path="src/LevisEdit.StyleEditor/LevisEdit.StyleEditor.csproj" />
-    <Project Path="src/LevisEdit.TextEditor/LevisEdit.TextEditor.csproj" />
+    <Project Path="src/LevisEdit.UI/LevisEdit.UI.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/LevisEdit.Document.Tests/LevisEdit.Document.Tests.csproj" />

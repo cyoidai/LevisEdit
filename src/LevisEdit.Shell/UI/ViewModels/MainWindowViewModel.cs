@@ -11,18 +11,23 @@ namespace LevisEdit.Shell.UI.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    private readonly DocumentEditorViewModel m_editor = new();
     [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
     private readonly DocumentManager m_documentManager;
+
+    public DocumentManager DocumentManager => m_documentManager;
 
     public MainWindowViewModel(DocumentManager documentManager)
     {
         m_documentManager = documentManager;
         m_documentManager.DocumentOpened += OnDocumentOpened;
         m_documentManager.DocumentClosed += OnDocumentClosed;
+        m_editor.Document = m_documentManager.Document;
     }
 
     private void OnDocumentOpened(object? sender, LevisDocument document)
     {
+        m_editor.Document = document;
         SetWindowTitle();
         document.PathChanged += OnDocumentPathChanged;
         document.IsDirtyChanged += OnDocumentIsDirtyChanged;
@@ -30,6 +35,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnDocumentClosed(object? sender, LevisDocument document)
     {
+        m_editor.Document = null;
         document.PathChanged -= OnDocumentPathChanged;
         document.IsDirtyChanged -= OnDocumentIsDirtyChanged;
         SetWindowTitle();
@@ -37,6 +43,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnDocumentPathChanged(object? sender, string path) => SetWindowTitle();
     private void OnDocumentIsDirtyChanged(object? sender, bool isDirty) => SetWindowTitle();
+
+    public DocumentEditorViewModel Editor => m_editor;
 
     [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
     [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();
