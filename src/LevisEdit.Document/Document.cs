@@ -234,11 +234,11 @@ public class LevisDocument
     {
         if (_isTemporary)
             throw new InvalidOperationException("Cannot read a temporary document from disk");
-        if (_isDirty is true)
+        DeJsonifyDocument(File.ReadAllText(_path));
+        if (_isDirty)
         {
             _isDirty = false;
             IsDirtyChanged?.Invoke(this, _isDirty);
-            DeJsonifyDocument(File.ReadAllText(_path));
         }
     }
 
@@ -252,11 +252,11 @@ public class LevisDocument
     {
         if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
+        File.WriteAllText(_path, JsonifyDocument());
         if (_isDirty)
         {
             _isDirty = false;
             IsDirtyChanged?.Invoke(this, _isDirty);
-            File.WriteAllText(_path,JsonifyDocument());
         }
     }
 
