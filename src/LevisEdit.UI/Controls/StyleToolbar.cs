@@ -1,38 +1,45 @@
+using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Interactivity;
 using LevisEdit.Document;
 
 namespace LevisEdit.UI.Controls;
 
 public partial class StyleToolbar : UserControl
 {
-    private readonly ComboBox m_styleComboBox;
-
     public StyleToolbar()
     {
         InitializeComponent();
-        m_styleComboBox = this.GetControl<ComboBox>("styles");
+        m_styles.SelectionChanged += (o, e) => SelectedStyle = (IStyle?)m_styles.SelectedItem;
         DocumentProperty.Changed.AddClassHandler<StyleToolbar>((control, args) => control.OnDocumentChanged(args));
     }
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
         = AvaloniaProperty.Register<StyleToolbar, LevisDocument?>(
             nameof(Document));
+    public static readonly StyledProperty<IStyle?> SelectedStyleProperty
+        = AvaloniaProperty.Register<StyleToolbar, IStyle?>(
+            nameof(SelectedStyle));
+
+    private void PopulateStylesList()
+    {
+        if (Document is null)
+            m_styles.ItemsSource = null;
+        else
+            m_styles.ItemsSource = Document.Styles;
+    }
 
     private void OnDocumentChanged(AvaloniaPropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.NewValue is LevisDocument document)
-        {
-            // m_styleComboBox.ItemsSource = document.Styles.Where(s => s is TextStyle);
-            m_styleComboBox.Items.Clear();
-            foreach (IStyle style in document.Styles)
-                if (style is TextStyle textStyle)
-                    m_styleComboBox.Items.Add(DocumentRenderer.RenderText(style.Name, textStyle));
-        }
-        else
-        {
-            m_styleComboBox.ItemsSource = null;
-        }
+        PopulateStylesList();
+    }
+
+    public IStyle? SelectedStyle
+    {
+        get => GetValue(SelectedStyleProperty);
+        private set => SetValue(SelectedStyleProperty, value);
     }
 
     public LevisDocument? Document

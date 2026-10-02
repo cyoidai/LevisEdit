@@ -2,14 +2,21 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="LevisEdit.UI.Controls.StyleToolbar"
+    xmlns:local="using:LevisEdit.UI.Controls"
 >
     <Border Padding="2">
-        <StackPanel Orientation="Horizontal">
+        <StackPanel Orientation="Horizontal" Spacing="4">
             <TextBlock Text="Style" />
-            <ComboBox x:Name="styles"></ComboBox>
+            <ComboBox x:Name="m_styles">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <local:StylePreview Style="{Binding }" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
             <Button>
                 <StackPanel>
-                    <PathIcon Data="{StaticResource mui_Style}" />
+                    <PathIcon Data="{StaticResource mui_Style}" Width="24" Height="24" />
                     <TextBlock Text="Style Editor" />
                 </StackPanel>
             </Button>
