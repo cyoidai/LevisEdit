@@ -7,7 +7,7 @@ namespace LevisEdit.Document;
 /// </summary>
 public class TextStyle : BaseStyle
 {
-    private string _fontName = "Arial";
+    private string _fontFamily = "Arial, sans-serif";
     private double _fontSize = 12.0;
     private bool _isBold = false;
     private bool _isItalic = false;
@@ -15,7 +15,8 @@ public class TextStyle : BaseStyle
     private bool _isStrikethrough = false;
     private bool _isSubscript = false;
     private bool _isSuperscript = false;
-    private double _spaceBelow = 0.5;
+    private double _spaceAbove = 4.0;
+    private double _spaceBelow = 4.0;
     private Color _highlightColor = Color.Transparent;
     private Color _textColor = Color.Black;
 
@@ -26,31 +27,35 @@ public class TextStyle : BaseStyle
     public double FontSize
     {
         get => _fontSize;
-        set => _fontSize = Math.Max(8d, Math.Min(value, 128d));
+        set
+        {
+            double fontSize = Math.Max(8.0, Math.Min(value, 128.0));
+            SetProperty(ref _fontSize, fontSize);
+        }
     }
 
     public bool IsBold
     {
         get => _isBold;
-        set => _isBold = value;
+        set => SetProperty(ref _isBold, value);
     }
 
     public bool IsItalic
     {
         get => _isItalic;
-        set => _isItalic = value;
+        set => SetProperty(ref _isItalic, value);
     }
 
     public bool IsUnderline
     {
         get => _isUnderline;
-        set => _isUnderline = value;
+        set => SetProperty(ref _isUnderline, value);
     }
 
-    public string FontName
+    public string FontFamily
     {
-        get => _fontName;
-        set => _fontName = value;
+        get => _fontFamily;
+        set => SetProperty(ref _fontFamily, value);
     }
 
     public bool IsSubscript
@@ -59,8 +64,8 @@ public class TextStyle : BaseStyle
         set
         {
             if (value)
-                _isSuperscript = false;
-            _isSubscript = value;
+                IsSuperscript = false;
+            SetProperty(ref _isSubscript, value);
         }
     }
 
@@ -70,33 +75,39 @@ public class TextStyle : BaseStyle
         set
         {
             if (value)
-                _isSubscript = false;
-            _isSuperscript = value;
+                IsSubscript = false;
+            SetProperty(ref _isSuperscript, value);
         }
     }
 
     public bool IsStrikethrough
     {
         get => _isStrikethrough;
-        set => _isStrikethrough = value;
+        set => SetProperty(ref _isStrikethrough, value);
     }
 
     public Color HighlightColor
     {
         get => _highlightColor;
-        set => _highlightColor = value;
+        set => SetProperty(ref _highlightColor, value);
     }
 
     public Color TextColor
     {
         get => _textColor;
-        set => _textColor = value;
+        set => SetProperty(ref _textColor, value);
+    }
+
+    public double SpaceAbove
+    {
+        get => _spaceAbove;
+        set => SetProperty(ref _spaceAbove, value);
     }
 
     public double SpaceBelow
     {
         get => _spaceBelow;
-        set => _spaceBelow = value;
+        set => SetProperty(ref _spaceBelow, value);
     }
 
     public static List<TextStyle> DefaultStyles()

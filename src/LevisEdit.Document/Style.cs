@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace LevisEdit.Document;
 
@@ -24,7 +25,7 @@ public interface IStyle
     public bool IsInUse { get; }
 }
 
-public class BaseStyle : IStyle
+public class BaseStyle : ObservableObject, IStyle
 {
     protected uint _id = 0;
     protected string _name;
@@ -38,17 +39,17 @@ public class BaseStyle : IStyle
     public uint Id
     {
         get => _id;
-        set => _id = value;
+        set => SetProperty(ref _id, value);
     }
     public string Name
     {
         get => _name;
-        set => _name = value;
+        set => SetProperty(ref _name, value);
     }
     public bool IsInUse
     {
         get => _isInUse;
-        set => _isInUse = value;
+        set => SetProperty(ref _isInUse, value);
     }
 
     /// <summary>Alias of <see cref="Name"/></summary>
