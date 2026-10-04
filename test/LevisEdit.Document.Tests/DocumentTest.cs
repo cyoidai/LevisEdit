@@ -1,6 +1,7 @@
 namespace LevisEdit.Document.Tests;
 
 [TestFixture]
+[Parallelizable]
 public static class DocumentTest
 {
     [Test]
@@ -12,23 +13,87 @@ public static class DocumentTest
     }
 
     [Test]
-    public static void WriteBinary()
+    public static void SaveBinary()
     {
-        LevisDocument document = new();
-        document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
-        document.Path = TemporaryRandomFilePath();
-        document.Text = "hello world";
-        document.Write();
+        string path = TemporaryRandomFilePath();
+        try
+        {
+            LevisDocument document = new();
+            document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
+            document.Path = path;
+            document.Text = "hello world";
+            document.Write();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Test]
-    public static void WriteJSON()
+    public static void SaveJSON()
     {
-        LevisDocument document = new();
-        document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-        document.Path = TemporaryRandomFilePath();
-        document.Text = "hello world";
-        document.Write();
+        string path = TemporaryRandomFilePath();
+        try
+        {
+            LevisDocument document = new();
+            document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
+            document.Path = TemporaryRandomFilePath();
+            document.Text = "hello world";
+            document.Write();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
+    public static void SaveThenLoadBinary()
+    {
+        string path = TemporaryRandomFilePath();
+        try
+        {
+            LevisDocument document = new();
+            document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
+            document.Path = path;
+            document.Text = "hello world";
+            document.Write();
+
+            LevisDocument document1 = new();
+            document1.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
+            document1.Path = path;
+            document1.Read();
+            Assert.That(document.Text, Is.EqualTo("hello world"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
+    public static void SaveThenLoadJSON()
+    {
+        string path = TemporaryRandomFilePath();
+        try
+        {
+            LevisDocument document = new();
+            document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
+            document.Path = path;
+            document.Text = "hello world";
+            document.Write();
+
+            LevisDocument document1 = new();
+            document1.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
+            document1.Path = path;
+            document1.Read();
+            Assert.That(document1.Text, Is.EqualTo("hello world"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private static string TemporaryRandomFilePath()
