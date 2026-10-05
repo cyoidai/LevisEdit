@@ -3,6 +3,5 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="LevisEdit.UI.Controls.TextEditor"
 >
-    <StackPanel x:Name="page">
-    </StackPanel>
+    <ScrollViewer x:Name="m_root" />
 </UserControl>
