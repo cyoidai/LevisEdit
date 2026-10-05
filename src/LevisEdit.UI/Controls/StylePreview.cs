@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LevisEdit.Document;
 
 namespace LevisEdit.UI.Controls;
@@ -9,21 +11,31 @@ public partial class StylePreview : UserControl
     public StylePreview()
     {
         InitializeComponent();
-        StyleProperty.Changed.AddClassHandler<StylePreview>((control, args) => OnTextStyleChanged());
+        StyleProperty.Changed.AddClassHandler<StylePreview>(OnStyleChanged);
     }
 
     public static readonly StyledProperty<IStyle?> StyleProperty
-        = AvaloniaProperty.Register<StylePreview, IStyle?>(
-            nameof(Style));
+        = AvaloniaProperty.Register<StylePreview, IStyle?>(nameof(Style));
 
-    private void OnTextStyleChanged()
+    private void Render()
     {
         if (Style is null)
             Content = null;
         else if (Style is TextStyle textStyle)
             Content = DocumentRenderer.RenderText(Style.Name, textStyle);
         else
-            Content = new TextBlock(){ Text = Style.Name };
+            Content = new TextBlock() { Text = Style.Name };
+    }
+
+    private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => Render();
+
+    private void OnStyleChanged(StylePreview control, AvaloniaPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.OldValue is ObservableObject style)
+            style.PropertyChanged -= OnStylePropertyChanged;
+        if (eventArgs.NewValue is TextStyle textStyle)
+            textStyle.PropertyChanged += OnStylePropertyChanged;
+        Render();
     }
 
     public IStyle? Style
