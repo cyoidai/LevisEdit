@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MessagePack;
 
 namespace LevisEdit.Document;
 
@@ -20,33 +21,17 @@ public class LevisDocument
     private StorageFormat _storageFormat;
 
     /// <summary>
-    /// Creates a new blank temporary Levis document.
+    /// Opens a new LevisDocument.
     /// </summary>
+    /// <param name="path">Path to file</param>
     public LevisDocument()
     {
-        _isTemporary = true;
-        _path = $"/fake/path/Untitled.levis";
-        _isDirty = true;
+        _isTemporary = false;
+        _path = Directory.GetCurrentDirectory();
+        _isDirty = false;
         _storageFormat = StorageFormat.Binary;
         PropagateEvents();
         AddDefaultStyles();
-    }
-
-    /// <summary>
-    /// Opens an existing Levis document from disk.
-    /// </summary>
-    /// <param name="path">Path to file</param>
-    public LevisDocument(string path)
-    {
-        _isTemporary = false;
-        _path = path;
-        _isDirty = false;
-        if (System.IO.Path.GetExtension(path) == ".json")
-            _storageFormat = StorageFormat.JSON;
-        else
-            _storageFormat = StorageFormat.Binary;
-        PropagateEvents();
-        Read();
     }
 
     private void PropagateEvents()
@@ -137,22 +122,14 @@ public class LevisDocument
 
             if (result != null)
             {
-                _styleList.Add(result);
+                if (!_styleMap.ContainsKey(result.Id))
+                {
+                    _styleMap.Add(result.Id, result);
+                    _styleList.Add(result);
+                    _styleIdCounter++;
+                }
             }
         }
-    }
-
-    private IStyle? GetStyleByName(string name)
-    {
-        foreach (IStyle style in _styleList)
-        {
-            if (style.Name == name)
-            {
-                return style;
-            }
-        }
-
-        return null;
     }
 
     private void GetJsonWords(JsonArray words)
@@ -161,13 +138,15 @@ public class LevisDocument
 
         foreach (JsonNode? word in words)
         {
-            string text = word!["text"]!.GetValue<string>();
-            string styleName = word["styleName"]!.GetValue<string>();
-
-            IStyle? style = GetStyleByName(styleName);
-
-
-            _words.Add(new TextWord(text, (TextStyle)style));
+            if (word!["type"]!.GetValue<string>().Equals("text"))
+            {
+                string text = word["text"]!.GetValue<string>();
+                uint styleId = word["styleId"]!.GetValue<uint>();
+                if(styleId==0)
+                    _words.Add(new TextWord(text));
+                else
+                    _words.Add(new TextWord(text,(TextStyle)_styleMap[styleId]));
+            }
         }
     }
 
@@ -197,10 +176,16 @@ public class LevisDocument
         {
             if (word.GetType() == typeof(TextWord))
             {
+                uint styleId;
+                if (word.Style != null)
+                    styleId = word.Style.Id;
+                else 
+                    styleId = 0;
                 words.Add(new JsonObject
                 {
+                    ["type"] = "text",
                     ["text"] = ((TextWord)word).Text,
-                    ["styleName"] = word.Style?.Name
+                    ["styleId"]= styleId
                 });
             }
         }
@@ -208,7 +193,7 @@ public class LevisDocument
         root["words"] = words;
     }
 
-    public string JsonifyDocument()
+    private string JsonifyDocument()
     {
         var options = new JsonSerializerOptions
         {
@@ -220,7 +205,6 @@ public class LevisDocument
 
         JsonifyStyles(root, options);
         JsonifyWords(root);
-
         return root.ToJsonString(options);
     }
 
@@ -230,16 +214,22 @@ public class LevisDocument
     /// <exception cref="InvalidOperationException">
     /// Thrown if the document is marked temporary.
     /// </exception>
-    public void Read()
+    public LevisDocument(string path)
     {
-        if (_isTemporary)
-            throw new InvalidOperationException("Cannot read a temporary document from disk");
-        DeJsonifyDocument(File.ReadAllText(_path));
-        if (_isDirty)
+        _isTemporary = false;
+        _path = path;
+        _isDirty = false;
+        if (System.IO.Path.GetExtension(_path) == ".json")
         {
-            _isDirty = false;
-            IsDirtyChanged?.Invoke(this, _isDirty);
+            _storageFormat = StorageFormat.JSON;
+            DeJsonifyDocument(File.ReadAllText(_path));
         }
+        else
+        {
+            _storageFormat = StorageFormat.Binary;
+            DeJsonifyDocument(MessagePackSerializer.ConvertToJson(File.ReadAllBytes(_path)));
+        }
+        PropagateEvents();
     }
 
     /// <summary>
@@ -252,7 +242,17 @@ public class LevisDocument
     {
         if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
-        File.WriteAllText(_path, JsonifyDocument());
+        
+        if (System.IO.Path.GetExtension(_path) == ".json")
+        {
+            _storageFormat = StorageFormat.JSON;
+            File.WriteAllText(_path, JsonifyDocument());
+        }
+        else
+        {
+            _storageFormat = StorageFormat.Binary;
+            File.WriteAllBytes(_path,MessagePackSerializer.ConvertFromJson(JsonifyDocument()));
+        }
         if (_isDirty)
         {
             _isDirty = false;

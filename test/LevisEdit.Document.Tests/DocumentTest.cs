@@ -60,11 +60,8 @@ public static class DocumentTest
             document.Text = "hello world";
             document.Write();
 
-            LevisDocument document1 = new();
-            document1.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
-            document1.Path = path;
-            document1.Read();
-            Assert.That(document.Text, Is.EqualTo("hello world"));
+            LevisDocument document1 = new LevisDocument(document.Path);
+            Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
         finally
         {
@@ -80,14 +77,11 @@ public static class DocumentTest
         {
             LevisDocument document = new();
             document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            document.Path = path;
+            document.Path = path+".json";
             document.Text = "hello world";
             document.Write();
-
-            LevisDocument document1 = new();
-            document1.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            document1.Path = path;
-            document1.Read();
+            
+            LevisDocument document1 = new LevisDocument(document.Path);
             Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
         finally
