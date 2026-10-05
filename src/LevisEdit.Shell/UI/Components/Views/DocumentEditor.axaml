@@ -9,7 +9,12 @@
     <Grid RowDefinitions="Auto,*">
         <controls:StyleToolbar Grid.Row="0" Document="{Binding Document}" />
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="4">
-            <TextBox Grid.Column="0" Text="{Binding Text}" />
+            <TextBox
+                Grid.Column="0"
+                AcceptsReturn="True"
+                TextWrapping="Wrap"
+                Text="{Binding Text}"
+            />
             <controls:TextEditor Grid.Column="1" Document="{Binding Document}" />
         </Grid>
     </Grid>
