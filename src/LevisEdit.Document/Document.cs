@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MessagePack;
@@ -26,12 +27,32 @@ public class LevisDocument
     /// <param name="path">Path to file</param>
     public LevisDocument()
     {
+        _isTemporary = true;
+        _path = $"/fake/path/Untitled-{0}";
+        _isDirty = true;
+    }
+    /// <summary>
+    /// Reads <see cref="Path"/> and loads its contents into this object.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown if the document is marked temporary.
+    /// </exception>
+    public LevisDocument(string path)
+    {
         _isTemporary = false;
-        _path = Directory.GetCurrentDirectory();
+        _path = path;
         _isDirty = false;
-        _storageFormat = StorageFormat.Binary;
+        if (System.IO.Path.GetExtension(_path) == ".json")
+        {
+            _storageFormat = StorageFormat.JSON;
+            DeJsonifyDocument(File.ReadAllText(_path));
+        }
+        else
+        {
+            _storageFormat = StorageFormat.Binary;
+            DeJsonifyDocument(MessagePackSerializer.ConvertToJson(File.ReadAllBytes(_path)));
+        }
         PropagateEvents();
-        AddDefaultStyles();
     }
 
     private void PropagateEvents()
@@ -141,11 +162,11 @@ public class LevisDocument
             if (word!["type"]!.GetValue<string>().Equals("text"))
             {
                 string text = word["text"]!.GetValue<string>();
-                uint styleId = word["styleId"]!.GetValue<uint>();
-                if(styleId==0)
+                int styleId = word["styleId"]!.GetValue<int>();
+                if(styleId<0)
                     _words.Add(new TextWord(text));
                 else
-                    _words.Add(new TextWord(text,(TextStyle)_styleMap[styleId]));
+                    _words.Add(new TextWord(text,(TextStyle)_styleMap[(uint)styleId]));
             }
         }
     }
@@ -176,11 +197,11 @@ public class LevisDocument
         {
             if (word.GetType() == typeof(TextWord))
             {
-                uint styleId;
+                int styleId;
                 if (word.Style != null)
-                    styleId = word.Style.Id;
+                    styleId = (int)word.Style.Id;
                 else 
-                    styleId = 0;
+                    styleId = -1;
                 words.Add(new JsonObject
                 {
                     ["type"] = "text",
@@ -206,30 +227,6 @@ public class LevisDocument
         JsonifyStyles(root, options);
         JsonifyWords(root);
         return root.ToJsonString(options);
-    }
-
-    /// <summary>
-    /// Reads <see cref="Path"/> and loads its contents into this object.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// Thrown if the document is marked temporary.
-    /// </exception>
-    public LevisDocument(string path)
-    {
-        _isTemporary = false;
-        _path = path;
-        _isDirty = false;
-        if (System.IO.Path.GetExtension(_path) == ".json")
-        {
-            _storageFormat = StorageFormat.JSON;
-            DeJsonifyDocument(File.ReadAllText(_path));
-        }
-        else
-        {
-            _storageFormat = StorageFormat.Binary;
-            DeJsonifyDocument(MessagePackSerializer.ConvertToJson(File.ReadAllBytes(_path)));
-        }
-        PropagateEvents();
     }
 
     /// <summary>
