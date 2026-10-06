@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MessagePack;
@@ -22,21 +21,22 @@ public class LevisDocument
     private StorageFormat _storageFormat;
 
     /// <summary>
-    /// Opens a new LevisDocument.
+    /// Creates a new blank temporary Levis document.
     /// </summary>
-    /// <param name="path">Path to file</param>
     public LevisDocument()
     {
         _isTemporary = true;
-        _path = $"/fake/path/Untitled-{0}";
+        _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
+        _storageFormat = StorageFormat.Binary;
+        PropagateEvents();
+        AddDefaultStyles();
     }
+
     /// <summary>
-    /// Reads <see cref="Path"/> and loads its contents into this object.
+    /// Opens an existing Levis document from disk.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// Thrown if the document is marked temporary.
-    /// </exception>
+    /// <param name="path">Path to file</param>
     public LevisDocument(string path)
     {
         _isTemporary = false;
@@ -63,7 +63,6 @@ public class LevisDocument
     public void AppendWord(IWord word)
     {
         _words.Add(word);
-        ContentChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void AddStyle(IStyle style)
@@ -200,7 +199,7 @@ public class LevisDocument
                 int styleId;
                 if (word.Style != null)
                     styleId = (int)word.Style.Id;
-                else 
+                else
                     styleId = -1;
                 words.Add(new JsonObject
                 {
@@ -239,7 +238,7 @@ public class LevisDocument
     {
         if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
-        
+
         if (System.IO.Path.GetExtension(_path) == ".json")
         {
             _storageFormat = StorageFormat.JSON;
@@ -278,9 +277,4 @@ public class LevisDocument
     }
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
-
-    public void Clear()
-    {
-        throw new NotImplementedException();
-    }
 }
