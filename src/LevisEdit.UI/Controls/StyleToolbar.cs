@@ -34,6 +34,7 @@ public partial class StyleToolbar : UserControl
     private void OnDocumentChanged(AvaloniaPropertyChangedEventArgs eventArgs)
     {
         PopulateStylesList();
+        m_gallery.Document = Document;
     }
 
     public IStyle? SelectedStyle

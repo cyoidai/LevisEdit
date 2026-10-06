@@ -1,0 +1,36 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="LevisEdit.UI.Controls.StyleGallery"
+    xmlns:local="using:LevisEdit.UI.Controls"
+>
+    <StackPanel Orientation="Horizontal" Spacing="4">
+        <!-- Horizontally scrolling row of style previews -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" MaxWidth="400">
+            <ListBox x:Name="m_styles">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <local:StylePreview Style="{Binding }" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </ScrollViewer>
+        <!-- Dropdown menu listing all styles -->
+        <Button x:Name="m_allStyles" Content="+">
+            <Button.Flyout>
+                <MenuFlyout>
+                    <MenuFlyout.ItemTemplate>
+                        <DataTemplate>
+                            <local:StylePreview Style="{Binding }" />
+                        </DataTemplate>
+                    </MenuFlyout.ItemTemplate>
+                </MenuFlyout>
+            </Button.Flyout>
+        </Button>
+    </StackPanel>
+</UserControl>

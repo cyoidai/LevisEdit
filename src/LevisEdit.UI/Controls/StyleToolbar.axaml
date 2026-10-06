@@ -14,6 +14,7 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
+            <local:StyleGallery x:Name="m_gallery" />
             <Button>
                 <StackPanel>
                     <PathIcon Data="{StaticResource mui_Style}" Width="24" Height="24" />
