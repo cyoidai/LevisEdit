@@ -46,8 +46,15 @@ public static class CommonActions
         if (files.Count >= 1)
         {
             IStorageFile file = files.First();
-            CoreApplication.Instance.DocumentManager.Open(file.Path.LocalPath);
-            return true;
+            try
+            {
+                CoreApplication.Instance.DocumentManager.Open(file.Path.LocalPath);
+                return true;
+            }
+            catch (Exception e)
+            {
+                await ErrorAsync(e);
+            }
         }
         return false;
 
