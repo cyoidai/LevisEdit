@@ -101,13 +101,13 @@ public class TextStyle : BaseStyle
     public double SpaceAbove
     {
         get => _spaceAbove;
-        set => SetProperty(ref _spaceAbove, value);
+        set => SetProperty(ref _spaceAbove, Math.Max(0.0, value));
     }
 
     public double SpaceBelow
     {
         get => _spaceBelow;
-        set => SetProperty(ref _spaceBelow, value);
+        set => SetProperty(ref _spaceBelow, Math.Max(0.0, value));
     }
 
     public static List<TextStyle> DefaultStyles()
