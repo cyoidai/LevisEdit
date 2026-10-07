@@ -11,15 +11,19 @@ namespace LevisEdit.Shell.UI.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    private readonly DocumentManager m_documentManager;
     private readonly DocumentEditorViewModel m_editor = new();
     [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
-    private readonly DocumentManager m_documentManager;
+    public enum MainContentPage { Welcome, Editor }
+    [ObservableProperty] private MainContentPage m_selectedMainContentPage;
 
     public DocumentManager DocumentManager => m_documentManager;
 
     public MainWindowViewModel(DocumentManager documentManager)
     {
         m_documentManager = documentManager;
+        if (m_documentManager.IsOpen)
+            OnDocumentOpened(null, m_documentManager.Document!);
         m_documentManager.DocumentOpened += OnDocumentOpened;
         m_documentManager.DocumentClosed += OnDocumentClosed;
         m_editor.Document = m_documentManager.Document;
@@ -31,6 +35,7 @@ public partial class MainWindowViewModel : ViewModelBase
         SetWindowTitle();
         document.PathChanged += OnDocumentPathChanged;
         document.IsDirtyChanged += OnDocumentIsDirtyChanged;
+        SelectedMainContentPage = MainContentPage.Editor;
     }
 
     private void OnDocumentClosed(object? sender, LevisDocument document)
@@ -39,6 +44,7 @@ public partial class MainWindowViewModel : ViewModelBase
         document.PathChanged -= OnDocumentPathChanged;
         document.IsDirtyChanged -= OnDocumentIsDirtyChanged;
         SetWindowTitle();
+        SelectedMainContentPage = MainContentPage.Welcome;
     }
 
     private void OnDocumentPathChanged(object? sender, string path) => SetWindowTitle();
@@ -51,6 +57,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] public static async Task Save() => await CommonActions.SaveAsync();
     [RelayCommand] public static async Task SaveAs() => await CommonActions.SaveAsAsync();
     [RelayCommand] public static async Task SaveAsCopy() => await CommonActions.SaveAsCopyAsync();
+    [RelayCommand] public static async Task Close() => await CommonActions.CloseDocumentAsync();
     [RelayCommand] public static async Task Options() => await CommonActions.NotImplementedAsync();
     [RelayCommand] public static async Task AboutLevisEdit() => await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
 
