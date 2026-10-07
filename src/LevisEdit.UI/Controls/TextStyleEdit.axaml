@@ -1,0 +1,76 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.TextStyleEdit"
+>
+    <StackPanel Spacing="8">
+        <GroupBox Header="General">
+            <Grid
+                RowDefinitions="Auto,Auto,Auto"
+                ColumnDefinitions="Auto,*"
+                RowSpacing="8"
+                ColumnSpacing="8"
+            >
+                <Label Grid.Row="0" Grid.Column="0" Target="m_name">_Name</Label>
+                <TextBox
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    x:Name="m_name"
+                    Text="{Binding TextStyle.Name, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                />
+                <Label Grid.Row="1" Grid.Column="0" Target="m_fontFamily">_Font Family</Label>
+                <TextBox
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    x:Name="m_fontFamily"
+                    Text="{Binding TextStyle.FontFamily, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Decorations" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <ToggleButton ToolTip.Tip="Bold" IsChecked="{Binding TextStyle.IsBold, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
+                        <PathIcon Data="{StaticResource mui_FormatBoldRounded}" />
+                    </ToggleButton>
+                    <ToggleButton ToolTip.Tip="Italic" IsChecked="{Binding TextStyle.IsItalic, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
+                        <PathIcon Data="{StaticResource mui_FormatItalicRounded}" />
+                    </ToggleButton>
+                    <ToggleButton ToolTip.Tip="Underline" IsChecked="{Binding TextStyle.IsUnderline, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
+                        <PathIcon Data="{StaticResource mui_FormatUnderlineRounded}" />
+                    </ToggleButton>
+                    <ToggleButton ToolTip.Tip="Strikethrough" IsChecked="{Binding TextStyle.IsStrikethrough, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
+                        <PathIcon Data="{StaticResource mui_StrikethroughSRounded}" />
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="Margins">
+            <Grid
+                RowDefinitions="Auto,Auto"
+                ColumnDefinitions="Auto,*"
+                RowSpacing="8"
+                ColumnSpacing="8"
+            >
+                <Label Grid.Row="0" Grid.Column="0" Target="m_spaceAbove">Space above</Label>
+                <NumericUpDown
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Value="{Binding TextStyle.SpaceAbove, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                    Minimum="0.0"
+                />
+                <Label Grid.Row="1" Grid.Column="0" Target="m_spaceBelow">Space below</Label>
+                <NumericUpDown
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Value="{Binding TextStyle.SpaceBelow, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                    Minimum="0.0"
+                />
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="Preview">
+            <local:StylePreview
+                Style="{Binding TextStyle, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                Text="the quick brown fox jumps over the lazy dog"
+            />
+        </GroupBox>
+    </StackPanel>
+</UserControl>

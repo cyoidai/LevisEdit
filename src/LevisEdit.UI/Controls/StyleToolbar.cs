@@ -37,6 +37,14 @@ public partial class StyleToolbar : UserControl
         m_gallery.Document = Document;
     }
 
+    private void OpenStyleEditor(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            if (desktop.MainWindow is not null)
+                _ = new StyleEditor() { Document = Document }
+                    .ShowDialog(desktop.MainWindow);
+    }
+
     public IStyle? SelectedStyle
     {
         get => GetValue(SelectedStyleProperty);

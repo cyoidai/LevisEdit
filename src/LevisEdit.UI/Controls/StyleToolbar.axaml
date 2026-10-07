@@ -15,7 +15,7 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
             <local:StyleGallery x:Name="m_gallery" />
-            <Button>
+            <Button Click="OpenStyleEditor">
                 <StackPanel>
                     <PathIcon Data="{StaticResource mui_Style}" Width="24" Height="24" />
                     <TextBlock Text="Style Editor" />
