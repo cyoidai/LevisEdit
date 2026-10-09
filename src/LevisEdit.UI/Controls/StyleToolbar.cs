@@ -12,8 +12,6 @@ public partial class StyleToolbar : UserControl
     public StyleToolbar()
     {
         InitializeComponent();
-        m_styles.SelectionChanged += (o, e) => SelectedStyle = (IStyle?)m_styles.SelectedItem;
-        DocumentProperty.Changed.AddClassHandler<StyleToolbar>((control, args) => control.OnDocumentChanged(args));
     }
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
@@ -22,20 +20,6 @@ public partial class StyleToolbar : UserControl
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
         = AvaloniaProperty.Register<StyleToolbar, IStyle?>(
             nameof(SelectedStyle));
-
-    private void PopulateStylesList()
-    {
-        if (Document is null)
-            m_styles.ItemsSource = null;
-        else
-            m_styles.ItemsSource = Document.Styles;
-    }
-
-    private void OnDocumentChanged(AvaloniaPropertyChangedEventArgs eventArgs)
-    {
-        PopulateStylesList();
-        m_gallery.Document = Document;
-    }
 
     private void OpenStyleEditor(object? sender, RoutedEventArgs eventArgs)
     {
@@ -48,7 +32,7 @@ public partial class StyleToolbar : UserControl
     public IStyle? SelectedStyle
     {
         get => GetValue(SelectedStyleProperty);
-        private set => SetValue(SelectedStyleProperty, value);
+        set => SetValue(SelectedStyleProperty, value);
     }
 
     public LevisDocument? Document
