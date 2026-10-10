@@ -161,12 +161,14 @@ public class LevisDocument
             if (word!["type"]!.GetValue<string>().Equals("text"))
             {
                 string text = word["text"]!.GetValue<string>();
-                int styleId = word["styleId"]!.GetValue<int>();
-                if(styleId<0)
+                long styleId = word["styleId"]!.GetValue<long>();
+                if (styleId < 0)
                     _words.Add(new TextWord(text));
                 else
                     _words.Add(new TextWord(text,(TextStyle)_styleMap[(uint)styleId]));
             }
+            else
+                throw new NotSupportedException($"Unknown type: {word.GetType().Name}");
         }
     }
 
@@ -194,22 +196,23 @@ public class LevisDocument
 
         foreach (IWord word in _words)
         {
-            if (word.GetType() == typeof(TextWord))
+            if (word is TextWord textWord)
             {
-                int styleId;
-                if (word.Style != null)
-                    styleId = (int)word.Style.Id;
+                long styleId;
+                if (textWord.Style != null)
+                    styleId = textWord.Style.Id;
                 else
                     styleId = -1;
                 words.Add(new JsonObject
                 {
                     ["type"] = "text",
-                    ["text"] = ((TextWord)word).Text,
-                    ["styleId"]= styleId
+                    ["text"] = textWord.Text,
+                    ["styleId"] = styleId
                 });
             }
+            else
+                throw new NotSupportedException($"Unable to jsonify word of type {word.GetType().Name}");
         }
-
         root["words"] = words;
     }
 
