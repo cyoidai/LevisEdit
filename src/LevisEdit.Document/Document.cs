@@ -23,14 +23,15 @@ public class LevisDocument
     /// <summary>
     /// Creates a new blank temporary Levis document.
     /// </summary>
-    public LevisDocument()
+    public LevisDocument(bool includeDefaultStyles = false)
     {
         _isTemporary = true;
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
         PropagateEvents();
-        AddDefaultStyles();
+        if (includeDefaultStyles)
+            AddDefaultStyles();
     }
 
     /// <summary>
@@ -65,12 +66,33 @@ public class LevisDocument
         _words.Add(word);
     }
 
+    /// <summary>
+    /// Adds a style to this document for future use.
+    /// </summary>
+    /// <param name="style">Style to add</param>
     public void AddStyle(IStyle style)
     {
         uint styleId = _styleIdCounter++;
         style.Id = styleId;
         _styleMap.Add(style.Id, style);
         _styleList.Add(style);
+    }
+
+    /// <summary>
+    /// Removes a style from the document. Existing words which use this style
+    /// will have their style properties set to null.
+    /// </summary>
+    /// <param name="style">Style to remove</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown if the given style is not managed by this document instance.
+    /// </exception>
+    public void RemoveStyle(IStyle style)
+    {
+        if (!_styleMap.ContainsKey(style.Id))
+            throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
+        _words.RemoveStyle(style);
+        _styleList.Remove(style);
+        _styleMap.Remove(style.Id);
     }
 
     /// <summary>

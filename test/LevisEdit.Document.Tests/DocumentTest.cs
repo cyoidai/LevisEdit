@@ -80,7 +80,7 @@ public static class DocumentTest
             document.Path = path+".json";
             document.Text = "hello world";
             document.Write();
-            
+
             LevisDocument document1 = new LevisDocument(document.Path);
             Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
@@ -88,6 +88,17 @@ public static class DocumentTest
         {
             File.Delete(path);
         }
+    }
+
+    [Test]
+    public static void AddAndRemoveStyle()
+    {
+        LevisDocument document = new();
+        TextStyle style = new("my style");
+        document.AddStyle(style);
+        Assert.That(document.Styles, Has.Count.EqualTo(1));
+        document.RemoveStyle(style);
+        Assert.That(document.Styles, Has.Count.EqualTo(0));
     }
 
     private static string TemporaryRandomFilePath()

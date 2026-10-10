@@ -73,6 +73,31 @@ public partial class StyleEditor : DialogBase
         PopulateStylesList();
     }
 
+    private void OpenCreateStyleFlyout(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_createStyleButton.Flyout is null)
+            return;
+        if (m_createStyleButton.Flyout.IsOpen)
+            m_createStyleButton.Flyout.Hide();
+        else
+            m_createStyleButton.Flyout.ShowAt(m_createStyleButton);
+    }
+
+    private void CreateTextStyle(object? sender, RoutedEventArgs eventArgs)
+        => CreateStyle(new TextStyle("unnamed text style"));
+    private void CreateStyle(IStyle style)
+    {
+        if (Document is null) return;
+        Document.AddStyle(style);
+        m_stylesList.SelectedItem = style;
+    }
+
+    private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_stylesList.SelectedItem is IStyle style)
+            Document?.RemoveStyle(style);
+    }
+
     public LevisDocument? Document
     {
         get => GetValue(DocumentProperty);
