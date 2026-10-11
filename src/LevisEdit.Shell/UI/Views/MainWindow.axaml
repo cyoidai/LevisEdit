@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:LevisEdit.Shell.UI.Views"
+    xmlns:controls="using:LevisEdit.UI.Controls"
     mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
     x:Class="LevisEdit.Shell.UI.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
@@ -80,7 +81,13 @@
         </Menu>
         <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedMainContentPage}">
             <Carousel.Items>
-                <UserControl />
+                <Border Padding="16">
+                    <controls:GetStarted
+                        VerticalAlignment="Center"
+                        NewDocument="{Binding NewCommand}"
+                        OpenDocument="{Binding OpenCommand}"
+                    />
+                </Border>
                 <local:DocumentEditor DataContext="{Binding Editor}" />
             </Carousel.Items>
         </Carousel>
