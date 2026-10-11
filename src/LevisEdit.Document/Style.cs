@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -8,7 +9,7 @@ namespace LevisEdit.Document;
 /// </summary>
 [JsonPolymorphic]
 [JsonDerivedType(typeof(TextStyle), "text")]
-public interface IStyle
+public interface IStyle : INotifyPropertyChanged, INotifyPropertyChanging
 {
     /// <summary>
     /// Gets or sets the unique identifier for this style within this document.

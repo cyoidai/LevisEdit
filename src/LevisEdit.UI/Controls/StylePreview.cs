@@ -37,10 +37,10 @@ public partial class StylePreview : UserControl
 
     private void OnStyleChanged(StylePreview control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.OldValue is ObservableObject style)
-            style.PropertyChanged -= OnStylePropertyChanged;
-        if (eventArgs.NewValue is TextStyle textStyle)
-            textStyle.PropertyChanged += OnStylePropertyChanged;
+        if (eventArgs.OldValue is IStyle oldStyle)
+            oldStyle.PropertyChanged -= OnStylePropertyChanged;
+        if (eventArgs.NewValue is IStyle newStyle)
+            newStyle.PropertyChanged += OnStylePropertyChanged;
         Render();
     }
 
