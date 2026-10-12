@@ -33,9 +33,7 @@ public static class CommonActions
 
     public static async Task<bool> OpenDocumentAsync()
     {
-        if (!await CloseDocumentAsync())
-            return false;
-        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = [".levis", ".json"] };
+        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
         IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
         {
             Title = "Open Document",
@@ -46,6 +44,8 @@ public static class CommonActions
         if (files.Count >= 1)
         {
             IStorageFile file = files.First();
+            if (!await CloseDocumentAsync())
+                return false;
             try
             {
                 CoreApplication.Instance.DocumentManager.Open(file.Path.LocalPath);
@@ -146,8 +146,8 @@ public static class CommonActions
     {
         if (saveAs)
         {
-            FilePickerFileType levisDocumentBinaryType = new("Levis Document") { Patterns = [".levis"] };
-            FilePickerFileType levisDocumentJsonType = new("Levis Document") { Patterns = [".json"] };
+            FilePickerFileType levisDocumentBinaryType = new("Levis Document") { Patterns = ["*.levis"] };
+            FilePickerFileType levisDocumentJsonType = new("Levis Document") { Patterns = ["*.json"] };
             FilePickerSaveOptions options = new ()
             {
                 Title = $"Choose a save location for {document.FileName}",
