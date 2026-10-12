@@ -10,7 +10,7 @@ using LevisEdit.UI.Base;
 
 namespace LevisEdit.UI.Controls;
 
-public partial class StyleEditor : DialogBase
+public partial class StyleEditor : DialogBase, IDisposable
 {
     private IDisposable? m_subscription;
     private enum ConfigurationPanel { None, TextStyle }
@@ -95,7 +95,20 @@ public partial class StyleEditor : DialogBase
     private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
     {
         if (m_stylesList.SelectedItem is IStyle style)
-            Document?.RemoveStyle(style);
+        {
+            MessageDialog dialog = MessageDialog.Warning($"""
+                Are you sure you want to delete "{style.Name}"? All elements
+                using this style will have their style reset.
+                """,
+                buttons: MessageDialog.StandardButton.Ok | MessageDialog.StandardButton.Cancel,
+                defaultButton: MessageDialog.StandardButton.Cancel);
+            Task<MessageDialog.StandardButton> task = dialog.ShowDialog<MessageDialog.StandardButton>(this);
+            dialog.Closed += (_, _) =>
+            {
+                if (task.Result == MessageDialog.StandardButton.Ok)
+                    Document?.RemoveStyle(style);
+            };
+        }
     }
 
     public LevisDocument? Document
@@ -105,4 +118,9 @@ public partial class StyleEditor : DialogBase
     }
 
     private void Close(object? sender, RoutedEventArgs eventArgs) => Close();
+
+    public void Dispose()
+    {
+        m_subscription?.Dispose();
+    }
 }
