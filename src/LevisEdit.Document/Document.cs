@@ -29,7 +29,7 @@ public class LevisDocument
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
-        PropagateEvents();
+        RegisterHandlers();
         if (includeDefaultStyles)
             AddDefaultStyles();
     }
@@ -53,12 +53,20 @@ public class LevisDocument
             _storageFormat = StorageFormat.Binary;
             DeJsonifyDocument(MessagePackSerializer.ConvertToJson(File.ReadAllBytes(_path)));
         }
-        PropagateEvents();
+        RegisterHandlers();
     }
 
-    private void PropagateEvents()
+    private void RegisterHandlers()
     {
-        _words.Changed += (o, e) => ContentChanged?.Invoke(this, e);
+        _words.Changed += (object? sender, EventArgs eventArgs) =>
+        {
+            if (!_isDirty)
+            {
+                _isDirty = true;
+                IsDirtyChanged?.Invoke(this, _isDirty);
+            }
+            ContentChanged?.Invoke(this, eventArgs);
+        };
     }
 
     public void AppendWord(IWord word)
@@ -99,7 +107,7 @@ public class LevisDocument
     /// Gets the styles possessed by this document.
     /// </summary>
     public ObservableCollection<IStyle> Styles => _styleList;
-    public IEnumerable<IWord> Words => _words;
+    public WordList Words => _words;
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
