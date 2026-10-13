@@ -23,6 +23,8 @@ public partial class StyleToolbar : UserControl
 
     private void OpenStyleEditor(object? sender, RoutedEventArgs eventArgs)
     {
+        if (Document is null)
+            return;
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             if (desktop.MainWindow is not null)
                 _ = new StyleEditor() { Document = Document }
