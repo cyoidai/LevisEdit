@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using MessagePack;
 
 namespace LevisEdit.Document;
@@ -154,61 +155,101 @@ public class LevisDocument
     /// <summary>
     /// Helper functions to turn a JSON string into a document
     /// </summary>
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true
+    };
+
+    /// <summary>
+    /// Gets a required property from a JSON object, throwing if it is missing
+    /// or null.
+    /// </summary>
+    private static JsonNode GetRequired(JsonObject obj, string key)
+        => obj[key] ?? throw new InvalidDataException($"Missing required property \"{key}\"");
+
+    /// <summary>
+    /// Gets a required property from a JSON object as a value of type
+    /// <typeparamref name="T"/>, throwing if it is missing or of another type.
+    /// </summary>
+    private static T GetRequired<T>(JsonObject obj, string key)
+    {
+        if (GetRequired(obj, key) is JsonValue value && value.TryGetValue(out T? result))
+            return result;
+        throw new InvalidDataException($"Property \"{key}\" is not of type {typeof(T).Name}");
+    }
+
+    private static JsonObject AsObject(JsonNode? node, string description)
+        => node as JsonObject ?? throw new InvalidDataException($"Expected {description} to be a JSON object");
+
+    private static JsonArray AsArray(JsonNode node, string description)
+        => node as JsonArray ?? throw new InvalidDataException($"Expected {description} to be a JSON array");
+
     private void GetJsonStyles(JsonArray styles)
     {
-        _styleList.Clear();
-
         foreach (JsonNode? style in styles)
         {
-            IStyle? result = style!.Deserialize<IStyle>();
+            IStyle result = AsObject(style, "style").Deserialize<IStyle>(JsonOptions)
+                ?? throw new InvalidDataException("Style deserialized to null");
 
-            if (result != null)
-            {
-                if (!_styleMap.ContainsKey(result.Id))
-                {
-                    _styleMap.Add(result.Id, result);
-                    _styleList.Add(result);
-                    _styleIdCounter++;
-                }
-            }
+            if (!_styleMap.TryAdd(result.Id, result))
+                throw new InvalidDataException($"Duplicate style id {result.Id}");
+            _styleList.Add(result);
         }
+
+        // Ids of deleted styles must never be reused, so continue from the
+        // largest id rather than from the number of styles.
+        _styleIdCounter = _styleMap.Count == 0 ? 0 : _styleMap.Keys.Max() + 1;
     }
 
     private void GetJsonWords(JsonArray words)
     {
         _words.Clear();
 
-        foreach (JsonNode? word in words)
+        foreach (JsonNode? node in words)
         {
-            if (word!["type"]!.GetValue<string>().Equals("text"))
+            JsonObject word = AsObject(node, "word");
+            string type = GetRequired<string>(word, "type");
+            if (type == "text")
             {
-                string text = word["text"]!.GetValue<string>();
-                long styleId = word["styleId"]!.GetValue<long>();
-                if (styleId < 0)
+                if (word.Count != 3)
+                    throw new InvalidDataException("Text word must have exactly the properties \"type\", \"text\" and \"styleId\"");
+                string text = GetRequired<string>(word, "text");
+                long styleId = GetRequired<long>(word, "styleId");
+                if (styleId == -1)
                     _words.Add(new TextWord(text));
+                else if (styleId < 0 || styleId > uint.MaxValue || !_styleMap.TryGetValue((uint)styleId, out IStyle? style))
+                    throw new InvalidDataException($"Text word references unknown style id {styleId}");
+                else if (style is not TextStyle textStyle)
+                    throw new InvalidDataException($"Text word references style id {styleId} which is not a text style");
                 else
-                    _words.Add(new TextWord(text,(TextStyle)_styleMap[(uint)styleId]));
+                    _words.Add(new TextWord(text, textStyle));
             }
             else
-                throw new NotSupportedException($"Unknown type: {word.GetType().Name}");
+                throw new NotSupportedException($"Unknown word type: \"{type}\"");
         }
     }
 
     private void DeJsonifyDocument(string json)
     {
-        JsonObject root = JsonNode.Parse(json)!.AsObject();
+        JsonObject root = AsObject(JsonNode.Parse(json), "document root");
+        if (root.Count != 2)
+            throw new InvalidDataException("Document must have exactly the properties \"styles\" and \"words\"");
 
-        GetJsonStyles(root["styles"]!.AsArray());
-        GetJsonWords(root["words"]!.AsArray());
+        GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""));
+        GetJsonWords(AsArray(GetRequired(root, "words"), "\"words\""));
     }
     /// <summary>
     /// Helper functions to turn the document object into a JSON string
     /// </summary>
-    private void JsonifyStyles(JsonObject root, JsonSerializerOptions options)
+    private void JsonifyStyles(JsonObject root)
     {
         root["styles"] = JsonSerializer.SerializeToNode(
             _styleList,
-            options
+            JsonOptions
         );
     }
 
@@ -240,17 +281,11 @@ public class LevisDocument
 
     private string JsonifyDocument()
     {
-        var options = new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
-
         var root = new JsonObject();
 
-        JsonifyStyles(root, options);
+        JsonifyStyles(root);
         JsonifyWords(root);
-        return root.ToJsonString(options);
+        return root.ToJsonString(JsonOptions);
     }
 
     /// <summary>

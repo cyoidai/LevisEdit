@@ -38,7 +38,7 @@ public static class DocumentTest
         {
             LevisDocument document = new();
             document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            document.Path = TemporaryRandomFilePath();
+            document.Path = path;
             document.Text = "hello world";
             document.Write();
         }
@@ -72,12 +72,12 @@ public static class DocumentTest
     [Test]
     public static void SaveThenLoadJSON()
     {
-        string path = TemporaryRandomFilePath();
+        string path = TemporaryRandomFilePath() + ".json";
         try
         {
             LevisDocument document = new();
             document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            document.Path = path+".json";
+            document.Path = path;
             document.Text = "hello world";
             document.Write();
 
