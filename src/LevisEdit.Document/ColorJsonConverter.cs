@@ -1,0 +1,28 @@
+using System.Drawing;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace LevisEdit.Document;
+
+/// <summary>
+/// Serializes a <see cref="Color"/> as an "#AARRGGBB" hex string. The default
+/// serializer writes every read-only property of <see cref="Color"/> and is
+/// unable to read any of them back.
+/// </summary>
+public class ColorJsonConverter : JsonConverter<Color>
+{
+    public override Color Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        string? value = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+        if (value is null || value.Length != 9 || value[0] != '#'
+            || !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint argb))
+            throw new JsonException($"Invalid color: expected a string of the form \"#AARRGGBB\"");
+        return Color.FromArgb(unchecked((int)argb));
+    }
+
+    public override void Write(Utf8JsonWriter writer, Color value, JsonSerializerOptions options)
+    {
+        writer.WriteStringValue($"#{value.ToArgb():X8}");
+    }
+}

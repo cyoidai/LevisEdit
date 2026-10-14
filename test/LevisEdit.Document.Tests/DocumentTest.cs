@@ -38,7 +38,7 @@ public static class DocumentTest
         {
             LevisDocument document = new();
             document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            document.Path = TemporaryRandomFilePath();
+            document.Path = path;
             document.Text = "hello world";
             document.Write();
         }
@@ -60,11 +60,8 @@ public static class DocumentTest
             document.Text = "hello world";
             document.Write();
 
-            LevisDocument document1 = new();
-            document1.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
-            document1.Path = path;
-            document1.Read();
-            Assert.That(document.Text, Is.EqualTo("hello world"));
+            LevisDocument document1 = new LevisDocument(document.Path);
+            Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
         finally
         {
@@ -75,7 +72,7 @@ public static class DocumentTest
     [Test]
     public static void SaveThenLoadJSON()
     {
-        string path = TemporaryRandomFilePath();
+        string path = TemporaryRandomFilePath() + ".json";
         try
         {
             LevisDocument document = new();
@@ -84,16 +81,24 @@ public static class DocumentTest
             document.Text = "hello world";
             document.Write();
 
-            LevisDocument document1 = new();
-            document1.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            document1.Path = path;
-            document1.Read();
+            LevisDocument document1 = new LevisDocument(document.Path);
             Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
         finally
         {
             File.Delete(path);
         }
+    }
+
+    [Test]
+    public static void AddAndRemoveStyle()
+    {
+        LevisDocument document = new();
+        TextStyle style = new("my style");
+        document.AddStyle(style);
+        Assert.That(document.Styles, Has.Count.EqualTo(1));
+        document.RemoveStyle(style);
+        Assert.That(document.Styles, Has.Count.EqualTo(0));
     }
 
     private static string TemporaryRandomFilePath()

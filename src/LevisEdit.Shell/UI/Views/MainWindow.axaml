@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:LevisEdit.Shell.UI.Views"
+    xmlns:controls="using:LevisEdit.UI.Controls"
     mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
     x:Class="LevisEdit.Shell.UI.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
@@ -20,6 +21,14 @@
         <vm:MainWindowViewModel />
     </Design.DataContext>
 
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
+        <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+        <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseCommand}" />
+    </Window.KeyBindings>
+
     <Grid RowDefinitions="Auto,*,Auto">
         <Menu Grid.Row="0">
             <MenuItem Header="_File">
@@ -31,6 +40,8 @@
                 <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
                 <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
                 <MenuItem Header="Save As _Copy..." Command="{Binding SaveAsCopyCommand}" />
+                <Separator />
+                <MenuItem Header="_Close" Command="{Binding CloseCommand}" InputGesture="Ctrl+W" />
                 <Separator />
                 <MenuItem Header="_Exit" Click="Close" InputGesture="Alt+F4" />
             </MenuItem>
@@ -68,7 +79,18 @@
                 <MenuItem Header="_About LevisEdit..." Command="{Binding AboutLevisEditCommand}" />
             </MenuItem>
         </Menu>
-        <local:DocumentEditor Grid.Row="1" DataContext="{Binding Editor}" />
+        <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedMainContentPage}">
+            <Carousel.Items>
+                <Border Padding="16">
+                    <controls:GetStarted
+                        VerticalAlignment="Center"
+                        NewDocument="{Binding NewCommand}"
+                        OpenDocument="{Binding OpenCommand}"
+                    />
+                </Border>
+                <local:DocumentEditor DataContext="{Binding Editor}" />
+            </Carousel.Items>
+        </Carousel>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
             <TextBlock Text="status bar" />
         </StackPanel>

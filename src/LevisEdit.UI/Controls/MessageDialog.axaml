@@ -1,0 +1,35 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.MessageDialog"
+    SizeToContent="WidthAndHeight"
+    MinWidth="360"
+>
+    <Border Margin="16">
+        <Grid RowDefinitions="*,Auto" RowSpacing="16">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <PathIcon
+                    x:Name="m_icon"
+                    Grid.Column="0"
+                    Padding="16"
+                    Width="48"
+                    Height="48"
+                />
+                <ScrollViewer Grid.Column="1">
+                    <TextBlock
+                        Text="{Binding Message, RelativeSource={RelativeSource AncestorType={x:Type local:MessageDialog}}}"
+                        TextWrapping="WrapWithOverflow"
+                    />
+                </ScrollViewer>
+            </Grid>
+            <StackPanel
+                Grid.Row="1"
+                x:Name="m_buttons"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8"
+            />
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,68 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.StyleEditor"
+    Width="800" Height="600"
+    Title="Style Editor"
+>
+    <Border Padding="8">
+        <Grid RowDefinitions="*,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="Auto,4,*" ColumnSpacing="8">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                    <TextBox Grid.Row="0" x:Name="m_styleFilter" PlaceholderText="Filter" />
+                    <ListBox Grid.Row="1" x:Name="m_stylesList">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <local:StylePreview Style="{Binding }" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+                        <SplitButton
+                            ToolTip.Tip="Create style"
+                            x:Name="m_createStyleButton"
+                            Click="OpenCreateStyleFlyout"
+                        >
+                            <SplitButton.Content>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <PathIcon Data="{StaticResource mui_Add}" />
+                                    <TextBlock Text="Create style" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </SplitButton.Content>
+                            <SplitButton.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Click="CreateTextStyle" Header="Text style" />
+                                </MenuFlyout>
+                            </SplitButton.Flyout>
+                        </SplitButton>
+                        <Button ToolTip.Tip="Delete style" Click="DeleteStyle">
+                            <PathIcon Data="{StaticResource mui_Delete}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <GridSplitter Grid.Column="1" Background="Gray" ResizeDirection="Columns" />
+                <ScrollViewer Grid.Column="2">
+                    <Carousel x:Name="m_editCarousel">
+                        <Carousel.Items>
+                            <TextBlock Text="Select a style to edit" />
+                            <local:TextStyleEdit x:Name="m_textStyleEdit" />
+                        </Carousel.Items>
+                    </Carousel>
+                </ScrollViewer>
+            </Grid>
+            <StackPanel
+                Grid.Row="1"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8"
+            >
+                <Button Click="Close">Close</Button>
+                <!-- <Button Click="Ok">Ok</Button> -->
+                <!-- <Button Click="Apply">Apply</Button> -->
+                <!-- <Button Click="Close">Cancel</Button> -->
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

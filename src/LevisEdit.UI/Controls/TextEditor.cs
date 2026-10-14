@@ -9,21 +9,18 @@ public partial class TextEditor : UserControl
     public TextEditor()
     {
         InitializeComponent();
-        DocumentProperty.Changed.AddClassHandler<TextEditor>((control, args) => control.OnDocumentChanged(args));
+        DocumentProperty.Changed.AddClassHandler<TextEditor>(OnDocumentChanged);
     }
 
-    public static readonly StyledProperty<LevisDocument> DocumentProperty
-        = AvaloniaProperty.Register<TextEditor, LevisDocument>(nameof(Document));
-
-    private void Clear()
-    {
-        m_root.Content = null;
-    }
+    public static readonly StyledProperty<LevisDocument?> DocumentProperty
+        = AvaloniaProperty.Register<TextEditor, LevisDocument?>(nameof(Document));
 
     private void Render()
     {
-        Clear();
-        m_root.Content = DocumentRenderer.RenderDocument(Document);
+        if (Document is null)
+            m_root.Content = null;
+        else
+            m_root.Content = DocumentRenderer.RenderDocument(Document);
     }
 
     private void OnDocumentChanged(object? sender, EventArgs eventArgs)
@@ -31,25 +28,16 @@ public partial class TextEditor : UserControl
         Render();
     }
 
-    private void OnDocumentChanged(AvaloniaPropertyChangedEventArgs eventArgs)
+    private void OnDocumentChanged(TextEditor control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
         if (eventArgs.OldValue is LevisDocument oldDocument)
-        {
             oldDocument.ContentChanged -= OnDocumentChanged;
-        }
-        if (eventArgs.NewValue is null)
-        {
-            Document = new LevisDocument();
-            return;
-        }
         if (eventArgs.NewValue is LevisDocument newDocument)
-        {
             newDocument.ContentChanged += OnDocumentChanged;
-        }
         Render();
     }
 
-    public LevisDocument Document
+    public LevisDocument? Document
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);

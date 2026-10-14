@@ -1,0 +1,49 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="LevisEdit.UI.Controls.StyleGallery"
+    xmlns:local="using:LevisEdit.UI.Controls"
+>
+    <Grid ColumnDefinitions="*,Auto">
+        <ScrollViewer Grid.Column="0">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <ListBox
+                    x:Name="m_quickStyles"
+                    ItemsSource="{Binding Document.Styles, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
+                    SelectedItem="{Binding SelectedStyle, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
+                >
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Viewbox>
+                                <local:StylePreview Style="{Binding }" />
+                            </Viewbox>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </ScrollViewer>
+        <Button
+            Grid.Column="1"
+            VerticalAlignment="Stretch"
+            ToolTip.Tip="All styles"
+        >
+            <Button.Content>
+                <PathIcon Data="{StaticResource mui_MoreVert}" Height="16" Width="8" />
+            </Button.Content>
+            <Button.Flyout>
+                <MenuFlyout ItemsSource="{Binding Document.Styles, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}">
+                    <MenuFlyout.ItemTemplate>
+                        <DataTemplate>
+                            <local:StylePreview Style="{Binding }" />
+                        </DataTemplate>
+                    </MenuFlyout.ItemTemplate>
+                </MenuFlyout>
+            </Button.Flyout>
+        </Button>
+    </Grid>
+</UserControl>

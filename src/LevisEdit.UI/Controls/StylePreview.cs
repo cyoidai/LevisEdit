@@ -16,25 +16,31 @@ public partial class StylePreview : UserControl
 
     public static readonly StyledProperty<IStyle?> StyleProperty
         = AvaloniaProperty.Register<StylePreview, IStyle?>(nameof(Style));
+    public static readonly StyledProperty<string?> TextProperty
+        = AvaloniaProperty.Register<StylePreview, string?>(nameof(Text));
 
     private void Render()
     {
         if (Style is null)
+        {
             Content = null;
-        else if (Style is TextStyle textStyle)
-            Content = DocumentRenderer.RenderText(Style.Name, textStyle);
+            return;
+        }
+        string text = Text is null ? Style.Name : Text;
+        if (Style is TextStyle textStyle)
+            Content = DocumentRenderer.RenderText(text, textStyle);
         else
-            Content = new TextBlock() { Text = Style.Name };
+            Content = new TextBlock() { Text = text };
     }
 
     private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => Render();
 
     private void OnStyleChanged(StylePreview control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.OldValue is ObservableObject style)
-            style.PropertyChanged -= OnStylePropertyChanged;
-        if (eventArgs.NewValue is TextStyle textStyle)
-            textStyle.PropertyChanged += OnStylePropertyChanged;
+        if (eventArgs.OldValue is IStyle oldStyle)
+            oldStyle.PropertyChanged -= OnStylePropertyChanged;
+        if (eventArgs.NewValue is IStyle newStyle)
+            newStyle.PropertyChanged += OnStylePropertyChanged;
         Render();
     }
 
@@ -42,5 +48,11 @@ public partial class StylePreview : UserControl
     {
         get => GetValue(StyleProperty);
         set => SetValue(StyleProperty, value);
+    }
+
+    public string? Text
+    {
+        get => GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
     }
 }

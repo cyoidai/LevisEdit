@@ -1,0 +1,43 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="LevisEdit.UI.Controls.GetStarted"
+>
+    <Border MaxWidth="360">
+        <StackPanel Spacing="8">
+            <TextBlock
+                Text="LevisEdit"
+                TextAlignment="Center"
+                FontSize="48"
+                Foreground="#7a7a7a"
+                FontWeight="Bold"
+            />
+            <Button Click="OnNewDocumentClicked" HorizontalAlignment="Stretch">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                        <PathIcon Data="{StaticResource mui_NoteAdd}" />
+                        <TextBlock Text="New Document" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center">
+                        <Run Text="Ctrl" />
+                        <Run Text="+" />
+                        <Run Text="N" />
+                    </TextBlock>
+                </Grid>
+            </Button>
+            <Button Click="OnOpenDocumentClicked" HorizontalAlignment="Stretch">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                        <PathIcon Data="{StaticResource mui_InsertDriveFile}" />
+                        <TextBlock Text="Open Document" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center">
+                        <Run Text="Ctrl" />
+                        <Run Text="+" />
+                        <Run Text="O" />
+                    </TextBlock>
+                </Grid>
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

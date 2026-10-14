@@ -24,7 +24,7 @@ public class DocumentManager
     {
         if (m_document is not null)
             Close();
-        LevisDocument document = new();
+        LevisDocument document = new(includeDefaultStyles: true);
         m_document = document;
         DocumentOpened?.Invoke(this, document);
         return document;

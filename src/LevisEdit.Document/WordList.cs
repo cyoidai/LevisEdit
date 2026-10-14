@@ -28,6 +28,19 @@ public class WordList : IEnumerable<IWord>
             
     }
 
+    /// <summary>
+    /// Removes all references to a given style from all words and sets
+    /// <see cref="IWord.Style"/> to null.
+    /// </summary>
+    /// <param name="style">The style to remove</param>
+    public void RemoveStyle(IStyle style)
+    {
+        foreach (IWord word in _words)
+            if (word.Style is not null)
+                if (word.Style.Id == style.Id)
+                    word.Style = null;
+    }
+
     public void Clear()
     {
         Words.Clear();

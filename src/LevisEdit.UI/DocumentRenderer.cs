@@ -28,7 +28,7 @@ public class DocumentRenderer
             TextWrapping = TextWrapping.Wrap,
             Foreground = ToAvaloniaBrush(style.TextColor),
             Background = ToAvaloniaBrush(style.HighlightColor),
-            Margin = new Thickness(style.SpaceAbove, style.SpaceBelow)
+            Margin = new Thickness(left: 0, top: style.SpaceAbove, right: 0, bottom: style.SpaceBelow)
         };
     }
 

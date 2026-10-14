@@ -6,15 +6,11 @@
 >
     <Border Padding="2">
         <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Style" />
-            <ComboBox x:Name="m_styles">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <local:StylePreview Style="{Binding }" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Button>
+            <local:StyleGallery
+                Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
+                SelectedStyle="{Binding SelectedStyle, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
+            />
+            <Button Click="OpenStyleEditor">
                 <StackPanel>
                     <PathIcon Data="{StaticResource mui_Style}" Width="24" Height="24" />
                     <TextBlock Text="Style Editor" />

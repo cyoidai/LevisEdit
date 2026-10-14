@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using MessagePack;
 
 namespace LevisEdit.Document;
 
@@ -22,14 +24,15 @@ public class LevisDocument
     /// <summary>
     /// Creates a new blank temporary Levis document.
     /// </summary>
-    public LevisDocument()
+    public LevisDocument(bool includeDefaultStyles = false)
     {
         _isTemporary = true;
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
-        PropagateEvents();
-        AddDefaultStyles();
+        RegisterHandlers();
+        if (includeDefaultStyles)
+            AddDefaultStyles();
     }
 
     /// <summary>
@@ -41,25 +44,42 @@ public class LevisDocument
         _isTemporary = false;
         _path = path;
         _isDirty = false;
-        if (System.IO.Path.GetExtension(path) == ".json")
+        if (System.IO.Path.GetExtension(_path) == ".json")
+        {
             _storageFormat = StorageFormat.JSON;
+            DeJsonifyDocument(File.ReadAllText(_path));
+            Console.Out.WriteLine(Text);
+        }
         else
+        {
             _storageFormat = StorageFormat.Binary;
-        PropagateEvents();
-        Read();
+            DeJsonifyDocument(MessagePackSerializer.ConvertToJson(File.ReadAllBytes(_path)));
+        }
+        RegisterHandlers();
     }
 
-    private void PropagateEvents()
+    private void RegisterHandlers()
     {
-        _words.Changed += (o, e) => ContentChanged?.Invoke(this, e);
+        _words.Changed += (object? sender, EventArgs eventArgs) =>
+        {
+            if (!_isDirty)
+            {
+                _isDirty = true;
+                IsDirtyChanged?.Invoke(this, _isDirty);
+            }
+            ContentChanged?.Invoke(this, eventArgs);
+        };
     }
 
     public void AppendWord(IWord word)
     {
         _words.Add(word);
-        ContentChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Adds a style to this document for future use.
+    /// </summary>
+    /// <param name="style">Style to add</param>
     public void AddStyle(IStyle style)
     {
         uint styleId = _styleIdCounter++;
@@ -69,10 +89,27 @@ public class LevisDocument
     }
 
     /// <summary>
+    /// Removes a style from the document. Existing words which use this style
+    /// will have their style properties set to null.
+    /// </summary>
+    /// <param name="style">Style to remove</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown if the given style is not managed by this document instance.
+    /// </exception>
+    public void RemoveStyle(IStyle style)
+    {
+        if (!_styleMap.ContainsKey(style.Id))
+            throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
+        _words.RemoveStyle(style);
+        _styleList.Remove(style);
+        _styleMap.Remove(style.Id);
+    }
+
+    /// <summary>
     /// Gets the styles possessed by this document.
     /// </summary>
     public ObservableCollection<IStyle> Styles => _styleList;
-    public IEnumerable<IWord> Words => _words;
+    public WordList Words => _words;
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
@@ -127,65 +164,101 @@ public class LevisDocument
     /// <summary>
     /// Helper functions to turn a JSON string into a document
     /// </summary>
-    private void GetJsonStyles(JsonArray styles)
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        _styleList.Clear();
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true
+    };
 
-        foreach (JsonNode? style in styles)
-        {
-            IStyle? result = style!.Deserialize<IStyle>();
+    /// <summary>
+    /// Gets a required property from a JSON object, throwing if it is missing
+    /// or null.
+    /// </summary>
+    private static JsonNode GetRequired(JsonObject obj, string key)
+        => obj[key] ?? throw new InvalidDataException($"Missing required property \"{key}\"");
 
-            if (result != null)
-            {
-                _styleList.Add(result);
-            }
-        }
+    /// <summary>
+    /// Gets a required property from a JSON object as a value of type
+    /// <typeparamref name="T"/>, throwing if it is missing or of another type.
+    /// </summary>
+    private static T GetRequired<T>(JsonObject obj, string key)
+    {
+        if (GetRequired(obj, key) is JsonValue value && value.TryGetValue(out T? result))
+            return result;
+        throw new InvalidDataException($"Property \"{key}\" is not of type {typeof(T).Name}");
     }
 
-    private IStyle? GetStyleByName(string name)
+    private static JsonObject AsObject(JsonNode? node, string description)
+        => node as JsonObject ?? throw new InvalidDataException($"Expected {description} to be a JSON object");
+
+    private static JsonArray AsArray(JsonNode node, string description)
+        => node as JsonArray ?? throw new InvalidDataException($"Expected {description} to be a JSON array");
+
+    private void GetJsonStyles(JsonArray styles)
     {
-        foreach (IStyle style in _styleList)
+        foreach (JsonNode? style in styles)
         {
-            if (style.Name == name)
-            {
-                return style;
-            }
+            IStyle result = AsObject(style, "style").Deserialize<IStyle>(JsonOptions)
+                ?? throw new InvalidDataException("Style deserialized to null");
+
+            if (!_styleMap.TryAdd(result.Id, result))
+                throw new InvalidDataException($"Duplicate style id {result.Id}");
+            _styleList.Add(result);
         }
 
-        return null;
+        // Ids of deleted styles must never be reused, so continue from the
+        // largest id rather than from the number of styles.
+        _styleIdCounter = _styleMap.Count == 0 ? 0 : _styleMap.Keys.Max() + 1;
     }
 
     private void GetJsonWords(JsonArray words)
     {
         _words.Clear();
 
-        foreach (JsonNode? word in words)
+        foreach (JsonNode? node in words)
         {
-            string text = word!["text"]!.GetValue<string>();
-            string styleName = word["styleName"]!.GetValue<string>();
-
-            IStyle? style = GetStyleByName(styleName);
-
-
-            _words.Add(new TextWord(text, (TextStyle)style));
+            JsonObject word = AsObject(node, "word");
+            string type = GetRequired<string>(word, "type");
+            if (type.Equals("text"))
+            {
+                if (word.Count != 3)
+                    throw new InvalidDataException("Text word must have exactly the properties \"type\", \"text\" and \"styleId\"");
+                string text = GetRequired<string>(word, "text");
+                long styleId = GetRequired<long>(word, "styleId");
+                if (styleId == -1)
+                    _words.Add(new TextWord(text));
+                else if (styleId < 0 || styleId > uint.MaxValue || !_styleMap.TryGetValue((uint)styleId, out IStyle? style))
+                    throw new InvalidDataException($"Text word references unknown style id {styleId}");
+                else if (style is not TextStyle textStyle)
+                    throw new InvalidDataException($"Text word references style id {styleId} which is not a text style");
+                else
+                    _words.Add(new TextWord(text, textStyle));
+            }
+            else
+                throw new NotSupportedException($"Unknown word type: \"{type}\"");
         }
     }
 
     private void DeJsonifyDocument(string json)
     {
-        JsonObject root = JsonNode.Parse(json)!.AsObject();
+        JsonObject root = AsObject(JsonNode.Parse(json), "document root");
+        if (root.Count != 2)
+            throw new InvalidDataException("Document must have exactly the properties \"styles\" and \"words\"");
 
-        GetJsonStyles(root["styles"]!.AsArray());
-        GetJsonWords(root["words"]!.AsArray());
+        GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""));
+        GetJsonWords(AsArray(GetRequired(root, "words"), "\"words\""));
     }
     /// <summary>
     /// Helper functions to turn the document object into a JSON string
     /// </summary>
-    private void JsonifyStyles(JsonObject root, JsonSerializerOptions options)
+    private void JsonifyStyles(JsonObject root)
     {
         root["styles"] = JsonSerializer.SerializeToNode(
             _styleList,
-            options
+            JsonOptions
         );
     }
 
@@ -195,51 +268,33 @@ public class LevisDocument
 
         foreach (IWord word in _words)
         {
-            if (word.GetType() == typeof(TextWord))
+            if (word is TextWord textWord)
             {
+                long styleId;
+                if (textWord.Style != null)
+                    styleId = textWord.Style.Id;
+                else
+                    styleId = -1;
                 words.Add(new JsonObject
                 {
-                    ["text"] = ((TextWord)word).Text,
-                    ["styleName"] = word.Style?.Name
+                    ["type"] = "text",
+                    ["text"] = textWord.Text,
+                    ["styleId"] = styleId
                 });
             }
+            else
+                throw new NotSupportedException($"Unable to jsonify word of type {word.GetType().Name}");
         }
-
         root["words"] = words;
     }
 
-    public string JsonifyDocument()
+    private string JsonifyDocument()
     {
-        var options = new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
-
         var root = new JsonObject();
 
-        JsonifyStyles(root, options);
+        JsonifyStyles(root);
         JsonifyWords(root);
-
-        return root.ToJsonString(options);
-    }
-
-    /// <summary>
-    /// Reads <see cref="Path"/> and loads its contents into this object.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// Thrown if the document is marked temporary.
-    /// </exception>
-    public void Read()
-    {
-        if (_isTemporary)
-            throw new InvalidOperationException("Cannot read a temporary document from disk");
-        DeJsonifyDocument(File.ReadAllText(_path));
-        if (_isDirty)
-        {
-            _isDirty = false;
-            IsDirtyChanged?.Invoke(this, _isDirty);
-        }
+        return root.ToJsonString(JsonOptions);
     }
 
     /// <summary>
@@ -252,7 +307,17 @@ public class LevisDocument
     {
         if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
-        File.WriteAllText(_path, JsonifyDocument());
+
+        if (System.IO.Path.GetExtension(_path) == ".json")
+        {
+            _storageFormat = StorageFormat.JSON;
+            File.WriteAllText(_path, JsonifyDocument());
+        }
+        else
+        {
+            _storageFormat = StorageFormat.Binary;
+            File.WriteAllBytes(_path,MessagePackSerializer.ConvertFromJson(JsonifyDocument()));
+        }
         if (_isDirty)
         {
             _isDirty = false;
@@ -281,9 +346,4 @@ public class LevisDocument
     }
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
-
-    public void Clear()
-    {
-        throw new NotImplementedException();
-    }
 }
