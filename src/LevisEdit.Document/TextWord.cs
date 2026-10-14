@@ -29,4 +29,6 @@ public class TextWord : BaseWord<TextStyle>
 
     /// <summary>Alias of <see cref="Text"/></summary>
     public override string ToString() => _text;
+    
+    public new int GetLength() => _text.Length;
 }

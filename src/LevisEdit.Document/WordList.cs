@@ -8,21 +8,29 @@ namespace LevisEdit.Document;
 /// </summary>
 public class WordList : IEnumerable<IWord>
 {
-    private readonly List<IWord> _words = [];
+    public readonly LinkedList<IWord> Words = new LinkedList<IWord>();
 
     public WordList()
     {}
 
     public void Append(IWord word) => Add(word);
-    public void Add(IWord word)
+    public void Add(IWord word, LinkedListNode<IWord>? prev = null)
     {
-        _words.Add(word);
-        Changed?.Invoke(this, EventArgs.Empty);
+        if (prev != null)
+        {
+            Words.AddAfter(prev, word);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            Words.AddFirst(word);
+        }
+            
     }
 
     public void Clear()
     {
-        _words.Clear();
+        Words.Clear();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -34,20 +42,20 @@ public class WordList : IEnumerable<IWord>
         get
         {
             StringBuilder sb = new();
-            foreach (IWord word in _words)
+            foreach (IWord word in Words)
                 sb.Append(word.ToString());
             return sb.ToString();
         }
         set
         {
             Clear();
-            _words.Add(new TextWord(value));
+            Words.AddFirst(new TextWord(value));
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
     public event EventHandler<EventArgs>? Changed;
 
-    public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
+    public IEnumerator<IWord> GetEnumerator() => Words.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

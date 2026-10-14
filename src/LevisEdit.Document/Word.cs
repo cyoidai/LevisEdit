@@ -14,11 +14,14 @@ public interface IWord
     /// Gets or sets the style for this word.
     /// </summary>
     public IStyle? Style { get; set; }
+
+    public int GetLength { get; }
 }
 
 public class BaseWord<TStyle> : IWord
     where TStyle : IStyle
 {
+    private int _length = 1;
     protected TStyle? _style;
     public BaseWord()
     {
@@ -39,4 +42,6 @@ public class BaseWord<TStyle> : IWord
         get => _style;
         set => _style = value;
     }
+
+    public int GetLength => _length;
 }
