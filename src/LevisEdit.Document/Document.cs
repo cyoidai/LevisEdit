@@ -48,6 +48,7 @@ public class LevisDocument
         {
             _storageFormat = StorageFormat.JSON;
             DeJsonifyDocument(File.ReadAllText(_path));
+            Console.Out.WriteLine(Text);
         }
         else
         {
@@ -221,7 +222,7 @@ public class LevisDocument
         {
             JsonObject word = AsObject(node, "word");
             string type = GetRequired<string>(word, "type");
-            if (type == "text")
+            if (type.Equals("text"))
             {
                 if (word.Count != 3)
                     throw new InvalidDataException("Text word must have exactly the properties \"type\", \"text\" and \"styleId\"");
