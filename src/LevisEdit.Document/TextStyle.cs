@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Text.Json.Serialization;
 
 namespace LevisEdit.Document;
 
@@ -86,12 +87,14 @@ public class TextStyle : BaseStyle
         set => SetProperty(ref _isStrikethrough, value);
     }
 
+    [JsonConverter(typeof(ColorJsonConverter))]
     public Color HighlightColor
     {
         get => _highlightColor;
         set => SetProperty(ref _highlightColor, value);
     }
 
+    [JsonConverter(typeof(ColorJsonConverter))]
     public Color TextColor
     {
         get => _textColor;
