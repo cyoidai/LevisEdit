@@ -11,16 +11,18 @@ using System.Collections.Generic;
 
 public class TextCanvas : Control
 {
-    private WordList _wordList;
     private List<TextLine> _formattedLines = new List<TextLine>();
     private int _caretIndex = 0;
 
     public TextCanvas()
     {
         Focusable = true;
-        _wordList =  new WordList();
         this.GetObservable(BoundsProperty).Subscribe(new AnonymousObserver<Rect>(_ => FormatLines()));
     }
+
+    public static readonly StyledProperty<LevisDocument> DocumentProperty
+        = AvaloniaProperty.Register<TextCanvas, LevisDocument>(
+            nameof(Document), coerce: CoerceDocument);
 
     private void FormatLines()
     {
@@ -28,12 +30,12 @@ public class TextCanvas : Control
         _formattedLines.Clear();
 
         double maxWidth = Math.Max(Bounds.Width, 10);
-        var source = new TextSource(_wordList);
+        var source = new TextSource(Document.Words);
         var formatter = TextFormatter.Current;
 
         int currentCharacterIndex = 0;
         double paragraphWidth = maxWidth;
-        
+
         int totalTextLength = GetTotalTextLength();
         while (currentCharacterIndex < totalTextLength)
         {
@@ -75,7 +77,7 @@ public class TextCanvas : Control
             {
                 // Calculate the internal character offset relative to *this line's* start index
                 int relativeIndex = _caretIndex - lineStartTextIndex;
-            
+
                 // Query the line for the physical X distance from the left margin
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
 
@@ -89,7 +91,7 @@ public class TextCanvas : Control
             lineStartTextIndex += line.Length;
         }
     }
-    
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -116,7 +118,7 @@ public class TextCanvas : Control
             lineStartTextIndex += line.Length;
         }
     }
-    
+
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
@@ -124,17 +126,16 @@ public class TextCanvas : Control
         int currentGlobalIndex = 0;
         bool inserted = false;
 
-        var word = _wordList.Words.First;
+        var word = Document.Words.Words.First;
         if (word != null)
         {
-            for (int i = 0; i < _wordList.Words.Count; i++)
+            for (int i = 0; i < Document.Words.Words.Count; i++)
             {
                 int wordEndIndex = currentGlobalIndex + word.Value.GetLength;
-                if (word.Value is TextWord)
+                if (word.Value is TextWord textWord)
                 {
-                    TextWord textWord =  word.Value as TextWord;
                     if ((_caretIndex >= currentGlobalIndex && _caretIndex < wordEndIndex) ||
-                        (_caretIndex == wordEndIndex && i == _wordList.Words.Count - 1))
+                        (_caretIndex == wordEndIndex && i == Document.Words.Words.Count - 1))
                     {
                         int localIndex = _caretIndex - currentGlobalIndex;
                         textWord.Text = textWord.Text.Insert(localIndex, e.Text);
@@ -151,9 +152,9 @@ public class TextCanvas : Control
                 currentGlobalIndex = wordEndIndex;
             }
         }
-        if (!inserted && _wordList.Words.Count > 0)
+        if (!inserted && Document.Words.Words.Count > 0)
         {
-            _wordList.Words.AddFirst(new TextWord(e.Text));
+            Document.Words.Words.AddFirst(new TextWord(e.Text));
             _caretIndex += e.Text.Length;
         }
         FormatLines();
@@ -182,12 +183,12 @@ public class TextCanvas : Control
                 if (_caretIndex > 0)
                 {
                     int currentGlobalIndex = 0;
-                    var word =  _wordList.Words.First;
+                    var word = Document.Words.Words.First;
                     if (word == null)
                     {
                         word = new LinkedListNode<IWord>(new  TextWord(""));
                     }
-                    for (int i = 0; i < _wordList.Words.Count; i++)
+                    for (int i = 0; i < Document.Words.Words.Count; i++)
                     {
                         int wordEndIndex = currentGlobalIndex + word.Value.GetLength;
                         if (word.Value is TextWord)
@@ -227,7 +228,16 @@ public class TextCanvas : Control
     private int GetTotalTextLength()
     {
         int total = 0;
-        foreach (var w in _wordList) total += w.GetLength;
+        foreach (var w in Document.Words) total += w.GetLength;
         return total;
+    }
+
+    private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument document)
+        => document ?? new LevisDocument();
+
+    public LevisDocument Document
+    {
+        get => GetValue(DocumentProperty);
+        set => SetValue(DocumentProperty, value);
     }
 }

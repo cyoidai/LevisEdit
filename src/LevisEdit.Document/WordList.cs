@@ -25,7 +25,6 @@ public class WordList : IEnumerable<IWord>
         {
             Words.AddFirst(word);
         }
-            
     }
 
     /// <summary>
@@ -35,7 +34,7 @@ public class WordList : IEnumerable<IWord>
     /// <param name="style">The style to remove</param>
     public void RemoveStyle(IStyle style)
     {
-        foreach (IWord word in _words)
+        foreach (IWord word in Words)
             if (word.Style is not null)
                 if (word.Style.Id == style.Id)
                     word.Style = null;
