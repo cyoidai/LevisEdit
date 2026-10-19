@@ -28,6 +28,10 @@ public class TextSource : ITextSource
         int currentIndex = 0;
         foreach (TextWord word in _wordList.Words)
         {
+            if (word.Style == null)
+            {
+                word.Style = new TextStyle("default");
+            }
             int wordEnd = currentIndex + word.GetLength();
             if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
             {

@@ -9,6 +9,7 @@ namespace LevisEdit.UI.Controls;
 
 public class TextCanvas : Control
 {
+    private TextStyle _defaultTextStyle = new TextStyle("default");
     private List<TextLine> _formattedLines = new List<TextLine>();
     private int _caretIndex = 0;
 
@@ -123,7 +124,6 @@ public class TextCanvas : Control
         base.OnTextInput(e);
         if (string.IsNullOrEmpty(e.Text)) return;
         int currentGlobalIndex = 0;
-        bool inserted = false;
 
         var word = Document.Words.Words.First;
         if (word != null)
@@ -139,7 +139,6 @@ public class TextCanvas : Control
                         int localIndex = _caretIndex - currentGlobalIndex;
                         textWord.Text = textWord.Text.Insert(localIndex, e.Text);
                         _caretIndex += e.Text.Length;
-                        inserted = true;
                         break;
                     }
                 }
@@ -151,9 +150,9 @@ public class TextCanvas : Control
                 currentGlobalIndex = wordEndIndex;
             }
         }
-        if (!inserted && Document.Words.Words.Count > 0)
+        else
         {
-            Document.Words.Words.AddFirst(new TextWord(e.Text));
+            Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
             _caretIndex += e.Text.Length;
         }
         FormatLines();
@@ -179,37 +178,7 @@ public class TextCanvas : Control
                 break;
 
             case Key.Back: // BACKSPACE
-                if (_caretIndex > 0)
-                {
-                    int currentGlobalIndex = 0;
-                    var word = Document.Words.Words.First;
-                    if (word == null)
-                    {
-                        word = new LinkedListNode<IWord>(new  TextWord(""));
-                    }
-                    for (int i = 0; i < Document.Words.Words.Count; i++)
-                    {
-                        int wordEndIndex = currentGlobalIndex + word.Value.GetLength;
-                        if (word.Value is TextWord)
-                        {
-                            TextWord textWord = word.Value as TextWord;
-                            if (_caretIndex - 1 >= currentGlobalIndex && _caretIndex - 1 < wordEndIndex)
-                            {
-                                int localIndexToDelete = (_caretIndex - 1) - currentGlobalIndex;
-                                textWord.Text = textWord.Text.Remove(localIndexToDelete, 1);
-                                _caretIndex--;
-                                break;
-                            }
-                        }
-                        else
-                        {
-                            throw new NotImplementedException();
-                        }
-
-                        currentGlobalIndex = wordEndIndex;
-                    }
-                    FormatLines();
-                }
+                OnBackspace();
                 break;
 
             default:
@@ -221,6 +190,41 @@ public class TextCanvas : Control
         {
             InvalidateVisual();
             e.Handled = true;
+        }
+    }
+
+    private void OnBackspace()
+    {
+        if (_caretIndex > 0)
+        {
+            int currentGlobalIndex = 0;
+            var word = Document.Words.Words.First;
+            if (word == null)
+            {
+                word = new LinkedListNode<IWord>(new TextWord("", _defaultTextStyle));
+            }
+            for (int i = 0; i < Document.Words.Words.Count; i++)
+            {
+                int wordEndIndex = currentGlobalIndex + word.Value.GetLength;
+                if (word.Value is TextWord)
+                {
+                    TextWord textWord = word.Value as TextWord;
+                    if (_caretIndex - 1 >= currentGlobalIndex && _caretIndex - 1 < wordEndIndex)
+                    {
+                        int localIndexToDelete = (_caretIndex - 1) - currentGlobalIndex;
+                        textWord.Text = textWord.Text.Remove(localIndexToDelete, 1);
+                        _caretIndex--;
+                        break;
+                    }
+                }
+                else
+                {
+                    throw new NotImplementedException();
+                }
+
+                currentGlobalIndex = wordEndIndex;
+            }
+            FormatLines();
         }
     }
 
