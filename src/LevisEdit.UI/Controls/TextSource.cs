@@ -6,6 +6,7 @@ namespace LevisEdit.UI.Controls;
 
 public class TextSource : ITextSource
 {
+    private TextStyle _defaultStyle = new TextStyle("default");
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
 
@@ -28,9 +29,14 @@ public class TextSource : ITextSource
         int currentIndex = 0;
         foreach (TextWord word in _wordList.Words)
         {
+            TextStyle style;
             if (word.Style == null)
             {
-                word.Style = new TextStyle("default");
+                style = _defaultStyle;
+            }
+            else
+            {
+                style = word.Style;
             }
             int wordEnd = currentIndex + word.GetLength();
             if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
@@ -38,45 +44,45 @@ public class TextSource : ITextSource
                 int offsetInWord = textSourceCharacterIndex - currentIndex;
                 string remainingText = word.Text.Substring(offsetInWord);
                 Typeface typeface;
-                if (word.Style.IsItalic)
+                if (style.IsItalic)
                 {
-                    if (word.Style.IsBold)
+                    if (style.IsBold)
                     {
-                        typeface = new Typeface(word.Style.FontFamily, FontStyle.Italic, FontWeight.Bold);
+                        typeface = new Typeface(style.FontFamily, FontStyle.Italic, FontWeight.Bold);
                     }
                     else
                     {
-                        typeface = new Typeface(word.Style.FontFamily, FontStyle.Italic);
+                        typeface = new Typeface(style.FontFamily, FontStyle.Italic);
                     }
                 }
                 else
                 {
-                    if (word.Style.IsBold)
+                    if (style.IsBold)
                     {
-                        typeface = new Typeface(word.Style.FontFamily, FontStyle.Normal, FontWeight.Bold);
+                        typeface = new Typeface(style.FontFamily, FontStyle.Normal, FontWeight.Bold);
                     }
                     else
                     {
-                        typeface = new Typeface(word.Style.FontFamily);
+                        typeface = new Typeface(style.FontFamily);
                     }
                 }
 
                 TextDecorationCollection textDecorations = new TextDecorationCollection();
-                if (word.Style.IsStrikethrough)
+                if (style.IsStrikethrough)
                 {
                     textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Strikethrough});
                 }
 
-                if (word.Style.IsUnderline)
+                if (style.IsUnderline)
                 {
                     textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Underline});
                 }
 
-                Color color = Color.FromArgb(word.Style.TextColor.A, word.Style.TextColor.R, word.Style.TextColor.G, word.Style.TextColor.B);
-                Color backgroundColor = Color.FromArgb(word.Style.HighlightColor.A, word.Style.HighlightColor.R, word.Style.HighlightColor.G, word.Style.HighlightColor.B);
+                Color color = Color.FromArgb(style.TextColor.A, style.TextColor.R, style.TextColor.G, style.TextColor.B);
+                Color backgroundColor = Color.FromArgb(style.HighlightColor.A, style.HighlightColor.R, style.HighlightColor.G, style.HighlightColor.B);
                 var props = new GenericTextRunProperties(
                     typeface,
-                    fontRenderingEmSize: word.Style.FontSize,
+                    fontRenderingEmSize: style.FontSize,
                     foregroundBrush: new SolidColorBrush(color),
                     backgroundBrush: new SolidColorBrush(backgroundColor),
                     textDecorations: textDecorations

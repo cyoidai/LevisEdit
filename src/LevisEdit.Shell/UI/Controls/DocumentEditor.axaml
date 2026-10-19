@@ -8,6 +8,7 @@
     <Grid RowDefinitions="Auto,*">
         <controls:StyleToolbar
             Grid.Row="0"
+            x:Name="m_styleToolbar"
             Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
         />
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="4">
@@ -17,7 +18,11 @@
                 TextWrapping="Wrap"
                 x:Name="m_textBox"
             />
-            <controls:TextCanvas Grid.Column="1" Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}" />
+            <controls:TextCanvas 
+                Grid.Column="1" 
+                Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
+                SelectedStyle="{Binding #m_styleToolbar.SelectedStyle}"
+            />
         </Grid>
     </Grid>
 </UserControl>

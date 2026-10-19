@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Input;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using LevisEdit.Document;
@@ -23,6 +24,10 @@ public class TextCanvas : Control
     public static readonly StyledProperty<LevisDocument> DocumentProperty
         = AvaloniaProperty.Register<TextCanvas, LevisDocument>(
             nameof(Document), coerce: CoerceDocument);
+
+    public static readonly StyledProperty<IStyle?> SelectedStyleProperty
+        = AvaloniaProperty.Register<TextCanvas, IStyle?>(
+            nameof(SelectedStyle));
 
     private void FormatLines()
     {
@@ -125,7 +130,7 @@ public class TextCanvas : Control
         if (string.IsNullOrEmpty(e.Text)) return;
         int currentGlobalIndex = 0;
 
-        var word = Document.Words.Words.First;
+        /*var word = Document.Words.Words.First;
         if (word != null)
         {
             for (int i = 0; i < Document.Words.Words.Count; i++)
@@ -154,7 +159,17 @@ public class TextCanvas : Control
         {
             Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
             _caretIndex += e.Text.Length;
+        }*/
+        if (!(SelectedStyle is TextStyle))
+        {
+            MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                if (desktop.MainWindow is not null)
+                    _ = dialog.ShowDialog(desktop.MainWindow);
+            return;
         }
+        
+        Document.Words.Insert(_caretIndex, new TextWord(e.Text, (TextStyle)SelectedStyle));
         FormatLines();
         e.Handled = true;
     }
@@ -254,5 +269,11 @@ public class TextCanvas : Control
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);
+    }
+
+    public IStyle? SelectedStyle
+    {
+        get => GetValue(SelectedStyleProperty);
+        set => SetValue(SelectedStyleProperty, value);
     }
 }

@@ -14,8 +14,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="dd9bbd0f-aac9-4461-aea3-a1fe18b9924d" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/.idea.LevisEdit/.idea/avalonia.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/.idea.LevisEdit/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.LevisEdit/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.LevisEdit/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/LevisEdit.Document/WordList.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/LevisEdit.Document/WordList.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/LevisEdit.Shell/UI/Controls/DocumentEditor.axaml" beforeDir="false" afterPath="$PROJECT_DIR$/src/LevisEdit.Shell/UI/Controls/DocumentEditor.axaml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/LevisEdit.UI/Controls/TextCanvas.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/LevisEdit.UI/Controls/TextCanvas.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/LevisEdit.UI/Controls/TextSource.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/LevisEdit.UI/Controls/TextSource.cs" afterDir="false" />

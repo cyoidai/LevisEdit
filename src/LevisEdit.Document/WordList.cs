@@ -27,6 +27,11 @@ public class WordList : IEnumerable<IWord>
         }
     }
 
+    public void Insert(int index, IWord word)
+    {
+        
+    }
+
     /// <summary>
     /// Removes all references to a given style from all words and sets
     /// <see cref="IWord.Style"/> to null.
@@ -64,6 +69,13 @@ public class WordList : IEnumerable<IWord>
             Words.AddFirst(new TextWord(value));
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private int GetTotalTextLength()
+    {
+        int length = 0;
+        foreach (IWord word in Words) length += word.GetLength;
+        return length;
     }
 
     public event EventHandler<EventArgs>? Changed;
