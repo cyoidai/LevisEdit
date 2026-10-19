@@ -1,16 +1,14 @@
-﻿using LevisEdit.Document;
+﻿using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
+using LevisEdit.Document;
 
 namespace LevisEdit.UI.Controls;
-using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using System;
-using System.Collections.Generic;
 
 public class TextSource : ITextSource
 {
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
-    
+
     public TextSource(WordList wordList)
     {
         _wordList = wordList;

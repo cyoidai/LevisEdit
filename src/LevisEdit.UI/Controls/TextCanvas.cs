@@ -1,13 +1,11 @@
-﻿namespace LevisEdit.UI.Controls;
-using Avalonia.Reactive;
-using Document;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
-using System;
-using System.Collections.Generic;
+using LevisEdit.Document;
+
+namespace LevisEdit.UI.Controls;
 
 public class TextCanvas : Control
 {
@@ -17,7 +15,8 @@ public class TextCanvas : Control
     public TextCanvas()
     {
         Focusable = true;
-        this.GetObservable(BoundsProperty).Subscribe(new AnonymousObserver<Rect>(_ => FormatLines()));
+        DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
+        BoundsProperty.Changed.AddClassHandler<TextCanvas>((c, e) => FormatLines());
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -234,6 +233,18 @@ public class TextCanvas : Control
 
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument document)
         => document ?? new LevisDocument();
+
+    private void OnDocumentContentChanged(object? sender, EventArgs eventArgs)
+        => FormatLines();
+
+    private void OnDocumentChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.OldValue is LevisDocument oldDocument)
+            oldDocument.ContentChanged += OnDocumentContentChanged;
+        if (eventArgs.NewValue is LevisDocument newDocument)
+            newDocument.ContentChanged += OnDocumentContentChanged;
+        FormatLines();
+    }
 
     public LevisDocument Document
     {
