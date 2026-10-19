@@ -1,0 +1,23 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LevisEdit.Shell.UI.Controls"
+    x:Class="LevisEdit.Shell.UI.Controls.DocumentEditor"
+    xmlns:controls="using:LevisEdit.UI.Controls"
+>
+    <Grid RowDefinitions="Auto,*">
+        <controls:StyleToolbar
+            Grid.Row="0"
+            Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
+        />
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="4">
+            <TextBox
+                Grid.Column="0"
+                AcceptsReturn="True"
+                TextWrapping="Wrap"
+                x:Name="m_textBox"
+            />
+            <controls:TextEditor Grid.Column="1" Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}" />
+        </Grid>
+    </Grid>
+</UserControl>

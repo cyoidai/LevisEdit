@@ -12,27 +12,25 @@ namespace LevisEdit.Shell.UI.ViewModels;
 public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly DocumentManager m_documentManager;
-    private readonly DocumentEditorViewModel m_editor = new();
-    [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
     public enum MainContentPage { Welcome, Editor }
     [ObservableProperty] private MainContentPage m_selectedMainContentPage;
-
-    public DocumentManager DocumentManager => m_documentManager;
+    [ObservableProperty] private LevisDocument? m_document = null;
+    [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
 
     public MainWindowViewModel(DocumentManager documentManager)
     {
         m_documentManager = documentManager;
-        if (m_documentManager.IsOpen)
-            OnDocumentOpened(null, m_documentManager.Document!);
+        Document = m_documentManager.Document;
         m_documentManager.DocumentOpened += OnDocumentOpened;
         m_documentManager.DocumentClosed += OnDocumentClosed;
-        m_editor.Document = m_documentManager.Document;
+        if (m_documentManager.IsOpen)
+            OnDocumentOpened(null, m_documentManager.Document!);
     }
 
     private void OnDocumentOpened(object? sender, LevisDocument document)
     {
-        m_editor.Document = document;
-        m_editor.Text = document.Text;
+        Document = document;
+        Document.Text = document.Text;
         SetWindowTitle();
         document.PathChanged += OnDocumentPathChanged;
         document.IsDirtyChanged += OnDocumentIsDirtyChanged;
@@ -41,7 +39,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnDocumentClosed(object? sender, LevisDocument document)
     {
-        m_editor.Document = null;
+        Document = null;
         document.PathChanged -= OnDocumentPathChanged;
         document.IsDirtyChanged -= OnDocumentIsDirtyChanged;
         SetWindowTitle();
@@ -50,8 +48,6 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void OnDocumentPathChanged(object? sender, string path) => SetWindowTitle();
     private void OnDocumentIsDirtyChanged(object? sender, bool isDirty) => SetWindowTitle();
-
-    public DocumentEditorViewModel Editor => m_editor;
 
     [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
     [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();
