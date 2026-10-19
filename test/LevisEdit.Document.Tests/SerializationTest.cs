@@ -59,6 +59,40 @@ public static class SerializationTest
             File.Delete(path);
         }
     }
+    
+    [TestCaseSource(nameof(Extensions))]
+    public static void FuzzyTripPreservesStylesAndWords(string extension)
+    {
+        string path = TemporaryRandomFilePath() + extension;
+        try
+        {
+            LevisDocument document = FuzzyGenerator.GenerateDocument();
+            document.Path = path;
+            document.Write();
+    
+            LevisDocument loaded = new(path);
+    
+            Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
+            for (int i = 0; i < document.Styles.Count; i++)
+                AssertStylesEqual((TextStyle)loaded.Styles[i], (TextStyle)document.Styles[i]);
+    
+            List<IWord> expected = document.Words.ToList();
+            List<IWord> actual = loaded.Words.ToList();
+            Assert.That(actual, Has.Count.EqualTo(expected.Count));
+            for (int i = 0; i < expected.Count; i++)
+            {
+                Assert.That(((TextWord)actual[i]).Text, Is.EqualTo(((TextWord)expected[i]).Text));
+                Assert.That(actual[i].Style?.Id, Is.EqualTo(expected[i].Style?.Id));
+                // Words must reference the document's own style instances
+                if (actual[i].Style is not null)
+                    Assert.That(loaded.Styles.Any(s => ReferenceEquals(s, actual[i].Style)), Is.True);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 
     [TestCaseSource(nameof(Extensions))]
     public static void SaveLoadSaveIsStable(string extension)
@@ -75,6 +109,27 @@ public static class SerializationTest
 
             new LevisDocument(path).Write();
 
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+    
+    [TestCaseSource(nameof(Extensions))]
+    public static void FuzzySaveLoadSaveIsStable(string extension)
+    {
+        string path = TemporaryRandomFilePath() + extension;
+        try
+        {
+            LevisDocument document = FuzzyGenerator.GenerateDocument();
+            document.Path = path;
+            document.Write();
+            byte[] first = File.ReadAllBytes(path);
+    
+            new LevisDocument(path).Write();
+    
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
         }
         finally
