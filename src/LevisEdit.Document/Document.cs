@@ -48,7 +48,6 @@ public class LevisDocument
         {
             _storageFormat = StorageFormat.JSON;
             DeJsonifyDocument(File.ReadAllText(_path));
-            Console.Out.WriteLine(Text);
         }
         else
         {
