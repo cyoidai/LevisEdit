@@ -14,15 +14,18 @@ public interface IWord
     /// Gets or sets the style for this word.
     /// </summary>
     public IStyle? Style { get; set; }
-
+    /// <summary>
+    /// Gets the textual length of this word. For non-textual words, we assume
+    /// a length of 1.
+    /// </summary>
     public int Length { get; }
 }
 
 public class BaseWord<TStyle> : IWord
     where TStyle : IStyle
 {
-    private const int _length = 1;
     protected TStyle? _style;
+
     public BaseWord()
     {
         _style = default;
@@ -31,6 +34,7 @@ public class BaseWord<TStyle> : IWord
     {
         _style = style;
     }
+
     IStyle? IWord.Style
     {
         get => Style;
@@ -42,6 +46,5 @@ public class BaseWord<TStyle> : IWord
         get => _style;
         set => _style = value;
     }
-
-    public int Length => _length;
+    public virtual int Length => 1;
 }
