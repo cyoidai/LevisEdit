@@ -9,7 +9,7 @@
             <local:StyleGallery
                 Grid.Column="0"
                 Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
-                SelectedStyle="{Binding SelectedStyle, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
+                SelectedStyle="{Binding SelectedStyle, Mode=TwoWay, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
             />
             <Button Grid.Column="1" Click="OpenStyleEditor">
                 <StackPanel>
