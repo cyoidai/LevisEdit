@@ -15,13 +15,13 @@ public interface IWord
     /// </summary>
     public IStyle? Style { get; set; }
 
-    public int GetLength { get; }
+    public int Length { get; }
 }
 
 public class BaseWord<TStyle> : IWord
     where TStyle : IStyle
 {
-    private int _length = 1;
+    private const int _length = 1;
     protected TStyle? _style;
     public BaseWord()
     {
@@ -43,5 +43,5 @@ public class BaseWord<TStyle> : IWord
         set => _style = value;
     }
 
-    public int GetLength => _length;
+    public int Length => _length;
 }

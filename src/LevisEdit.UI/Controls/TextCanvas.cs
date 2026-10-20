@@ -135,7 +135,7 @@ public class TextCanvas : Control
         {
             for (int i = 0; i < Document.Words.Words.Count; i++)
             {
-                int wordEndIndex = currentGlobalIndex + word.Value.GetLength;
+                int wordEndIndex = currentGlobalIndex + word.Value.Length;
                 if (word.Value is TextWord textWord)
                 {
                     if ((_caretIndex >= currentGlobalIndex && _caretIndex < wordEndIndex) ||
@@ -168,7 +168,7 @@ public class TextCanvas : Control
                     _ = dialog.ShowDialog(desktop.MainWindow);
             return;
         }
-        
+
         Document.Words.Insert(_caretIndex, new TextWord(e.Text, (TextStyle)SelectedStyle));
         FormatLines();
         e.Handled = true;
@@ -220,7 +220,7 @@ public class TextCanvas : Control
             }
             for (int i = 0; i < Document.Words.Words.Count; i++)
             {
-                int wordEndIndex = currentGlobalIndex + word.Value.GetLength;
+                int wordEndIndex = currentGlobalIndex + word.Value.Length;
                 if (word.Value is TextWord)
                 {
                     TextWord textWord = word.Value as TextWord;
@@ -246,7 +246,7 @@ public class TextCanvas : Control
     private int GetTotalTextLength()
     {
         int total = 0;
-        foreach (var w in Document.Words) total += w.GetLength;
+        foreach (var w in Document.Words) total += w.Length;
         return total;
     }
 

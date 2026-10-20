@@ -16,7 +16,7 @@ public class TextSource : ITextSource
         _fullStringLength = 0;
         foreach (var word  in _wordList.Words)
         {
-            _fullStringLength += word.GetLength;
+            _fullStringLength += word.Length;
         }
     }
 
@@ -38,7 +38,7 @@ public class TextSource : ITextSource
             {
                 style = word.Style;
             }
-            int wordEnd = currentIndex + word.GetLength();
+            int wordEnd = currentIndex + word.Length;
             if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
             {
                 int offsetInWord = textSourceCharacterIndex - currentIndex;
