@@ -3,22 +3,6 @@ using System.Text;
 
 namespace LevisEdit.Document;
 
-public struct WordPosition
-{
-    public WordPosition()
-        : this(0, 0)
-    {}
-    public WordPosition(int index, int offset)
-    {
-        Index = index;
-        Offset = offset;
-    }
-    public int Index { get; set; }
-    public int Offset { get; set; }
-    public override readonly string ToString()
-        => $"index: {Index}, offset: {Offset}";
-}
-
 /// <summary>
 /// This class is the data structure that maintains the words of a document.
 /// </summary>
@@ -30,92 +14,178 @@ public class WordList : IEnumerable<IWord>
     public WordList()
     {}
 
-    public void Add(IWord word) => Append(word);
-    public void Append(IWord word)
+    /// <inheritdoc cref="Append"/>
+    public WordList Add(IWord word) => Append(word);
+    /// <summary>
+    /// Appends a word to the end of the word list.
+    /// </summary>
+    /// <param name="word">The word to add.</param>
+    public WordList Append(IWord word)
     {
-        _words.AddLast(word);
-        if (word is TextWord textWord)
-            _length += textWord.Text.Length;
-        else
-            ++_length;
+        LinkedListNode<IWord> last = _words.AddLast(word);
+        Merge(last.Previous, last);
+        _length += word.Length;
         Changed?.Invoke(this, EventArgs.Empty);
+        return this;
     }
 
-    public void AppendText(string text, TextStyle? style = null)
+    public WordList Insert(int index, IWord word)
     {
-        IWord? lastWord = _words.Last?.Value;
-        if (lastWord is TextWord lastTextWord && lastTextWord.Style == style)
-            lastTextWord.Text += text;
-        else
-            _words.AddLast(new TextWord(text, style));
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void Insert(int index, IWord word)
-        => Replace(index, 0, word);
-
-    private WordPosition PositionFromIndex(int index)
-    {
-        WordPosition pos = new();
-        LinkedListNode<IWord>? node = _words.First;
-        while (index > 0 && node is not null)
+        if (index == Length)
+            return Add(word);
+        WordListPosition position = PositionFromIndex(index);
+        LinkedListNode<IWord>? left, center, right;
+        if (position.Offset > 0)
         {
-            if (node.Value is TextWord textWord)
-            {
-                if (index < textWord.Text.Length)
-                {
-                    pos.Offset = index;
-                    index -= index;
-                    break;
-                }
-                index -= textWord.Text.Length;
-            }
-            else
-                index -= 1;
-            ++pos.Index;
-            node = node.Next;
+            left = At(position.Index);
+            right = Split(left, position.Offset);
+            center = _words.AddAfter(left, word);
         }
-        if (index == 0)
-            return pos;
-        throw new IndexOutOfRangeException($"Cannot find word position of index {index}");
+        else
+        {
+            right = At(position.Index);
+            center = _words.AddBefore(right, word);
+            left = center.Previous;
+        }
+        _length += word.Length;
+        Merge(left, center, right);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return this;
     }
 
-    private void Merge()
+    public WordList Replace(int index, int length, IWord word)
+    {
+        Remove(index, length);
+        Insert(index, word);
+        return this;
+    }
+
+    public WordList Remove(int index, int length)
     {
         throw new NotImplementedException();
+        WordListPosition position = PositionFromIndex(index);
+        LinkedListNode<IWord> word = At(position.Index);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return this;
     }
 
     public IList<IWord> Slice(int index, int offset)
     {
+        throw new NotImplementedException();
         List<IWord> words = [];
-        WordPosition start = PositionFromIndex(index);
-        // WordPosition end = PositionFromIndex(index + offset);
+        WordListPosition start = PositionFromIndex(index);
+        WordListPosition end = PositionFromIndex(index + offset);
         LinkedListNode<IWord> node = At(start.Index);
-        while (offset > 0 && node is not null)
-        {
-            if (node.Value is TextWord textWord)
-            {
-                Math.Min(offset, textWord.Text.Length);
-                // textWord.Text.Substring(start.Offset, )
-            }
-        }
         return words;
     }
 
-    public void Replace(int index, int length, IWord word)
-        => throw new NotImplementedException();
-
     private LinkedListNode<IWord> At(int index)
     {
+        if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
         LinkedListNode<IWord>? node = _words.First;
-        while (index > 0 && node is not null)
+        int indicesLeft = index;
+        while (indicesLeft > 0 && node is not null)
         {
             node = node.Next;
-            --index;
+            --indicesLeft;
         }
         if (node is not null)
             return node;
-        throw new IndexOutOfRangeException();
+        throw new IndexOutOfRangeException($"Index {index} is not a valid index. Indices must be in [0,{Length - 1}]");
+    }
+
+    /// <summary>
+    /// Splits a node into two nodes, given an offset value.
+    /// </summary>
+    /// <param name="node">Node to split</param>
+    /// <param name="offset">Index value to split at</param>
+    /// <returns>The newly-created right node is returned.</returns>
+    /// <exception cref="NotSupportedException"></exception>
+    private LinkedListNode<IWord> Split(LinkedListNode<IWord> node, int offset)
+    {
+        IWord word = node.Value;
+        if (word is TextWord textWord)
+        {
+            string leftText = textWord.Text.Substring(0, offset);
+            string rightText = textWord.Text.Substring(offset);
+            textWord.Text = leftText;
+            return _words.AddAfter(node, new TextWord(rightText, textWord.Style));
+        }
+        throw new NotSupportedException($"{nameof(Split)} is not a supported operation on ${word.GetType()}");
+    }
+
+    /// <summary>
+    /// Merges any $n$ number of nodes together into a single node, if possible.
+    /// More specifically, this function merges node $n$ into node $n-1$, then
+    /// $n-1$ into $n-2$, and so on.
+    /// <para>
+    /// Considering any $n-1$ merges may be successful, only the first node in
+    /// the provided sequence should be considered a valid node.
+    /// </para>
+    /// </summary>
+    /// <param name="nodes">Nodes to merge</param>
+    private void Merge(params LinkedListNode<IWord>?[] nodes)
+    {
+        for (int i = nodes.Length - 2; i >= 0; --i)
+            Merge(nodes[i], nodes[i + 1]);
+    }
+
+    /// <summary>
+    /// Merges the right node into the left node, if possible. Assuming a
+    /// successful merge, indicated by a true result, the right node is no
+    /// longer a valid node.
+    /// </summary>
+    /// <param name="left">Left</param>
+    /// <param name="right">Right node</param>
+    /// <returns>
+    /// True if a merge occurred, or false if no merge occurred.
+    /// </returns>
+    private bool Merge(LinkedListNode<IWord>? left, LinkedListNode<IWord>? right)
+    {
+        if (left is null || right is null)
+            return false;
+        IWord leftWord = left.Value;
+        IWord rightWord = right.Value;
+        if (leftWord is TextWord leftTextWord && rightWord is TextWord rightTextWord)
+        {
+            if (leftTextWord.Style?.Id == rightTextWord.Style?.Id)
+            {
+                leftTextWord.Text += rightTextWord.Text;
+                _words.Remove(right);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Converts a "global" index to an index and offset value which can be used
+    /// to index into <see cref="_words"/>.
+    /// </summary>
+    /// <exception cref="IndexOutOfRangeException">
+    /// Thrown if the index does not exist.
+    /// </exception>
+    private WordListPosition PositionFromIndex(int index)
+    {
+        int listIndex = 0;
+        int listOffset = 0;
+        LinkedListNode<IWord>? node = _words.First;
+        while (index > 0 && node is not null)
+        {
+            IWord word = node.Value;
+            if (index < word.Length)
+            {
+                listOffset = index;
+                index -= index;
+                break;
+            }
+            index -= word.Length;
+            ++listIndex;
+            node = node.Next;
+        }
+        if (index == 0)
+            return new WordListPosition(listIndex, listOffset);
+        throw new IndexOutOfRangeException($"Cannot find word position of index {index}");
     }
 
     /// <summary>
@@ -135,6 +205,7 @@ public class WordList : IEnumerable<IWord>
     public void Clear()
     {
         _words.Clear();
+        _length = 0;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -153,14 +224,33 @@ public class WordList : IEnumerable<IWord>
         set
         {
             Clear();
-            AppendText(value);
+            Add(new TextWord(value));
         }
     }
 
     public event EventHandler<EventArgs>? Changed;
 
+    /// <summary>
+    /// Gets the sum of all word lengths in this list.
+    /// </summary>
     public int Length => _length;
+    /// <summary>
+    /// Gets the number of words contained in this list.
+    /// </summary>
     public int Count => _words.Count;
-    public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
+    public bool IsEmpty => _words.Count == 0;
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
+}
+
+internal readonly struct WordListPosition
+{
+    public int Index { get; }
+    public int Offset { get; }
+    public WordListPosition(int index = 0, int offset = 0)
+    {
+        Index = index;
+        Offset = offset;
+    }
+    public override readonly string ToString() => $"({Index},{Offset})";
 }
