@@ -14,10 +14,7 @@ public class TextSource : ITextSource
     {
         _wordList = wordList;
         _fullStringLength = 0;
-        foreach (var word  in _wordList.Words)
-        {
-            _fullStringLength += word.Length;
-        }
+        _fullStringLength = wordList.Length;
     }
 
     public TextRun GetTextRun(int textSourceCharacterIndex)
@@ -27,7 +24,7 @@ public class TextSource : ITextSource
             return new TextEndOfParagraph(1);
         }
         int currentIndex = 0;
-        foreach (TextWord word in _wordList.Words)
+        foreach (TextWord word in _wordList)
         {
             TextStyle style;
             if (word.Style == null)

@@ -213,17 +213,16 @@ public class TextCanvas : Control
         if (_caretIndex > 0)
         {
             int currentGlobalIndex = 0;
-            var word = Document.Words.Words.First;
+            IWord word = Document.Words.First();
             if (word == null)
             {
-                word = new LinkedListNode<IWord>(new TextWord("", _defaultTextStyle));
+                word = new TextWord("", _defaultTextStyle);
             }
-            for (int i = 0; i < Document.Words.Words.Count; i++)
+            for (int i = 0; i < Document.Words.Count; i++)
             {
-                int wordEndIndex = currentGlobalIndex + word.Value.Length;
-                if (word.Value is TextWord)
+                int wordEndIndex = currentGlobalIndex + word.Length;
+                if (word is TextWord textWord)
                 {
-                    TextWord textWord = word.Value as TextWord;
                     if (_caretIndex - 1 >= currentGlobalIndex && _caretIndex - 1 < wordEndIndex)
                     {
                         int localIndexToDelete = (_caretIndex - 1) - currentGlobalIndex;
