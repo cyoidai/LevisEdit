@@ -29,7 +29,7 @@
         <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseCommand}" />
     </Window.KeyBindings>
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*">
         <Menu Grid.Row="0">
             <MenuItem Header="_File">
                 <MenuItem Header="_New" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
@@ -91,8 +91,5 @@
                 <local:DocumentEditor Document="{Binding Document}" />
             </Carousel.Items>
         </Carousel>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="status bar" />
-        </StackPanel>
     </Grid>
 </Window>
