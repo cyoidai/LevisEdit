@@ -70,11 +70,6 @@ public class LevisDocument
         };
     }
 
-    public void AppendWord(IWord word)
-    {
-        _words.Add(word);
-    }
-
     /// <summary>
     /// Adds a style to this document for future use.
     /// </summary>

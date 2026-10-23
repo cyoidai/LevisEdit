@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace LevisEdit.Document.Tests;
 
-public class FuzzyGenerator
+public static class FuzzyGenerator
 {
     public static LevisDocument ReturnDocument;
     public static uint StyleCount = 0;
@@ -12,7 +12,7 @@ public class FuzzyGenerator
         switch (selection)
         {
             case 0:
-                TextStyle ts = new TextStyle("style"+StyleCount++);
+                TextStyle ts = new TextStyle("style" + StyleCount++);
                 ts.FontSize = Random.Shared.Next(8, 20);
                 ts.IsBold = Random.Shared.Next(0, 2) == 0;
                 ts.IsItalic = Random.Shared.Next(0, 2) == 0;
@@ -29,12 +29,12 @@ public class FuzzyGenerator
     {
         int types = 1;
         int selection = Random.Shared.Next(0, types);
-        IStyle style=null;
+        IStyle? style = null;
         switch (selection)
         {
             case 0:
 
-                if (!Styles.Any()||Random.Shared.Next(0, 5) == 0)
+                if (!Styles.Any() || Random.Shared.Next(0, 5) == 0)
                 {
                     style = GenerateStyle(selection);
                 }
@@ -44,7 +44,7 @@ public class FuzzyGenerator
                     int b = 0;
                     while (Styles[index].GetType() != typeof(TextWord))
                     {
-                        index=(index+1)%Styles.Count;
+                        index=(index + 1) % Styles.Count;
                         b++;
                         if (b > Styles.Count)
                         {
@@ -61,7 +61,7 @@ public class FuzzyGenerator
                 int length = Random.Shared.Next(100, 10000);
                 string allowedChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()";
                 string text = RandomNumberGenerator.GetString(allowedChars, length);
-                return new TextWord(text,(TextStyle)style);
+                return new TextWord(text, (TextStyle)style);
         }
         return null;
     }
@@ -69,9 +69,9 @@ public class FuzzyGenerator
     public static LevisDocument GenerateDocument()
     {
         ReturnDocument = new();
-        for (int i = 0; i < Random.Shared.Next(3000,10000); i++)
+        for (int i = 0; i < Random.Shared.Next(3000, 10000); i++)
         {
-            ReturnDocument.AppendWord(GenerateWord());
+            ReturnDocument.Words.Add(GenerateWord());
         }
         return ReturnDocument;
     }

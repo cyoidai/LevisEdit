@@ -30,9 +30,9 @@ public static class SerializationTest
             };
             document.AddStyle(custom);
             TextStyle title = (TextStyle)document.Styles.First(s => s.Name == "Title");
-            document.AppendWord(new TextWord("Title text", title));
-            document.AppendWord(new TextWord("unstyled "));
-            document.AppendWord(new TextWord("custom \"quoted\" ✓", custom));
+            document.Words.Add(new TextWord("Title text", title));
+            document.Words.Add(new TextWord("unstyled "));
+            document.Words.Add(new TextWord("custom \"quoted\" ✓", custom));
             document.Path = path;
             document.Write();
 
@@ -59,7 +59,7 @@ public static class SerializationTest
             File.Delete(path);
         }
     }
-    
+
     [TestCaseSource(nameof(Extensions))]
     public static void FuzzyTripPreservesStylesAndWords(string extension)
     {
@@ -69,13 +69,13 @@ public static class SerializationTest
             LevisDocument document = FuzzyGenerator.GenerateDocument();
             document.Path = path;
             document.Write();
-    
+
             LevisDocument loaded = new(path);
-    
+
             Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
             for (int i = 0; i < document.Styles.Count; i++)
                 AssertStylesEqual((TextStyle)loaded.Styles[i], (TextStyle)document.Styles[i]);
-    
+
             List<IWord> expected = document.Words.ToList();
             List<IWord> actual = loaded.Words.ToList();
             Assert.That(actual, Has.Count.EqualTo(expected.Count));
@@ -101,8 +101,8 @@ public static class SerializationTest
         try
         {
             LevisDocument document = new(includeDefaultStyles: true);
-            document.AppendWord(new TextWord("hello ", (TextStyle)document.Styles[1]));
-            document.AppendWord(new TextWord("world"));
+            document.Words.Add(new TextWord("hello ", (TextStyle)document.Styles[1]));
+            document.Words.Add(new TextWord("world"));
             document.Path = path;
             document.Write();
             byte[] first = File.ReadAllBytes(path);
@@ -116,7 +116,7 @@ public static class SerializationTest
             File.Delete(path);
         }
     }
-    
+
     [TestCaseSource(nameof(Extensions))]
     public static void FuzzySaveLoadSaveIsStable(string extension)
     {
@@ -127,9 +127,9 @@ public static class SerializationTest
             document.Path = path;
             document.Write();
             byte[] first = File.ReadAllBytes(path);
-    
+
             new LevisDocument(path).Write();
-    
+
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
         }
         finally
