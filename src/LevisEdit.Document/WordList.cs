@@ -148,7 +148,7 @@ public class WordList : IEnumerable<IWord>
         IWord rightWord = right.Value;
         if (leftWord is TextWord leftTextWord && rightWord is TextWord rightTextWord)
         {
-            if (leftTextWord.Style?.Id == rightTextWord.Style?.Id)
+            if (leftTextWord.Style == rightTextWord.Style)
             {
                 leftTextWord.Text += rightTextWord.Text;
                 _words.Remove(right);
