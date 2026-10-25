@@ -159,33 +159,40 @@ public class WordList : IEnumerable<IWord>
     }
 
     /// <summary>
-    /// Converts a "global" index to an index and offset value which can be used
-    /// to index into <see cref="_words"/>.
+    /// Gets the word position of a given index.
     /// </summary>
+    /// <param name="index"></param>
+    /// <returns></returns>
     /// <exception cref="IndexOutOfRangeException">
     /// Thrown if the index does not exist.
     /// </exception>
     private WordListPosition PositionFromIndex(int index)
     {
+        if (IsEmpty) throw new IndexOutOfRangeException("Structure is empty");
+        if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
+
         int listIndex = 0;
         int listOffset = 0;
-        LinkedListNode<IWord>? node = _words.First;
-        while (index > 0 && node is not null)
+        LinkedListNode<IWord>? node = _words.First!;
+        LinkedListNode<IWord> previousNode = node;
+        int indicesLeft = index;
+        while (indicesLeft > 0 && node is not null)
         {
             IWord word = node.Value;
-            if (index < word.Length)
+            if (indicesLeft < word.Length)
             {
-                listOffset = index;
-                index -= index;
+                listOffset = indicesLeft;
+                indicesLeft -= indicesLeft;
                 break;
             }
-            index -= word.Length;
+            indicesLeft -= word.Length;
             ++listIndex;
+            previousNode = node;
             node = node.Next;
         }
-        if (index == 0)
-            return new WordListPosition(listIndex, listOffset);
-        throw new IndexOutOfRangeException($"Cannot find word position of index {index}");
+        if (indicesLeft == 0)
+            return new WordListPosition(previousNode, listIndex, listOffset);
+        throw new IndexOutOfRangeException($"Cannot find a word at index {index}");
     }
 
     /// <summary>
@@ -243,14 +250,16 @@ public class WordList : IEnumerable<IWord>
     public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
 }
 
-internal readonly struct WordListPosition
+internal class WordListPosition
 {
+    public LinkedListNode<IWord> Node { get; }
     public int Index { get; }
     public int Offset { get; }
-    public WordListPosition(int index = 0, int offset = 0)
+    public WordListPosition(LinkedListNode<IWord> node, int index, int offset)
     {
+        Node = node;
         Index = index;
         Offset = offset;
     }
-    public override readonly string ToString() => $"({Index},{Offset})";
+    public override string ToString() => $"({Index},{Offset},\"{Node}\")";
 }
