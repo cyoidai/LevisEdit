@@ -20,15 +20,27 @@ public class TextWord : BaseWord<TextStyle>
         _text = text;
     }
 
-    /// <summary>Gets or sets the text content of this word</summary>
+    /// <summary>Gets or sets the text content of this word.</summary>
     public string Text
     {
         get => _text;
         set => _text = value;
     }
 
-    /// <summary>Alias of <see cref="Text"/></summary>
-    public override string ToString() => _text;
+    public override TextWord Slice(int start)
+    {
+        string text = _text.Substring(start);
+        return new TextWord(text, _style);
+    }
+
+    public override TextWord Slice(int start, int length)
+    {
+        string text = _text.Substring(start, length);
+        return new TextWord(text, _style);
+    }
+
     /// <summary>Returns the length of <see cref="Text"/></summary>
     public override int Length => _text.Length;
+    /// <summary>Alias of <see cref="Text"/></summary>
+    public override string ToString() => _text;
 }

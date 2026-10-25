@@ -19,6 +19,16 @@ public interface IWord
     /// a length of 1.
     /// </summary>
     public int Length { get; }
+    /// <summary>
+    /// Returns a copy of this word that is sliced starting at given index and
+    /// continues to the end of the word.
+    /// </summary>
+    public IWord Slice(int start);
+    /// <summary>
+    /// Returns a copy of this word that is sliced starting at a given index and
+    /// has a specified length.
+    /// </summary>
+    public IWord Slice(int start, int length);
 }
 
 public class BaseWord<TStyle> : IWord
@@ -47,4 +57,14 @@ public class BaseWord<TStyle> : IWord
         set => _style = value;
     }
     public virtual int Length => 1;
+
+    public virtual IWord Slice(int start)
+    {
+        throw new NotImplementedException();
+    }
+
+    public virtual IWord Slice(int start, int length)
+    {
+        throw new NotImplementedException();
+    }
 }
