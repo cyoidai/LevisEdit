@@ -12,7 +12,8 @@ namespace LevisEdit.Document;
 public interface IStyle : INotifyPropertyChanged, INotifyPropertyChanging
 {
     /// <summary>
-    /// Gets or sets the unique identifier for this style within this document.
+    /// When registered with a document, gets the unique identifier for this
+    /// style within this document.
     /// </summary>
     public uint Id { get; set; }
     /// <summary>
@@ -20,10 +21,10 @@ public interface IStyle : INotifyPropertyChanged, INotifyPropertyChanging
     /// </summary>
     public string Name { get; set; }
     /// <summary>
-    /// This value is true when there exists at least one word that is currently
-    /// using this style.
+    /// When registered with a document, this value is true when there exists at
+    /// least one word that is currently using this style.
     /// </summary>
-    public bool IsInUse { get; }
+    public bool IsInUse { get; set; }
 }
 
 public class BaseStyle : ObservableObject, IStyle
@@ -32,11 +33,15 @@ public class BaseStyle : ObservableObject, IStyle
     protected string _name;
     protected bool _isInUse;
 
+    public BaseStyle()
+        : this(string.Empty)
+    {}
     public BaseStyle(string name)
     {
         _name = name;
         _isInUse = false;
     }
+
     public uint Id
     {
         get => _id;

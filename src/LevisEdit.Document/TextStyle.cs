@@ -16,12 +16,13 @@ public class TextStyle : BaseStyle
     private bool _isStrikethrough = false;
     private bool _isSubscript = false;
     private bool _isSuperscript = false;
+    private double _lineSpacing = 0.0;
     private double _spaceAbove = 4.0;
     private double _spaceBelow = 4.0;
     private Color _highlightColor = Color.Transparent;
     private Color _textColor = Color.Black;
 
-    public TextStyle(string name)
+    public TextStyle(string name = "")
         : base(name)
     {}
 
@@ -30,7 +31,7 @@ public class TextStyle : BaseStyle
         get => _fontSize;
         set
         {
-            double fontSize = Math.Max(8.0, Math.Min(value, 128.0));
+            double fontSize = Math.Clamp(value, 8.0, 120.0);
             SetProperty(ref _fontSize, fontSize);
         }
     }
@@ -101,6 +102,12 @@ public class TextStyle : BaseStyle
         set => SetProperty(ref _textColor, value);
     }
 
+    public double LineSpacing
+    {
+        get => _lineSpacing;
+        set => SetProperty(ref _lineSpacing, value);
+    }
+
     public double SpaceAbove
     {
         get => _spaceAbove;
@@ -111,42 +118,5 @@ public class TextStyle : BaseStyle
     {
         get => _spaceBelow;
         set => SetProperty(ref _spaceBelow, Math.Max(0.0, value));
-    }
-
-    public static List<TextStyle> DefaultStyles()
-    {
-        return
-        [
-            new TextStyle("Paragraph"),
-            new TextStyle("Title")
-            {
-                FontSize = 48.0,
-                IsBold = true
-            },
-            new TextStyle("Subtitle")
-            {
-                FontSize = 16.0,
-                IsItalic = true
-            },
-            new TextStyle("Chapter")
-            {
-                FontSize = 32.0,
-                IsBold = true
-            },
-            new TextStyle("Heading 1")
-            {
-                FontSize = 24.0,
-                IsBold = true
-            },
-            new TextStyle("Heading 2")
-            {
-                FontSize = 16.0,
-                IsBold = true
-            },
-            new TextStyle("Heading 3")
-            {
-                FontSize = 14.0
-            }
-        ];
     }
 }

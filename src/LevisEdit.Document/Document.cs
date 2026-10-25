@@ -326,9 +326,50 @@ public class LevisDocument
     /// </summary>
     public event EventHandler<EventArgs>? ContentChanged;
 
+    /// <summary>
+    /// Returns a list containing pre-made styles.
+    /// </summary>
+    /// <returns></returns>
+    public static List<IStyle> GetDefaultStyles()
+    {
+        return
+        [
+            new TextStyle("Paragraph"),
+            new TextStyle("Title")
+            {
+                FontSize = 48.0,
+                IsBold = true
+            },
+            new TextStyle("Subtitle")
+            {
+                FontSize = 24.0,
+                IsItalic = true
+            },
+            new TextStyle("Chapter")
+            {
+                FontSize = 32.0,
+                IsBold = true
+            },
+            new TextStyle("Heading 1")
+            {
+                FontSize = 24.0,
+                IsBold = true
+            },
+            new TextStyle("Heading 2")
+            {
+                FontSize = 16.0,
+                IsBold = true
+            },
+            new TextStyle("Heading 3")
+            {
+                FontSize = 14.0
+            }
+        ];
+    }
+
     private void AddDefaultStyles()
     {
-        foreach (TextStyle style in TextStyle.DefaultStyles())
+        foreach (IStyle style in GetDefaultStyles())
             AddStyle(style);
     }
 
