@@ -41,7 +41,8 @@ public class TextCanvas : Control
         int currentCharacterIndex = 0;
         double paragraphWidth = maxWidth;
 
-        while (currentCharacterIndex < Document.Words.Length)
+        int totalTextLength = Document.Words.Length;
+        while (currentCharacterIndex < totalTextLength)
         {
             TextLine line = formatter.FormatLine(
                 source,
@@ -61,7 +62,7 @@ public class TextCanvas : Control
             )!;
 
             _formattedLines.Add(line);
-            currentCharacterIndex += line.Length; // Advance to the next physical row chunk
+            currentCharacterIndex += line.Length;
         }
 
         InvalidateVisual();
@@ -79,18 +80,14 @@ public class TextCanvas : Control
             int lineEndTextIndex = lineStartTextIndex + line.Length;
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
-                // Calculate the internal character offset relative to *this line's* start index
                 int relativeIndex = _caretIndex - lineStartTextIndex;
-
-                // Query the line for the physical X distance from the left margin
+                
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
-
-                // Draw a 2-pixel wide cursor line matching the height of the current line
+                
                 var caretRect = new Rect(caretX, currentY, 2, line.Height);
                 context.DrawRectangle(Brushes.Blue, null, caretRect);
             }
-
-            // Track vertical height and character text tracking boundaries for the next row
+            
             currentY += line.Height;
             lineStartTextIndex += line.Length;
         }
@@ -128,17 +125,17 @@ public class TextCanvas : Control
         base.OnTextInput(e);
         if (string.IsNullOrEmpty(e.Text)) return;
         int currentGlobalIndex = 0;
-
-        /*var word = Document.Words.Words.First;
+        
+        var word = Document.Words.First();
         if (word != null)
         {
-            for (int i = 0; i < Document.Words.Words.Count; i++)
+            for (int i = 0; i < Document.Words.Count; i++)
             {
                 int wordEndIndex = currentGlobalIndex + word.Value.Length;
                 if (word.Value is TextWord textWord)
                 {
                     if ((_caretIndex >= currentGlobalIndex && _caretIndex < wordEndIndex) ||
-                        (_caretIndex == wordEndIndex && i == Document.Words.Words.Count - 1))
+                        (_caretIndex == wordEndIndex && i == Document.Words.Count - 1))
                     {
                         int localIndex = _caretIndex - currentGlobalIndex;
                         textWord.Text = textWord.Text.Insert(localIndex, e.Text);
@@ -158,8 +155,17 @@ public class TextCanvas : Control
         {
             Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
             _caretIndex += e.Text.Length;
-        }*/
-        if (SelectedStyle is not TextStyle)
+        }
+
+        if (SelectedStyle is null)
+        {
+            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, _defaultTextStyle));
+        } 
+        else if (SelectedStyle is TextStyle)
+        {
+            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, (TextStyle)SelectedStyle));
+        }
+        else
         {
             MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -167,13 +173,10 @@ public class TextCanvas : Control
                     _ = dialog.ShowDialog(desktop.MainWindow);
             return;
         }
-
-        Document.Words.Insert(_caretIndex, new TextWord(e.Text, (TextStyle)SelectedStyle));
-        FormatLines();
         e.Handled = true;
     }
 
-    // --- 2. TRACK EDITING COMMANDS (Backspace & Arrow Navigation) ---
+    
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -182,16 +185,16 @@ public class TextCanvas : Control
         switch (e.Key)
         {
             case Key.Left:
-                // Move caret left by 1 character index
+                
                 _caretIndex = Math.Max(0, _caretIndex - 1);
                 break;
 
             case Key.Right:
-                // Move caret right by 1 character index
+                
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 break;
 
-            case Key.Back: // BACKSPACE
+            case Key.Back: 
                 OnBackspace();
                 break;
 
@@ -212,7 +215,7 @@ public class TextCanvas : Control
         if (_caretIndex > 0)
         {
             int currentGlobalIndex = 0;
-            IWord word = Document.Words.First();
+            IWord word = Document.Words.First().Value;
             if (word == null)
             {
                 word = new TextWord("", _defaultTextStyle);
