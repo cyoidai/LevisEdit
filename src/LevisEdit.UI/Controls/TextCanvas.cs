@@ -70,7 +70,7 @@ public class TextCanvas : Control
 
     public override void Render(DrawingContext context)
     {
-        context.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, Bounds.Height));
+        context.FillRectangle(Brushes.White, new Rect(0, 0, Bounds.Width, Bounds.Height));
         double currentY = 0;
         int lineStartTextIndex = 0;
 
