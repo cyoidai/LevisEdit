@@ -124,46 +124,14 @@ public class TextCanvas : Control
     {
         base.OnTextInput(e);
         if (string.IsNullOrEmpty(e.Text)) return;
-        int currentGlobalIndex = 0;
-
-        var word = Document.Words.First();
-        if (word != null)
-        {
-            for (int i = 0; i < Document.Words.Count; i++)
-            {
-                int wordEndIndex = currentGlobalIndex + word.Value.Length;
-                if (word.Value is TextWord textWord)
-                {
-                    if ((_caretIndex >= currentGlobalIndex && _caretIndex < wordEndIndex) ||
-                        (_caretIndex == wordEndIndex && i == Document.Words.Count - 1))
-                    {
-                        int localIndex = _caretIndex - currentGlobalIndex;
-                        textWord.Text = textWord.Text.Insert(localIndex, e.Text);
-                        _caretIndex += e.Text.Length;
-                        break;
-                    }
-                }
-                else
-                {
-                    throw new NotImplementedException();
-                }
-                word = word.Next;
-                currentGlobalIndex = wordEndIndex;
-            }
-        }
-        else
-        {
-            Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
-            _caretIndex += e.Text.Length;
-        }
-
+        
         if (SelectedStyle is null)
         {
-            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, _defaultTextStyle));
+            Document.Words.Insert(_caretIndex, new TextWord(e.Text, _defaultTextStyle));
         }
         else if (SelectedStyle is TextStyle)
         {
-            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, (TextStyle)SelectedStyle));
+            Document.Words.Insert(_caretIndex, new TextWord(e.Text, (TextStyle)SelectedStyle));
         }
         else
         {
@@ -173,6 +141,8 @@ public class TextCanvas : Control
                     _ = dialog.ShowDialog(desktop.MainWindow);
             return;
         }
+
+        _caretIndex++;
         e.Handled = true;
     }
 

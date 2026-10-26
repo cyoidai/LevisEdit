@@ -149,11 +149,6 @@ public class WordList : IEnumerable<IWord>
         return words;
     }
 
-    public LinkedListNode<IWord> First()
-    {
-        return At(0);
-    }
-
     private LinkedListNode<IWord> At(int index)
     {
         if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
