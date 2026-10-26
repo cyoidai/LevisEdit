@@ -81,13 +81,16 @@ public class TextCanvas : Control
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
                 int relativeIndex = _caretIndex - lineStartTextIndex;
-                
+
+                // Query the line for the physical X distance from the left margin
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
-                
+
+                // Draw a 2-pixel wide cursor line matching the height of the current line
                 var caretRect = new Rect(caretX, currentY, 2, line.Height);
                 context.DrawRectangle(Brushes.Blue, null, caretRect);
             }
-            
+
+            // Track vertical height and character text tracking boundaries for the next row
             currentY += line.Height;
             lineStartTextIndex += line.Length;
         }
@@ -125,8 +128,8 @@ public class TextCanvas : Control
         base.OnTextInput(e);
         if (string.IsNullOrEmpty(e.Text)) return;
         int currentGlobalIndex = 0;
-        
-        var word = Document.Words.First();
+
+        /*var word = Document.Words.Words.First;
         if (word != null)
         {
             for (int i = 0; i < Document.Words.Count; i++)
@@ -155,17 +158,8 @@ public class TextCanvas : Control
         {
             Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
             _caretIndex += e.Text.Length;
-        }
-
-        if (SelectedStyle is null)
-        {
-            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, _defaultTextStyle));
-        } 
-        else if (SelectedStyle is TextStyle)
-        {
-            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, (TextStyle)SelectedStyle));
-        }
-        else
+        }*/
+        if (SelectedStyle is not TextStyle)
         {
             MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -176,7 +170,7 @@ public class TextCanvas : Control
         e.Handled = true;
     }
 
-    
+    // --- 2. TRACK EDITING COMMANDS (Backspace & Arrow Navigation) ---
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -185,19 +179,21 @@ public class TextCanvas : Control
         switch (e.Key)
         {
             case Key.Left:
-                
+                // Move caret left by 1 character index
                 _caretIndex = Math.Max(0, _caretIndex - 1);
                 break;
 
             case Key.Right:
-                
+                // Move caret right by 1 character index
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 break;
 
-            case Key.Back: 
+            case Key.Back: // BACKSPACE
                 OnBackspace();
                 break;
-
+            case Key.Delete:
+                OnDelete();
+                break;
             default:
                 handled = false;
                 break;
@@ -214,34 +210,15 @@ public class TextCanvas : Control
     {
         if (_caretIndex > 0)
         {
-            int currentGlobalIndex = 0;
-            IWord word = Document.Words.First().Value;
-            if (word == null)
-            {
-                word = new TextWord("", _defaultTextStyle);
-            }
-            for (int i = 0; i < Document.Words.Count; i++)
-            {
-                int wordEndIndex = currentGlobalIndex + word.Length;
-                if (word is TextWord textWord)
-                {
-                    if (_caretIndex - 1 >= currentGlobalIndex && _caretIndex - 1 < wordEndIndex)
-                    {
-                        int localIndexToDelete = (_caretIndex - 1) - currentGlobalIndex;
-                        textWord.Text = textWord.Text.Remove(localIndexToDelete, 1);
-                        _caretIndex--;
-                        break;
-                    }
-                }
-                else
-                {
-                    throw new NotImplementedException();
-                }
-
-                currentGlobalIndex = wordEndIndex;
-            }
-            FormatLines();
+            Document.Words.Remove(_caretIndex - 1);
+            --_caretIndex;
         }
+    }
+
+    private void OnDelete()
+    {
+        if (_caretIndex < Document.Words.Length)
+            Document.Words.Remove(_caretIndex);
     }
 
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument document)
