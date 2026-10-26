@@ -22,6 +22,7 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Add(IWord word)
     {
+        if (word.Length == 0) throw new ArgumentException("Word must have a non-zero length");
         LinkedListNode<IWord> last = _words.AddLast(word);
         Merge(last.Previous, last);
         _length += word.Length;
@@ -39,6 +40,7 @@ public class WordList : IEnumerable<IWord>
     {
         if (index == Length)
             return Add(word);
+        if (word.Length == 0) throw new ArgumentException("Word must have a non-zero length");
         WordPosition position = PositionOf(index);
         LinkedListNode<IWord>? left, center, right;
         if (position.Offset > 0)
@@ -300,7 +302,8 @@ public class WordList : IEnumerable<IWord>
         set
         {
             Clear();
-            Add(new TextWord(value));
+            if (value.Length > 0)
+                Add(new TextWord(value));
         }
     }
 

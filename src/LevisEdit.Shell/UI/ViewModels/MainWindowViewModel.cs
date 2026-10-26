@@ -30,7 +30,6 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnDocumentOpened(object? sender, LevisDocument document)
     {
         Document = document;
-        Document.Text = document.Text;
         SetWindowTitle();
         document.PathChanged += OnDocumentPathChanged;
         document.IsDirtyChanged += OnDocumentIsDirtyChanged;

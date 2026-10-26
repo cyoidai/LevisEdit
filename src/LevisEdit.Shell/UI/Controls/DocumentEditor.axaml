@@ -11,19 +11,11 @@
             x:Name="m_styleToolbar"
             Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
         />
-        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="4">
-            <TextBox
-                Grid.Column="0"
-                AcceptsReturn="True"
-                TextWrapping="Wrap"
-                x:Name="m_textBox"
-            />
-            <controls:TextCanvas 
-                Grid.Column="1" 
-                Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
-                SelectedStyle="{Binding #m_styleToolbar.SelectedStyle}"
-            />
-        </Grid>
+        <controls:TextCanvas
+            Grid.Row="1"
+            Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
+            SelectedStyle="{Binding #m_styleToolbar.SelectedStyle}"
+        />
         <local:StatusBar Grid.Row="2" Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}" />
     </Grid>
 </UserControl>
