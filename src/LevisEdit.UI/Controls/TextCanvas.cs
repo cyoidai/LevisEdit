@@ -170,6 +170,10 @@ public class TextCanvas : Control
             case Key.Delete:
                 OnDelete();
                 break;
+            
+            case Key.Enter:
+                OnEnter();
+                break;
 
             default:
                 handled = false;
@@ -181,6 +185,28 @@ public class TextCanvas : Control
             InvalidateVisual();
             e.Handled = true;
         }
+    }
+    
+    protected void OnEnter()
+    {
+        if (SelectedStyle is null)
+        {
+            Document.Words.Insert(_caretIndex, new TextWord("\n", _defaultTextStyle));
+        }
+        else if (SelectedStyle is TextStyle)
+        {
+            Document.Words.Insert(_caretIndex, new TextWord("\n", (TextStyle)SelectedStyle));
+        }
+        else
+        {
+            MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                if (desktop.MainWindow is not null)
+                    _ = dialog.ShowDialog(desktop.MainWindow);
+            return;
+        }
+
+        _caretIndex++;
     }
 
     private void OnBackspace()
