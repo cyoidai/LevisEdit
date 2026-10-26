@@ -82,15 +82,12 @@ public class TextCanvas : Control
             {
                 int relativeIndex = _caretIndex - lineStartTextIndex;
 
-                // Query the line for the physical X distance from the left margin
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
 
-                // Draw a 2-pixel wide cursor line matching the height of the current line
                 var caretRect = new Rect(caretX, currentY, 2, line.Height);
                 context.DrawRectangle(Brushes.Blue, null, caretRect);
             }
 
-            // Track vertical height and character text tracking boundaries for the next row
             currentY += line.Height;
             lineStartTextIndex += line.Length;
         }
@@ -129,7 +126,7 @@ public class TextCanvas : Control
         if (string.IsNullOrEmpty(e.Text)) return;
         int currentGlobalIndex = 0;
 
-        /*var word = Document.Words.Words.First;
+        var word = Document.Words.First();
         if (word != null)
         {
             for (int i = 0; i < Document.Words.Count; i++)
@@ -158,8 +155,17 @@ public class TextCanvas : Control
         {
             Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
             _caretIndex += e.Text.Length;
-        }*/
-        if (SelectedStyle is not TextStyle)
+        }
+
+        if (SelectedStyle is null)
+        {
+            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, _defaultTextStyle));
+        }
+        else if (SelectedStyle is TextStyle)
+        {
+            Document.Words.Insert(_caretIndex - 1, new TextWord(e.Text, (TextStyle)SelectedStyle));
+        }
+        else
         {
             MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -170,7 +176,7 @@ public class TextCanvas : Control
         e.Handled = true;
     }
 
-    // --- 2. TRACK EDITING COMMANDS (Backspace & Arrow Navigation) ---
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -179,21 +185,22 @@ public class TextCanvas : Control
         switch (e.Key)
         {
             case Key.Left:
-                // Move caret left by 1 character index
+
                 _caretIndex = Math.Max(0, _caretIndex - 1);
                 break;
 
             case Key.Right:
-                // Move caret right by 1 character index
+
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 break;
 
-            case Key.Back: // BACKSPACE
+            case Key.Back:
                 OnBackspace();
                 break;
             case Key.Delete:
                 OnDelete();
                 break;
+
             default:
                 handled = false;
                 break;
