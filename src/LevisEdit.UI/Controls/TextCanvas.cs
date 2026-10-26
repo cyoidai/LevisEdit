@@ -41,8 +41,7 @@ public class TextCanvas : Control
         int currentCharacterIndex = 0;
         double paragraphWidth = maxWidth;
 
-        int totalTextLength = GetTotalTextLength();
-        while (currentCharacterIndex < totalTextLength)
+        while (currentCharacterIndex < Document.Words.Length)
         {
             TextLine line = formatter.FormatLine(
                 source,
@@ -113,7 +112,7 @@ public class TextCanvas : Control
             {
                 CharacterHit hit = line.GetCharacterHitFromDistance(mousePos.X);
                 _caretIndex = lineStartTextIndex + hit.FirstCharacterIndex + hit.TrailingLength;
-                _caretIndex = Math.Min(_caretIndex, GetTotalTextLength());
+                _caretIndex = Math.Min(_caretIndex, Document.Words.Length);
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -160,7 +159,7 @@ public class TextCanvas : Control
             Document.Words.Add(new TextWord(e.Text, _defaultTextStyle));
             _caretIndex += e.Text.Length;
         }*/
-        if (!(SelectedStyle is TextStyle))
+        if (SelectedStyle is not TextStyle)
         {
             MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -189,7 +188,7 @@ public class TextCanvas : Control
 
             case Key.Right:
                 // Move caret right by 1 character index
-                _caretIndex = Math.Min(GetTotalTextLength(), _caretIndex + 1);
+                _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 break;
 
             case Key.Back: // BACKSPACE
@@ -240,13 +239,6 @@ public class TextCanvas : Control
             }
             FormatLines();
         }
-    }
-
-    private int GetTotalTextLength()
-    {
-        int total = 0;
-        foreach (var w in Document.Words) total += w.Length;
-        return total;
     }
 
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument document)
