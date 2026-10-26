@@ -4,7 +4,8 @@ using System.Text;
 namespace LevisEdit.Document;
 
 /// <summary>
-/// This class is the data structure that maintains the words of a document.
+/// This class is the data structure that stores and handles the manipulation of
+/// words in a document. The underlying data structure is a linked list.
 /// </summary>
 public class WordList : IEnumerable<IWord>
 {
@@ -14,13 +15,12 @@ public class WordList : IEnumerable<IWord>
     public WordList()
     {}
 
-    /// <inheritdoc cref="Append"/>
-    public WordList Add(IWord word) => Append(word);
     /// <summary>
-    /// Appends a word to the end of the word list.
+    /// Appends a word to the end of the structure.
     /// </summary>
     /// <param name="word">The word to add.</param>
-    public WordList Append(IWord word)
+    /// <returns>This instance, to allow for methods to be chained.</returns>
+    public WordList Add(IWord word)
     {
         LinkedListNode<IWord> last = _words.AddLast(word);
         Merge(last.Previous, last);
@@ -29,11 +29,17 @@ public class WordList : IEnumerable<IWord>
         return this;
     }
 
+    /// <summary>
+    /// Insets a word at a given index position.
+    /// </summary>
+    /// <param name="index">Index to insert the word at</param>
+    /// <param name="word">The word to insert</param>
+    /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Insert(int index, IWord word)
     {
         if (index == Length)
             return Add(word);
-        WordListPosition position = PositionFromIndex(index);
+        WordPosition position = PositionOf(index);
         LinkedListNode<IWord>? left, center, right;
         if (position.Offset > 0)
         {
@@ -53,6 +59,13 @@ public class WordList : IEnumerable<IWord>
         return this;
     }
 
+    /// <summary>
+    /// Removes a slice of text and replaces it with a new word to insert.
+    /// </summary>
+    /// <param name="index">Index to start removal at</param>
+    /// <param name="length">Length to remove</param>
+    /// <param name="word">The word to insert after deletion</param>
+    /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Replace(int index, int length, IWord word)
     {
         Remove(index, length);
@@ -60,22 +73,79 @@ public class WordList : IEnumerable<IWord>
         return this;
     }
 
+    /// <summary>
+    /// Removes a single character at a given index position.
+    /// </summary>
+    /// <param name="index">The index of the character to remove</param>
+    /// <returns>This instance, to allow for methods to be chained.</returns>
+    public WordList Remove(int index) => Remove(index, 1);
+
+    /// <summary>
+    /// Removes a selection of text.
+    /// </summary>
+    /// <param name="index">Index to start removal at</param>
+    /// <param name="length">Length to remove</param>
+    /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Remove(int index, int length)
     {
-        throw new NotImplementedException();
-        WordListPosition position = PositionFromIndex(index);
-        LinkedListNode<IWord> word = At(position.Index);
+        if (length <= 0) return this;
+        WordPosition start = PositionOf(index);
+        LinkedListNode<IWord>? node = Split(start.Node, start.Offset);
+        LinkedListNode<IWord>? left = start.Node;
+        LinkedListNode<IWord>? right = null;
+        int lengthLeft = length;
+        while (lengthLeft > 0 && node is not null)
+        {
+            if (lengthLeft < node.Value.Length)
+            {
+                right = Split(node, lengthLeft);
+                _words.Remove(node);
+                break;
+            }
+            lengthLeft -= node.Value.Length;
+            LinkedListNode<IWord> toRemove = node;
+            node = node.Next;
+            right = node;
+            _words.Remove(toRemove);
+        }
+        Merge(left, right);
+        _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
         return this;
     }
 
-    public IList<IWord> Slice(int index, int offset)
+    /// <summary>
+    /// Returns a slice of the overall data structure.
+    /// </summary>
+    /// <param name="index">Index to start the slice at</param>
+    /// <param name="length">Length of the slice</param>
+    /// <returns>List of words containing the sliced data.</returns>
+    public List<IWord> Slice(int index, int length)
     {
-        throw new NotImplementedException();
         List<IWord> words = [];
-        WordListPosition start = PositionFromIndex(index);
-        WordListPosition end = PositionFromIndex(index + offset);
-        LinkedListNode<IWord> node = At(start.Index);
+        WordPosition start = PositionOf(index);
+        LinkedListNode<IWord>? node = At(start.Index);
+        if (start.Offset + length > node.Value.Length)
+        {
+            words.Add(node.Value[start.Offset..]);
+            int lengthLeft = length - (node.Value.Length - start.Offset);
+            node = node.Next;
+            while (lengthLeft > 0 && node is not null)
+            {
+                if (lengthLeft < node.Value.Length)
+                {
+                    words.Add(node.Value[..lengthLeft]);
+                    break;
+                }
+                words.Add(node.Value);
+                lengthLeft -= node.Value.Length;
+                node = node.Next;
+            }
+        }
+        else if (length == 0)
+            return words;
+        else
+            words.Add(node.Value[start.Offset..(start.Offset + length)]);
         return words;
     }
 
@@ -91,27 +161,21 @@ public class WordList : IEnumerable<IWord>
         }
         if (node is not null)
             return node;
-        throw new IndexOutOfRangeException($"Index {index} is not a valid index. Indices must be in [0,{Length - 1}]");
+        throw new IndexOutOfRangeException($"Index {index} is not a valid index");
     }
 
     /// <summary>
-    /// Splits a node into two nodes, given an offset value.
+    /// Splits a node into two nodes at a given index value.
     /// </summary>
     /// <param name="node">Node to split</param>
-    /// <param name="offset">Index value to split at</param>
-    /// <returns>The newly-created right node is returned.</returns>
-    /// <exception cref="NotSupportedException"></exception>
-    private LinkedListNode<IWord> Split(LinkedListNode<IWord> node, int offset)
+    /// <param name="index">Index value to split at</param>
+    /// <returns>The newly-created node right of the input node.</returns>
+    private LinkedListNode<IWord> Split(LinkedListNode<IWord> node, int index)
     {
-        IWord word = node.Value;
-        if (word is TextWord textWord)
-        {
-            string leftText = textWord.Text.Substring(0, offset);
-            string rightText = textWord.Text.Substring(offset);
-            textWord.Text = leftText;
-            return _words.AddAfter(node, new TextWord(rightText, textWord.Style));
-        }
-        throw new NotSupportedException($"{nameof(Split)} is not a supported operation on ${word.GetType()}");
+        IWord left = node.Value[..index];
+        IWord right = node.Value[index..];
+        node.Value = left;
+        return _words.AddAfter(node, right);
     }
 
     /// <summary>
@@ -166,7 +230,7 @@ public class WordList : IEnumerable<IWord>
     /// <exception cref="IndexOutOfRangeException">
     /// Thrown if the index does not exist.
     /// </exception>
-    private WordListPosition PositionFromIndex(int index)
+    private WordPosition PositionOf(int index)
     {
         if (IsEmpty) throw new IndexOutOfRangeException("Structure is empty");
         if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
@@ -191,8 +255,13 @@ public class WordList : IEnumerable<IWord>
             node = node.Next;
         }
         if (indicesLeft == 0)
-            return new WordListPosition(previousNode, listIndex, listOffset);
+            return new WordPosition(previousNode, listIndex, listOffset);
         throw new IndexOutOfRangeException($"Cannot find a word at index {index}");
+    }
+
+    public void ApplyStyle(int index, int length, IStyle? style = null)
+    {
+        throw new NotImplementedException();
     }
 
     /// <summary>
@@ -250,12 +319,12 @@ public class WordList : IEnumerable<IWord>
     public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
 }
 
-internal class WordListPosition
+internal class WordPosition
 {
     public LinkedListNode<IWord> Node { get; }
     public int Index { get; }
     public int Offset { get; }
-    public WordListPosition(LinkedListNode<IWord> node, int index, int offset)
+    public WordPosition(LinkedListNode<IWord> node, int index, int offset)
     {
         Node = node;
         Index = index;
