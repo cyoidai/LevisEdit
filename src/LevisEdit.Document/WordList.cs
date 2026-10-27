@@ -92,6 +92,11 @@ public class WordList : IEnumerable<IWord>
     {
         if (length <= 0) return this;
         WordPosition start = PositionOf(index);
+        if (start.Node.Value.Length == 0)
+        {
+            _words.Remove(start.Node.Value);
+            return this;
+        }
         LinkedListNode<IWord>? node = Split(start.Node, start.Offset);
         LinkedListNode<IWord>? left = start.Node;
         LinkedListNode<IWord>? right = null;

@@ -1,3 +1,5 @@
+using System.Collections.Specialized;
+
 namespace LevisEdit.Document;
 
 /// <summary>
@@ -35,6 +37,10 @@ public class TextWord : BaseWord<TextStyle>
 
     public override TextWord Slice(int start, int length)
     {
+        if (length > _text.Length)
+        {
+            throw new Exception($"Substring length {length} is invalid for full length {_text.Length}");
+        }
         string text = _text.Substring(start, length);
         return new TextWord(text, _style);
     }
