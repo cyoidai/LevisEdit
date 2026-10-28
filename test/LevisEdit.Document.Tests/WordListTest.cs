@@ -125,6 +125,79 @@ public static class WordListTest
         Assert.That(words, Has.Count.EqualTo(1));
     }
 
+    [Test]
+    public static void Remove1()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello", new TextStyle()))
+            .Add(new TextWord("world", new TextStyle()))
+            .Remove(5, 5);
+        Assert.That(words.Text, Is.EqualTo("hello"));
+        Assert.That(words.Length, Is.EqualTo(5));
+        Assert.That(words, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public static void Remove2()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello", new TextStyle()))
+            .Add(new TextWord(" ", new TextStyle()))
+            .Add(new TextWord("world", new TextStyle()))
+            .Remove(5, 2);
+        Assert.That(words.Text, Is.EqualTo("helloorld"));
+        Assert.That(words.Length, Is.EqualTo(9));
+        Assert.That(words, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public static void Remove3()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello", new TextStyle()))
+            .Add(new TextWord(" ", new TextStyle()))
+            .Add(new TextWord("wor", new TextStyle()))
+            .Add(new TextWord("ld", new TextStyle()))
+            .Remove(5)
+            .Remove(5)
+            .Remove(5)
+            .Remove(5)
+            .Remove(5);
+        Assert.That(words.Text, Is.EqualTo("hello"));
+        Assert.That(words.Length, Is.EqualTo(5));
+        Assert.That(words, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public static void Remove4()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("a", new TextStyle()))
+            .Add(new TextWord("b", new TextStyle()))
+            .Add(new TextWord("c", new TextStyle()))
+            .Remove(2)
+            .Remove(1)
+            .Remove(0);
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Length, Is.EqualTo(0));
+        Assert.That(words, Has.Count.EqualTo(0));
+    }
+
+    [Test]
+    public static void Remove5()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("a", new TextStyle()))
+            .Add(new TextWord("b", new TextStyle()))
+            .Add(new TextWord("c", new TextStyle()))
+            .Remove(0)
+            .Remove(0)
+            .Remove(0);
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Length, Is.EqualTo(0));
+        Assert.That(words, Has.Count.EqualTo(0));
+    }
+
 
     [Test]
     public static void Replace()
