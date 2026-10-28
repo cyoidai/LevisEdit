@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.VisualTree;
 using LevisEdit.Document;
 
 namespace LevisEdit.UI.Controls;
@@ -83,14 +84,32 @@ public class TextCanvas : Control
                 int relativeIndex = _caretIndex - lineStartTextIndex;
 
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
-
-                var caretRect = new Rect(caretX, currentY, 2, line.Height);
-                context.DrawRectangle(Brushes.Blue, null, caretRect);
+                
+                var caretPen = new Pen(Brushes.Blue, 2.0);
+                
+                Point top = new Point(caretX, currentY + (line.Baseline * 0.4));
+                Point bottom = new Point(caretX, currentY + (line.Baseline * 1.2));
+        
+                context.DrawLine(caretPen, top, bottom);
             }
 
             currentY += line.Height;
             lineStartTextIndex += line.Length;
         }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double totalHeight = 0;
+        if (_formattedLines != null)
+        {
+            foreach (var line in _formattedLines)
+            {
+                totalHeight += line.Height;
+            }
+        }
+
+        return new Size(availableSize.Width, totalHeight);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -99,17 +118,31 @@ public class TextCanvas : Control
         Focus();
 
         var mousePos = e.GetCurrentPoint(this).Position;
+        var docY = mousePos.Y + VerticalScrollOffset;
         double currentY = 0;
         int lineStartTextIndex = 0;
 
-        foreach (var line in _formattedLines)
+        for(var i = 0; i < _formattedLines.Count; i++)
         {
+            var line = _formattedLines[i];
             double lineBottom = currentY + line.Height;
-            if (mousePos.Y >= currentY && mousePos.Y <= lineBottom)
+
+            if (i == 0 && docY < currentY)
             {
-                CharacterHit hit = line.GetCharacterHitFromDistance(mousePos.X);
+                _caretIndex = 0;
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+            
+            if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
+            {
+                var localX = Math.Max(0, mousePos.X);
+                localX = Math.Min(localX, line.Width);
+                
+                CharacterHit hit = line.GetCharacterHitFromDistance(localX);
                 _caretIndex = lineStartTextIndex + hit.FirstCharacterIndex + hit.TrailingLength;
-                _caretIndex = Math.Min(_caretIndex, Document.Words.Length);
+                _caretIndex = Math.Clamp(_caretIndex, 0, Document.Words.Length);
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -117,6 +150,14 @@ public class TextCanvas : Control
 
             currentY += line.Height;
             lineStartTextIndex += line.Length;
+        }
+
+        if (_formattedLines.Count > 0)
+        {
+            _caretIndex = Math.Max(0, _caretIndex - 1);
+            InvalidateVisual();
+            e.Handled = true;
+            return;
         }
     }
 
@@ -249,5 +290,14 @@ public class TextCanvas : Control
     {
         get => GetValue(SelectedStyleProperty);
         set => SetValue(SelectedStyleProperty, value);
+    }
+
+    private double VerticalScrollOffset
+    {
+        get
+        {
+            var scrollViewer = this.FindAncestorOfType<ScrollViewer>();
+            return scrollViewer?.Offset.Y ?? 0;
+        }
     }
 }
