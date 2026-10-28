@@ -4,7 +4,15 @@
     x:Class="LevisEdit.UI.Controls.StyleToolbar"
     xmlns:local="using:LevisEdit.UI.Controls"
 >
-    <Border Padding="2">
+    <Border
+        Margin="6"
+        Padding="6"
+        CornerRadius="8"
+        BorderThickness="1"
+        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+        Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+        BoxShadow="0 1 3 0 #20000000"
+    >
         <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto" ColumnSpacing="4">
             <local:StyleGallery
                 Grid.Column="0"

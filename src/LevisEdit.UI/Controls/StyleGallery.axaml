@@ -5,15 +5,24 @@
     xmlns:local="using:LevisEdit.UI.Controls"
     xmlns:doc="using:LevisEdit.Document"
 >
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="SelectedStyleBrush" Color="#B3D7F5" />
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="ListBox#m_quickStyles ListBoxItem">
             <Setter Property="Padding" Value="3,2,3,3" />
+        </Style>
+        <Style Selector="ListBox#m_quickStyles ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SelectedStyleBrush}" />
+        </Style>
+        <Style Selector="ListBox#m_quickStyles ListBoxItem:nth-child(1) /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="3,0,0,3" />
         </Style>
     </UserControl.Styles>
     <Border
         CornerRadius="6"
         BorderThickness="1"
-        Padding="3"
+        Padding="2"
         BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
         ClipToBounds="True"
     >
@@ -21,6 +30,8 @@
             <ListBox
                 Grid.Column="0"
                 x:Name="m_quickStyles"
+                Padding="0"
+                BorderThickness="0"
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                 ItemsSource="{Binding Document.Styles, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
                 SelectedItem="{Binding SelectedStyle, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
