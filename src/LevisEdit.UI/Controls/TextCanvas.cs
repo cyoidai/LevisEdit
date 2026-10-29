@@ -11,7 +11,6 @@ namespace LevisEdit.UI.Controls;
 
 public class TextCanvas : Control
 {
-    private TextStyle _defaultTextStyle = new TextStyle("default");
     private List<TextLine> _formattedLines = new List<TextLine>();
     private int _caretIndex = 0;
 
@@ -84,12 +83,12 @@ public class TextCanvas : Control
                 int relativeIndex = _caretIndex - lineStartTextIndex;
 
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
-                
+
                 var caretPen = new Pen(Brushes.Blue, 2.0);
-                
+
                 Point top = new Point(caretX, currentY + (line.Baseline * 0.4));
                 Point bottom = new Point(caretX, currentY + (line.Baseline * 1.2));
-        
+
                 context.DrawLine(caretPen, top, bottom);
             }
 
@@ -134,12 +133,12 @@ public class TextCanvas : Control
                 e.Handled = true;
                 return;
             }
-            
+
             if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
             {
                 var localX = Math.Max(0, mousePos.X);
                 localX = Math.Min(localX, line.Width);
-                
+
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);
                 _caretIndex = lineStartTextIndex + hit.FirstCharacterIndex + hit.TrailingLength;
                 _caretIndex = Math.Clamp(_caretIndex, 0, Document.Words.Length);
@@ -165,26 +164,24 @@ public class TextCanvas : Control
     {
         base.OnTextInput(e);
         if (string.IsNullOrEmpty(e.Text)) return;
-        
-        if (SelectedStyle is null)
-        {
-            Document.Words.Insert(_caretIndex, new TextWord(e.Text, _defaultTextStyle));
-        }
-        else if (SelectedStyle is TextStyle)
-        {
-            Document.Words.Insert(_caretIndex, new TextWord(e.Text, (TextStyle)SelectedStyle));
-        }
+        if (InsertText(e.Text))
+            e.Handled = true;
+    }
+
+    private bool InsertText(string text)
+    {
+        if (SelectedStyle is TextStyle || SelectedStyle is null)
+            Document.Words.Insert(_caretIndex, new TextWord(text, (TextStyle?)SelectedStyle));
         else
         {
             MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
                 if (desktop.MainWindow is not null)
                     _ = dialog.ShowDialog(desktop.MainWindow);
-            return;
+            return false;
         }
-
-        _caretIndex++;
-        e.Handled = true;
+        _caretIndex += text.Length;
+        return true;
     }
 
 
@@ -196,24 +193,19 @@ public class TextCanvas : Control
         switch (e.Key)
         {
             case Key.Left:
-
                 _caretIndex = Math.Max(0, _caretIndex - 1);
                 break;
-
             case Key.Right:
-
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 break;
-
             case Key.Back:
                 OnBackspace();
                 break;
             case Key.Delete:
                 OnDelete();
                 break;
-            
             case Key.Enter:
-                OnEnter();
+                InsertText("\n");
                 break;
 
             default:
@@ -226,28 +218,6 @@ public class TextCanvas : Control
             InvalidateVisual();
             e.Handled = true;
         }
-    }
-    
-    protected void OnEnter()
-    {
-        if (SelectedStyle is null)
-        {
-            Document.Words.Insert(_caretIndex, new TextWord("\n", _defaultTextStyle));
-        }
-        else if (SelectedStyle is TextStyle)
-        {
-            Document.Words.Insert(_caretIndex, new TextWord("\n", (TextStyle)SelectedStyle));
-        }
-        else
-        {
-            MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                if (desktop.MainWindow is not null)
-                    _ = dialog.ShowDialog(desktop.MainWindow);
-            return;
-        }
-
-        _caretIndex++;
     }
 
     private void OnBackspace()
