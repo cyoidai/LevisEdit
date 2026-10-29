@@ -82,6 +82,16 @@ public static class WordListTest
     }
 
     [Test]
+    public static void Insert1()
+    {
+        WordList words = new WordList()
+            .Insert(0, new TextWord("hi"));
+        Assert.That(words.Text, Is.EqualTo("hi"));
+        Assert.That(words.Length, Is.EqualTo(2));
+        Assert.That(words.Count, Is.EqualTo(1));
+    }
+
+    [Test]
     public static void RemoveTextNothing()
     {
         WordList words = new WordList()
@@ -158,6 +168,7 @@ public static class WordListTest
             .Add(new TextWord(" ", new TextStyle()))
             .Add(new TextWord("wor", new TextStyle()))
             .Add(new TextWord("ld", new TextStyle()))
+            .Remove(5)
             .Remove(5)
             .Remove(5)
             .Remove(5)
@@ -245,6 +256,21 @@ public static class WordListTest
     }
 
     [Test]
+    public static void Replace4()
+    {
+        TextStyle myStyle = new TextStyle();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem", myStyle))
+            .Add(new TextWord("ipsum", new TextStyle()))
+            .Add(new TextWord("dolor", myStyle))
+            .Replace(5, 5, new TextWord("ipsum", myStyle));
+
+        Assert.That(words.Text, Is.EqualTo("loremipsumdolor"));
+        Assert.That(words.Length, Is.EqualTo(15));
+        Assert.That(words.Count, Is.EqualTo(1));
+    }
+
+    [Test]
     public static void Slice()
     {
         WordList words = new(){ Text = "hello world" };
@@ -311,5 +337,29 @@ public static class WordListTest
         Assert.That(((TextWord)slice[0]).Text, Is.EqualTo("em "));
         Assert.That(((TextWord)slice[1]).Text, Is.EqualTo("ipsum "));
         Assert.That(((TextWord)slice[2]).Text, Is.EqualTo("do"));
+    }
+
+    [Test]
+    public static void Trim()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord(""))
+            .Add(new TextWord(""))
+            .Add(new TextWord(""));
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Length, Is.Zero);
+        Assert.That(words.Count, Is.Zero);
+    }
+
+    [Test]
+    public static void Trim1()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("", new TextStyle()))
+            .Add(new TextWord("", new TextStyle()))
+            .Add(new TextWord("", new TextStyle()));
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Length, Is.Zero);
+        Assert.That(words.Count, Is.Zero);
     }
 }

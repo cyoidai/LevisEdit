@@ -22,9 +22,8 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Add(IWord word)
     {
-        if (word.Length == 0) throw new ArgumentException("Word must have a non-zero length");
         LinkedListNode<IWord> last = _words.AddLast(word);
-        Merge(last.Previous, last);
+        Merge(Trim([last.Previous, last])!);
         _length += word.Length;
         Changed?.Invoke(this, EventArgs.Empty);
         return this;
@@ -40,7 +39,6 @@ public class WordList : IEnumerable<IWord>
     {
         if (index == _length)
             return Add(word);
-        if (word.Length == 0) throw new ArgumentException("Word must have a non-zero length");
         WordPosition position = PositionOf(index);
         LinkedListNode<IWord>? left, center, right;
         if (position.Offset > 0)
@@ -56,7 +54,7 @@ public class WordList : IEnumerable<IWord>
             left = center.Previous;
         }
         _length += word.Length;
-        Merge(left, center, right);
+        Merge(Trim([left, center, right])!);
         Changed?.Invoke(this, EventArgs.Empty);
         return this;
     }
@@ -94,11 +92,6 @@ public class WordList : IEnumerable<IWord>
         ArgumentOutOfRangeException.ThrowIfNegative(length);
 
         WordPosition start = PositionOf(index);
-        if (start.Node.Value.Length == 0)
-        {
-            _words.Remove(start.Node.Value);
-            return this;
-        }
         LinkedListNode<IWord>? node = Split(start.Node, start.Offset);
         LinkedListNode<IWord>? left = start.Node;
         LinkedListNode<IWord>? right = null;
@@ -117,7 +110,7 @@ public class WordList : IEnumerable<IWord>
             right = node;
             _words.Remove(toRemove);
         }
-        Merge(left, right);
+        Merge(Trim([left, right])!);
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
         return this;
@@ -182,9 +175,9 @@ public class WordList : IEnumerable<IWord>
     /// </para>
     /// </summary>
     /// <param name="nodes">Nodes to merge</param>
-    private void Merge(params LinkedListNode<IWord>?[] nodes)
+    private void Merge(List<LinkedListNode<IWord>?> nodes)
     {
-        for (int i = nodes.Length - 2; i >= 0; --i)
+        for (int i = nodes.Count - 2; i >= 0; --i)
             Merge(nodes[i], nodes[i + 1]);
     }
 
@@ -217,6 +210,25 @@ public class WordList : IEnumerable<IWord>
     }
 
     /// <summary>
+    /// Removes nodes containing zero-width words.
+    /// </summary>
+    /// <param name="nodes">Node sto trim</param>
+    /// <returns>Copy of the input list with trimmed nodes removed.</returns>
+    private List<LinkedListNode<IWord>> Trim(List<LinkedListNode<IWord>?> nodes)
+    {
+        List<LinkedListNode<IWord>> trimmed = [];
+        foreach (LinkedListNode<IWord>? node in nodes)
+        {
+            if (node is null) continue;
+            if (node.Value.Length == 0)
+                _words.Remove(node);
+            else
+                trimmed.Add(node);
+        }
+        return trimmed;
+    }
+
+    /// <summary>
     /// Gets the word position of a given index.
     /// </summary>
     /// <param name="index"></param>
@@ -228,27 +240,19 @@ public class WordList : IEnumerable<IWord>
         if (IsEmpty) throw new InvalidOperationException("Structure is empty");
         if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
 
-        int listIndex = 0;
-        int listOffset = 0;
-        LinkedListNode<IWord>? node = _words.First!;
-        LinkedListNode<IWord> previousNode = node;
         int indicesLeft = index;
-        while (indicesLeft > 0 && node is not null)
+        int listIndex = 0;
+        LinkedListNode<IWord>? node = _words.First!;
+        while (node is not null)
         {
-            IWord word = node.Value;
-            if (indicesLeft < word.Length)
-            {
-                listOffset = indicesLeft;
-                indicesLeft -= indicesLeft;
-                break;
-            }
-            indicesLeft -= word.Length;
-            ++listIndex;
-            previousNode = node;
+            // target index falls within this string
+            if (indicesLeft < node.Value.Length)
+                return new WordPosition(node, listIndex, indicesLeft);
+            // skip past this string
+            indicesLeft -= node.Value.Length;
             node = node.Next;
+            listIndex++;
         }
-        if (indicesLeft == 0)
-            return new WordPosition(previousNode, listIndex, listOffset);
         throw new IndexOutOfRangeException($"Cannot find a word at index {index}");
     }
 
