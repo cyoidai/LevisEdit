@@ -38,20 +38,20 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Insert(int index, IWord word)
     {
-        if (index == Length)
+        if (index == _length)
             return Add(word);
         if (word.Length == 0) throw new ArgumentException("Word must have a non-zero length");
         WordPosition position = PositionOf(index);
         LinkedListNode<IWord>? left, center, right;
         if (position.Offset > 0)
         {
-            left = At(position.Index);
+            left = position.Node;
             right = Split(left, position.Offset);
             center = _words.AddAfter(left, word);
         }
         else
         {
-            right = At(position.Index);
+            right = position.Node;
             center = _words.AddBefore(right, word);
             left = center.Previous;
         }
@@ -90,7 +90,9 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Remove(int index, int length)
     {
-        if (length <= 0) return this;
+        if (length == 0) return this;
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+
         WordPosition start = PositionOf(index);
         if (start.Node.Value.Length == 0)
         {
@@ -131,7 +133,7 @@ public class WordList : IEnumerable<IWord>
     {
         List<IWord> words = [];
         WordPosition start = PositionOf(index);
-        LinkedListNode<IWord>? node = At(start.Index);
+        LinkedListNode<IWord>? node = start.Node;
         if (start.Offset + length > node.Value.Length)
         {
             words.Add(node.Value[start.Offset..]);
@@ -154,21 +156,6 @@ public class WordList : IEnumerable<IWord>
         else
             words.Add(node.Value[start.Offset..(start.Offset + length)]);
         return words;
-    }
-
-    private LinkedListNode<IWord> At(int index)
-    {
-        if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
-        LinkedListNode<IWord>? node = _words.First;
-        int indicesLeft = index;
-        while (indicesLeft > 0 && node is not null)
-        {
-            node = node.Next;
-            --indicesLeft;
-        }
-        if (node is not null)
-            return node;
-        throw new IndexOutOfRangeException($"Index {index} is not a valid index");
     }
 
     /// <summary>
@@ -234,12 +221,11 @@ public class WordList : IEnumerable<IWord>
     /// </summary>
     /// <param name="index"></param>
     /// <returns></returns>
-    /// <exception cref="IndexOutOfRangeException">
-    /// Thrown if the index does not exist.
-    /// </exception>
+    /// <exception cref="IndexOutOfRangeException">Index is invalid.</exception>
+    /// <exception cref="InvalidOperationException">Structure is empty.</exception>
     private WordPosition PositionOf(int index)
     {
-        if (IsEmpty) throw new IndexOutOfRangeException("Structure is empty");
+        if (IsEmpty) throw new InvalidOperationException("Structure is empty");
         if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
 
         int listIndex = 0;
