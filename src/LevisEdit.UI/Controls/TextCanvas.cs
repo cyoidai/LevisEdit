@@ -121,7 +121,7 @@ public class TextCanvas : Control
         double currentY = 0;
         int lineStartTextIndex = 0;
 
-        for(var i = 0; i < _formattedLines.Count; i++)
+        for (var i = 0; i < _formattedLines.Count; i++)
         {
             var line = _formattedLines[i];
             double lineBottom = currentY + line.Height;
@@ -244,7 +244,7 @@ public class TextCanvas : Control
     private void OnDocumentChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
         if (eventArgs.OldValue is LevisDocument oldDocument)
-            oldDocument.ContentChanged += OnDocumentContentChanged;
+            oldDocument.ContentChanged -= OnDocumentContentChanged;
         if (eventArgs.NewValue is LevisDocument newDocument)
             newDocument.ContentChanged += OnDocumentContentChanged;
         FormatLines();
