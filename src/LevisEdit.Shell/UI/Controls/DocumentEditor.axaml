@@ -8,6 +8,7 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <controls:StyleToolbar
             Grid.Row="0"
+            ZIndex="1"
             x:Name="m_styleToolbar"
             Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
         />

@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="LevisEdit.UI.Controls.StyleToolbar"
     xmlns:local="using:LevisEdit.UI.Controls"
+    ClipToBounds="False"
 >
     <Border
         Margin="6"
