@@ -4,12 +4,38 @@
     xmlns:local="using:LevisEdit.Shell.UI.Controls"
     x:Class="LevisEdit.Shell.UI.Controls.StatusBar"
     xmlns:controls="using:LevisEdit.UI.Controls"
+    x:Name="Root"
 >
     <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
         </StackPanel>
         <Control Grid.Column="1" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <Button Click="OpenDocumentDetails" Background="Transparent" CornerRadius="0">
+                <Button.Content>
+                    <TextBlock>
+                        <Run Text="Words: " /><Run Text="{Binding WordCount, RelativeSource={RelativeSource AncestorType={x:Type local:StatusBar}}}" />
+                    </TextBlock>
+                </Button.Content>
+            </Button>
+            <Button Background="Transparent" CornerRadius="0">
+                <Button.Content>
+                    <TextBlock>
+                        <Run Text="{Binding Zoom, RelativeSource={RelativeSource AncestorType={x:Type local:StatusBar}}}" /><Run Text="%" />
+                    </TextBlock>
+                </Button.Content>
+                <Button.Flyout>
+                    <Flyout>
+                        <Slider
+                            Minimum="10"
+                            Maximum="500"
+                            Width="200"
+                            TickFrequency="5"
+                            Value="{Binding #Root.Zoom}"
+                        />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
         </StackPanel>
     </Grid>
 </UserControl>
