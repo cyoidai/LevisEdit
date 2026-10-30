@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="LevisEdit.UI.Controls.GetStarted"
 >
-    <Border MaxWidth="360">
+    <Border Padding="16" MaxWidth="360">
         <StackPanel Spacing="8">
             <TextBlock
                 Text="LevisEdit"
