@@ -4,6 +4,7 @@
     xmlns:local="using:LevisEdit.Shell.UI.Controls"
     x:Class="LevisEdit.Shell.UI.Controls.DocumentEditor"
     xmlns:controls="using:LevisEdit.UI.Controls"
+    x:Name="m_root"
 >
     <Grid RowDefinitions="Auto,*,Auto">
         <controls:StyleToolbar
@@ -11,14 +12,33 @@
             x:Name="m_styleToolbar"
             Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
         />
-        <ScrollViewer Grid.Row="1"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <controls:TextCanvas
-                Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}"
-                SelectedStyle="{Binding #m_styleToolbar.SelectedStyle}"
-            />
+        <ScrollViewer
+            Grid.Row="1"
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Auto"
+        >
+            <LayoutTransformControl>
+                <LayoutTransformControl.LayoutTransform>
+                    <ScaleTransform
+                        ScaleX="{Binding #m_root.Zoom}"
+                        ScaleY="{Binding #m_root.Zoom}"
+                    />
+                </LayoutTransformControl.LayoutTransform>
+                <Border
+                    Width="720"
+                    MinHeight="1080"
+                    Margin="8"
+                    BoxShadow="0 0 8 0 #000000"
+                    CornerRadius="0"
+                    HorizontalAlignment="Center"
+                >
+                    <controls:TextCanvas
+                        Document="{Binding #m_root.Document}"
+                        SelectedStyle="{Binding #m_styleToolbar.SelectedStyle}"
+                    />
+                </Border>
+            </LayoutTransformControl>
         </ScrollViewer>
-        <local:StatusBar Grid.Row="2" Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:DocumentEditor}}}" />
+        <local:StatusBar x:Name="m_statusBar" Grid.Row="2" Document="{Binding #m_root.Document}" />
     </Grid>
 </UserControl>

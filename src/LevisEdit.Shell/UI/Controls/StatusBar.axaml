@@ -4,7 +4,7 @@
     xmlns:local="using:LevisEdit.Shell.UI.Controls"
     x:Class="LevisEdit.Shell.UI.Controls.StatusBar"
     xmlns:controls="using:LevisEdit.UI.Controls"
-    x:Name="Root"
+    x:Name="m_root"
 >
     <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
@@ -31,7 +31,7 @@
                             Maximum="500"
                             Width="200"
                             TickFrequency="5"
-                            Value="{Binding #Root.Zoom}"
+                            Value="{Binding #m_root.Zoom}"
                         />
                     </Flyout>
                 </Button.Flyout>
