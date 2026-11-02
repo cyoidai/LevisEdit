@@ -12,6 +12,7 @@ public partial class StyleToolbar : UserControl
     public StyleToolbar()
     {
         InitializeComponent();
+        m_styleGallery.EditStyleRequested += OpenStyleEditorForStyle;
     }
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
@@ -22,12 +23,18 @@ public partial class StyleToolbar : UserControl
             nameof(SelectedStyle));
 
     private void OpenStyleEditor(object? sender, RoutedEventArgs eventArgs)
+        => ShowStyleEditor(null);
+
+    private void OpenStyleEditorForStyle(object? sender, IStyle style)
+        => ShowStyleEditor(style);
+
+    private void ShowStyleEditor(IStyle? style)
     {
         if (Document is null)
             return;
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             if (desktop.MainWindow is not null)
-                _ = new StyleEditor() { Document = Document }
+                _ = new StyleEditor() { Document = Document, SelectedStyle = style }
                     .ShowDialog(desktop.MainWindow);
     }
 

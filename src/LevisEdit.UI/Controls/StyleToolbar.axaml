@@ -17,6 +17,7 @@
         <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto" ColumnSpacing="4">
             <local:StyleGallery
                 Grid.Column="0"
+                x:Name="m_styleGallery"
                 Document="{Binding Document, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
                 SelectedStyle="{Binding SelectedStyle, Mode=TwoWay, RelativeSource={RelativeSource AncestorType={x:Type local:StyleToolbar}}}"
             />

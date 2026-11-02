@@ -40,6 +40,13 @@
         Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
         ClipToBounds="True"
     >
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="_New Style">
+                    <MenuItem Header="_Text Style" Click="NewTextStyle" />
+                </MenuItem>
+            </ContextMenu>
+        </Border.ContextMenu>
         <Grid ColumnDefinitions="*,Auto,Auto">
             <ListBox
                 Grid.Column="0"
@@ -71,6 +78,16 @@
                             BorderBrush="#D0D0D0"
                             ClipToBounds="True"
                         >
+                            <Border.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="_Edit Style" Click="EditStyle" />
+                                    <MenuItem Header="_Delete Style" Click="DeleteStyle" />
+                                    <Separator />
+                                    <MenuItem Header="_New Style">
+                                        <MenuItem Header="_Text Style" Click="NewTextStyle" />
+                                    </MenuItem>
+                                </ContextMenu>
+                            </Border.ContextMenu>
                             <Grid RowDefinitions="48,Auto">
                                 <Border Grid.Row="0" Background="White" ClipToBounds="True">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">

@@ -94,27 +94,36 @@ public partial class StyleEditor : DialogBase, IDisposable
 
     private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
     {
-        if (m_stylesList.SelectedItem is IStyle style)
+        if (m_stylesList.SelectedItem is IStyle style && Document is not null)
+            ConfirmDeleteStyle(this, Document, style);
+    }
+
+    public static void ConfirmDeleteStyle(Window owner, LevisDocument document, IStyle style)
+    {
+        MessageDialog dialog = MessageDialog.Warning($"""
+            Are you sure you want to delete "{style.Name}"? All elements
+            using this style will have their style reset.
+            """,
+            buttons: MessageDialog.StandardButton.Ok | MessageDialog.StandardButton.Cancel,
+            defaultButton: MessageDialog.StandardButton.Cancel);
+        Task<MessageDialog.StandardButton> task = dialog.ShowDialog<MessageDialog.StandardButton>(owner);
+        dialog.Closed += (_, _) =>
         {
-            MessageDialog dialog = MessageDialog.Warning($"""
-                Are you sure you want to delete "{style.Name}"? All elements
-                using this style will have their style reset.
-                """,
-                buttons: MessageDialog.StandardButton.Ok | MessageDialog.StandardButton.Cancel,
-                defaultButton: MessageDialog.StandardButton.Cancel);
-            Task<MessageDialog.StandardButton> task = dialog.ShowDialog<MessageDialog.StandardButton>(this);
-            dialog.Closed += (_, _) =>
-            {
-                if (task.Result == MessageDialog.StandardButton.Ok)
-                    Document?.RemoveStyle(style);
-            };
-        }
+            if (task.Result == MessageDialog.StandardButton.Ok)
+                document.RemoveStyle(style);
+        };
     }
 
     public LevisDocument? Document
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);
+    }
+
+    public IStyle? SelectedStyle
+    {
+        get => (IStyle?)m_stylesList.SelectedItem;
+        set => m_stylesList.SelectedItem = value;
     }
 
     private void Close(object? sender, RoutedEventArgs eventArgs) => Close();

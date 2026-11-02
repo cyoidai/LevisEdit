@@ -39,6 +39,8 @@ public partial class StyleGallery : UserControl
     public static readonly StyledProperty<bool> CanShowNextRowProperty
         = AvaloniaProperty.Register<StyleGallery, bool>(nameof(CanShowNextRow));
 
+    public event EventHandler<IStyle>? EditStyleRequested;
+
     public LevisDocument? Document
     {
         get => GetValue(DocumentProperty);
@@ -181,6 +183,27 @@ public partial class StyleGallery : UserControl
     {
         if ((eventArgs.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
             IsExpanded = false;
+    }
+
+    private void NewTextStyle(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (Document is null)
+            return;
+        TextStyle style = new TextStyle("unnamed text style");
+        Document.AddStyle(style);
+        EditStyleRequested?.Invoke(this, style);
+    }
+
+    private void EditStyle(object? sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as MenuItem)?.DataContext is IStyle style)
+            EditStyleRequested?.Invoke(this, style);
+    }
+
+    private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as MenuItem)?.DataContext is IStyle style && Document is not null && TopLevel.GetTopLevel(this) is Window owner)
+            StyleEditor.ConfirmDeleteStyle(owner, Document, style);
     }
 
     private void ToggleExpanded(object? sender, RoutedEventArgs eventArgs)
