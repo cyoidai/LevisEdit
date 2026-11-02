@@ -338,11 +338,13 @@ public class LevisDocument
             new TextStyle("Title")
             {
                 FontSize = 48.0,
+                TextAlignment = TextAlignment.Center,
                 IsBold = true
             },
             new TextStyle("Subtitle")
             {
                 FontSize = 24.0,
+                TextAlignment = TextAlignment.Center,
                 IsItalic = true
             },
             new TextStyle("Chapter")
