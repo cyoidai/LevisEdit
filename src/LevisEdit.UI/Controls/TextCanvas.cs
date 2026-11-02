@@ -50,7 +50,7 @@ public class TextCanvas : Control
                 paragraphWidth,
                 new GenericTextParagraphProperties(
                     FlowDirection.LeftToRight,
-                    textAlignment:  TextAlignment.Left,
+                    textAlignment: Avalonia.Media.TextAlignment.Left,
                     firstLineInParagraph: false,
                     alwaysCollapsible: false,
                     defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 16, foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),

@@ -14,7 +14,7 @@ public class DocumentRenderer
 
     public static TextBlock RenderText(string text, TextStyle style)
     {
-        return new TextBlock()
+        TextBlock control = new()
         {
             Text = text,
             FontSize = style.FontSize,
@@ -26,10 +26,13 @@ public class DocumentRenderer
                 ? FontStyle.Italic
                 : FontStyle.Normal,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = ToAvaloniaBrush(style.TextColor),
-            Background = ToAvaloniaBrush(style.HighlightColor),
             Margin = new Thickness(left: 0, top: style.SpaceAbove, right: 0, bottom: style.SpaceBelow)
         };
+        if (!style.TextColor.IsEmpty)
+            control.Foreground = ToAvaloniaBrush(style.TextColor);
+        if (!style.HighlightColor.IsEmpty)
+            control.Background = ToAvaloniaBrush(style.HighlightColor);
+        return control;
     }
 
     public static Control RenderDocument(LevisDocument document)

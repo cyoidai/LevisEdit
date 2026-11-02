@@ -3,6 +3,14 @@ using System.Text.Json.Serialization;
 
 namespace LevisEdit.Document;
 
+public enum TextAlignment
+{
+    Left,
+    Right,
+    Center,
+    Justify
+}
+
 /// <summary>
 /// This class holds styling information for textual information.
 /// </summary>
@@ -10,6 +18,7 @@ public class TextStyle : BaseStyle
 {
     private string _fontFamily = "Arial, sans-serif";
     private double _fontSize = 12.0;
+    private TextAlignment _textAlignment = TextAlignment.Left;
     private bool _isBold = false;
     private bool _isItalic = false;
     private bool _isUnderline = false;
@@ -19,8 +28,8 @@ public class TextStyle : BaseStyle
     private double _lineSpacing = 1.15;
     private double _spaceAbove = 4.0;
     private double _spaceBelow = 4.0;
-    private Color _highlightColor = Color.Transparent;
-    private Color _textColor = Color.Black;
+    private Color _highlightColor = Color.Empty;
+    private Color _textColor = Color.Empty;
 
     public TextStyle(string name = "")
         : base(name)
@@ -40,6 +49,12 @@ public class TextStyle : BaseStyle
             double fontSize = Math.Clamp(value, 8.0, 120.0);
             SetProperty(ref _fontSize, fontSize);
         }
+    }
+
+    public TextAlignment TextAlignment
+    {
+        get => _textAlignment;
+        set => SetProperty(ref _textAlignment, value);
     }
 
     public bool IsBold
