@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -31,6 +32,52 @@ public static class CommonActions
         return true;
     }
 
+    public static async Task<bool> ImportStylesAsync(bool repeat=true)
+    {
+        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
+        IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
+        {
+            Title = "Open Document",
+            AllowMultiple = false,
+            FileTypeFilter = [levisDocumentType],
+            SuggestedFileType = levisDocumentType
+        });
+        if (files.Count >= 1)
+        {
+            IStorageFile file = files.First();
+            try
+            {
+                LevisDocument temp = new LevisDocument(file.Path.LocalPath);
+                foreach (IStyle style in temp.Styles)
+                {
+                    bool sharesName = false;
+                    if (CoreApplication.Instance.DocumentManager.Document?.Styles != null)
+                    {
+                            if (CoreApplication.Instance.DocumentManager.Document.Styles.Any(x =>
+                                    x.Name == $"{style.Name}"))
+                            {
+                                if (!repeat) continue;
+                                style.Name = $"{style.Name}(New)";
+                            }
+
+                            CoreApplication.Instance.DocumentManager.Document.AddStyle(style);
+                        
+                    }
+                    else
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            catch (Exception e)
+            {
+                await ErrorAsync(e);
+            }
+        }
+        return false;
+    }
+    
     public static async Task<bool> OpenDocumentAsync()
     {
         FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };

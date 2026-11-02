@@ -46,6 +46,11 @@
                 <MenuItem Header="_Exit" Click="Close" InputGesture="Alt+F4" />
             </MenuItem>
             <MenuItem Header="_Edit">
+                <MenuItem Header="Import Styles From _Document..." Command="{Binding ImportStylesCommand}">
+                </MenuItem>  
+                <Separator />
+                <MenuItem Header="Import Unique Styles From _Document..." Command="{Binding ImportUniqueStylesCommand}">
+                </MenuItem>  
             </MenuItem>
             <MenuItem Header="_View">
             </MenuItem>
