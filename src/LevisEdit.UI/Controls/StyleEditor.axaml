@@ -42,7 +42,7 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-                <GridSplitter Grid.Column="1" Background="Gray" ResizeDirection="Columns" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
                 <ScrollViewer Grid.Column="2">
                     <Carousel x:Name="m_editCarousel">
                         <Carousel.Items>

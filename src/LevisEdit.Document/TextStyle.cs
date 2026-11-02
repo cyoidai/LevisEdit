@@ -16,7 +16,7 @@ public class TextStyle : BaseStyle
     private bool _isStrikethrough = false;
     private bool _isSubscript = false;
     private bool _isSuperscript = false;
-    private double _lineSpacing = 0.0;
+    private double _lineSpacing = 1.15;
     private double _spaceAbove = 4.0;
     private double _spaceBelow = 4.0;
     private Color _highlightColor = Color.Transparent;
@@ -25,6 +25,12 @@ public class TextStyle : BaseStyle
     public TextStyle(string name = "")
         : base(name)
     {}
+
+    public string FontFamily
+    {
+        get => _fontFamily;
+        set => SetProperty(ref _fontFamily, value);
+    }
 
     public double FontSize
     {
@@ -52,12 +58,6 @@ public class TextStyle : BaseStyle
     {
         get => _isUnderline;
         set => SetProperty(ref _isUnderline, value);
-    }
-
-    public string FontFamily
-    {
-        get => _fontFamily;
-        set => SetProperty(ref _fontFamily, value);
     }
 
     public bool IsSubscript

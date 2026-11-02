@@ -31,7 +31,7 @@ public class TextCanvas : Control
 
     private void FormatLines()
     {
-        foreach (var line in _formattedLines) line.Dispose();
+        foreach (TextLine line in _formattedLines) line.Dispose();
         _formattedLines.Clear();
 
         double maxWidth = Math.Max(Bounds.Width, 10);
@@ -74,7 +74,7 @@ public class TextCanvas : Control
         double currentY = 0;
         int lineStartTextIndex = 0;
 
-        foreach (var line in _formattedLines)
+        foreach (TextLine line in _formattedLines)
         {
             line.Draw(context, new Point(0, currentY));
             int lineEndTextIndex = lineStartTextIndex + line.Length;
@@ -102,7 +102,7 @@ public class TextCanvas : Control
         double totalHeight = 0;
         if (_formattedLines != null)
         {
-            foreach (var line in _formattedLines)
+            foreach (TextLine line in _formattedLines)
             {
                 totalHeight += line.Height;
             }
@@ -116,14 +116,14 @@ public class TextCanvas : Control
         base.OnPointerPressed(e);
         Focus();
 
-        var mousePos = e.GetCurrentPoint(this).Position;
-        var docY = mousePos.Y + VerticalScrollOffset;
+        Point mousePos = e.GetCurrentPoint(this).Position;
+        double docY = mousePos.Y + VerticalScrollOffset;
         double currentY = 0;
         int lineStartTextIndex = 0;
 
-        for (var i = 0; i < _formattedLines.Count; i++)
+        for (int i = 0; i < _formattedLines.Count; i++)
         {
-            var line = _formattedLines[i];
+            TextLine line = _formattedLines[i];
             double lineBottom = currentY + line.Height;
 
             if (i == 0 && docY < currentY)
@@ -136,7 +136,7 @@ public class TextCanvas : Control
 
             if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
             {
-                var localX = Math.Max(0, mousePos.X);
+                double localX = Math.Max(0, mousePos.X);
                 localX = Math.Min(localX, line.Width);
 
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);

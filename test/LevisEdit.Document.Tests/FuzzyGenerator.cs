@@ -6,11 +6,11 @@ public static class FuzzyGenerator
 {
     private enum Types
     {
-        TEXT=0,
-        IMAGE=1,
+        TEXT = 0,
+        IMAGE = 1,
     }
 
-    private static IStyle GenerateStyle(int selection,LevisDocument document)
+    private static IStyle GenerateStyle(int selection, LevisDocument document)
     {
         switch (selection)
         {
@@ -45,7 +45,7 @@ public static class FuzzyGenerator
                     int b = 0;
                     while (document.Styles[index].GetType() != typeof(TextWord))
                     {
-                        index=(index + 1) % document.Styles.Count;
+                        index = (index + 1) % document.Styles.Count;
                         b++;
                         if (b > document.Styles.Count)
                         {

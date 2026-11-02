@@ -3,31 +3,40 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LevisEdit.UI.Controls"
     x:Class="LevisEdit.UI.Controls.TextStyleEdit"
+    x:Name="m_root"
 >
     <StackPanel Spacing="8">
         <GroupBox Header="General">
             <Grid
-                RowDefinitions="Auto,Auto,Auto"
+                RowDefinitions="Auto,Auto,Auto,Auto"
                 ColumnDefinitions="Auto,*"
                 RowSpacing="8"
                 ColumnSpacing="8"
             >
-                <Label Grid.Row="0" Grid.Column="0" Target="m_name">_Name</Label>
+                <Label Grid.Row="0" Grid.Column="0" Target="m_name">Name</Label>
                 <TextBox
                     Grid.Row="0"
                     Grid.Column="1"
                     x:Name="m_name"
-                    Text="{Binding TextStyle.Name, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                    Text="{Binding #m_root.TextStyle.Name}"
                 />
-                <Label Grid.Row="1" Grid.Column="0" Target="m_fontFamily">_Font Family</Label>
+                <Label Grid.Row="1" Grid.Column="0" Target="m_fontFamily">Font Family</Label>
                 <TextBox
                     Grid.Row="1"
                     Grid.Column="1"
                     x:Name="m_fontFamily"
-                    Text="{Binding TextStyle.FontFamily, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                    Text="{Binding #m_root.TextStyle.FontFamily}"
                 />
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Decorations" />
-                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <Label Grid.Row="2" Grid.Column="0" Target="m_fontSize">Font Size</Label>
+                <NumericUpDown
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    x:Name="m_fontSize"
+                    Value="{Binding #m_root.TextStyle.FontSize}"
+                    Minimum="0.0"
+                />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Decorations" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <ToggleButton ToolTip.Tip="Bold" IsChecked="{Binding TextStyle.IsBold, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
                         <PathIcon Data="{StaticResource mui_FormatBoldRounded}" />
                     </ToggleButton>
@@ -45,30 +54,41 @@
         </GroupBox>
         <GroupBox Header="Margins">
             <Grid
-                RowDefinitions="Auto,Auto"
+                RowDefinitions="Auto,Auto,Auto"
                 ColumnDefinitions="Auto,*"
                 RowSpacing="8"
                 ColumnSpacing="8"
             >
-                <Label Grid.Row="0" Grid.Column="0" Target="m_spaceAbove">Space above</Label>
+                <Label Grid.Row="0" Grid.Column="0" Target="m_lineSpacing">Line spacing</Label>
                 <NumericUpDown
                     Grid.Row="0"
                     Grid.Column="1"
-                    Value="{Binding TextStyle.SpaceAbove, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                    x:Name="m_lineSpacing"
+                    Value="{Binding #m_root.TextStyle.LineSpacing}"
                     Minimum="0.0"
+                    Increment="0.05"
                 />
-                <Label Grid.Row="1" Grid.Column="0" Target="m_spaceBelow">Space below</Label>
+                <Label Grid.Row="1" Grid.Column="0" Target="m_spaceAbove">Space above</Label>
                 <NumericUpDown
                     Grid.Row="1"
                     Grid.Column="1"
-                    Value="{Binding TextStyle.SpaceBelow, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                    x:Name="m_spaceAbove"
+                    Value="{Binding #m_root.TextStyle.SpaceAbove}"
+                    Minimum="0.0"
+                />
+                <Label Grid.Row="2" Grid.Column="0" Target="m_spaceBelow">Space below</Label>
+                <NumericUpDown
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    x:Name="m_spaceBelow"
+                    Value="{Binding #m_root.TextStyle.SpaceBelow}"
                     Minimum="0.0"
                 />
             </Grid>
         </GroupBox>
         <GroupBox Header="Preview">
             <local:StylePreview
-                Style="{Binding TextStyle, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}"
+                Style="{Binding #m_root.TextStyle}"
                 Text="the quick brown fox jumps over the lazy dog"
             />
         </GroupBox>

@@ -81,13 +81,11 @@
         </Menu>
         <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedMainContentPage}">
             <Carousel.Items>
-                <Border Padding="16">
-                    <controls:GetStarted
-                        VerticalAlignment="Center"
-                        NewDocument="{Binding NewCommand}"
-                        OpenDocument="{Binding OpenCommand}"
-                    />
-                </Border>
+                <controls:GetStarted
+                    VerticalAlignment="Center"
+                    NewDocument="{Binding NewCommand}"
+                    OpenDocument="{Binding OpenCommand}"
+                />
                 <local:DocumentEditor Document="{Binding Document}" />
             </Carousel.Items>
         </Carousel>
