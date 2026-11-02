@@ -129,6 +129,7 @@ public class TextCanvas : Control
             if (i == 0 && docY < currentY)
             {
                 _caretIndex = 0;
+                SetSelectedStyleToStyleAtCaret();
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -142,6 +143,7 @@ public class TextCanvas : Control
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);
                 _caretIndex = lineStartTextIndex + hit.FirstCharacterIndex + hit.TrailingLength;
                 _caretIndex = Math.Clamp(_caretIndex, 0, Document.Words.Length);
+                SetSelectedStyleToStyleAtCaret();
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -154,10 +156,19 @@ public class TextCanvas : Control
         if (_formattedLines.Count > 0)
         {
             _caretIndex = Math.Max(0, _caretIndex - 1);
+            SetSelectedStyleToStyleAtCaret();
             InvalidateVisual();
             e.Handled = true;
             return;
         }
+    }
+
+    private void SetSelectedStyleToStyleAtCaret()
+    {
+        int probe = Math.Max(0, _caretIndex - 1);
+        IList<IWord> slice = Document.Words.Slice(probe, 1);
+        if (slice.Count > 0)
+            SelectedStyle = slice[0].Style;
     }
 
     protected override void OnTextInput(TextInputEventArgs e)
@@ -194,9 +205,11 @@ public class TextCanvas : Control
         {
             case Key.Left:
                 _caretIndex = Math.Max(0, _caretIndex - 1);
+                SetSelectedStyleToStyleAtCaret();
                 break;
             case Key.Right:
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
+                SetSelectedStyleToStyleAtCaret();
                 break;
             case Key.Back:
                 OnBackspace();

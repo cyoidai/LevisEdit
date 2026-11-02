@@ -15,6 +15,8 @@ public partial class DocumentEditor : UserControl
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
         = AvaloniaProperty.Register<DocumentEditor, LevisDocument?>(nameof(Document));
+    public static readonly StyledProperty<IStyle?> SelectedStyleProperty
+        = AvaloniaProperty.Register<DocumentEditor, IStyle?>(nameof(SelectedStyleProperty));
     public static readonly StyledProperty<double> ZoomProperty
         = AvaloniaProperty.Register<DocumentEditor, double>(nameof(Zoom), 1.0);
 
@@ -27,6 +29,12 @@ public partial class DocumentEditor : UserControl
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);
+    }
+
+    public IStyle? SelectedStyle
+    {
+        get => GetValue(SelectedStyleProperty);
+        set => SetValue(SelectedStyleProperty, value);
     }
 
     public double Zoom
