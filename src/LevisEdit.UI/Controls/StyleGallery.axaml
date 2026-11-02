@@ -76,6 +76,7 @@
                             CornerRadius="3"
                             BorderThickness="1"
                             BorderBrush="#D0D0D0"
+                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                             ClipToBounds="True"
                         >
                             <Border.ContextMenu>
@@ -89,7 +90,7 @@
                                 </ContextMenu>
                             </Border.ContextMenu>
                             <Grid RowDefinitions="48,Auto">
-                                <Border Grid.Row="0" Background="White" ClipToBounds="True">
+                                <Border Grid.Row="0" ClipToBounds="True">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <Viewbox MaxHeight="48" StretchDirection="DownOnly">
                                             <local:StylePreview Style="{Binding }" />
@@ -98,7 +99,7 @@
                                 </Border>
                                 <Border
                                     Grid.Row="1"
-                                    Background="#F0F0F0"
+                                    Background="{DynamicResource ButtonBackground}"
                                     BorderBrush="#D0D0D0"
                                     BorderThickness="0,1,0,0"
                                     Padding="4,1"
@@ -106,7 +107,7 @@
                                     <TextBlock
                                         Text="{Binding Name}"
                                         FontSize="11"
-                                        Foreground="#424242"
+                                        Foreground="{DynamicResource ButtonForeground}"
                                         HorizontalAlignment="Center"
                                         TextTrimming="CharacterEllipsis"
                                     />
