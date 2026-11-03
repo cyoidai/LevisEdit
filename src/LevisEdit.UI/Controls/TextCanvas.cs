@@ -13,12 +13,12 @@ public class TextCanvas : Control
 {
     private List<TextLine> _formattedLines = new List<TextLine>();
     private int _caretIndex = 0;
+    private double _lastFormatWidth = -1;
 
     public TextCanvas()
     {
         Focusable = true;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
-        BoundsProperty.Changed.AddClassHandler<TextCanvas>((c, e) => FormatLines());
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -29,17 +29,15 @@ public class TextCanvas : Control
         = AvaloniaProperty.Register<TextCanvas, IStyle?>(
             nameof(SelectedStyle));
 
-    private void FormatLines()
+    private void FormatLines(double formatWidth)
     {
         foreach (TextLine line in _formattedLines) line.Dispose();
         _formattedLines.Clear();
-
-        double maxWidth = Math.Max(Bounds.Width, 10);
+        
         var source = new TextSource(Document.Words);
         var formatter = TextFormatter.Current;
 
         int currentCharacterIndex = 0;
-        double paragraphWidth = maxWidth;
 
         int totalTextLength = Document.Words.Length;
         while (currentCharacterIndex < totalTextLength)
@@ -47,7 +45,7 @@ public class TextCanvas : Control
             TextLine line = formatter.FormatLine(
                 source,
                 currentCharacterIndex,
-                paragraphWidth,
+                formatWidth,
                 new GenericTextParagraphProperties(
                     FlowDirection.LeftToRight,
                     textAlignment: Avalonia.Media.TextAlignment.Left,
@@ -55,14 +53,14 @@ public class TextCanvas : Control
                     alwaysCollapsible: false,
                     defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 16, foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
                     textWrapping: TextWrapping.Wrap,
-                    lineHeight: 10,
+                    lineHeight: 0, //should maybe make this 0?
                     indent: 0,
                     letterSpacing: 0
                 )
             )!;
 
             _formattedLines.Add(line);
-            currentCharacterIndex += line.Length;
+            currentCharacterIndex += line.Length + line.NewLineLength;
         }
 
         InvalidateVisual();
@@ -80,13 +78,10 @@ public class TextCanvas : Control
             int lineEndTextIndex = lineStartTextIndex + line.Length;
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
-                int relativeIndex = _caretIndex - lineStartTextIndex;
-
-                double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(relativeIndex, 0));
+                double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex, 0));
 
                 var caretPen = new Pen(Brushes.Blue, 2.0);
-
-                Point top = new Point(caretX, currentY + (line.Baseline * 0.4));
+                Point top = new Point(caretX,  currentY + (line.Baseline * 0.4));
                 Point bottom = new Point(caretX, currentY + (line.Baseline * 1.2));
 
                 context.DrawLine(caretPen, top, bottom);
@@ -96,16 +91,24 @@ public class TextCanvas : Control
             lineStartTextIndex += line.Length;
         }
     }
-
+    
     protected override Size MeasureOverride(Size availableSize)
     {
-        double totalHeight = 0;
-        if (_formattedLines != null)
+        double formatWidth = availableSize.Width;
+        if (double.IsInfinity(formatWidth) || formatWidth <= 1)
         {
-            foreach (TextLine line in _formattedLines)
-            {
-                totalHeight += line.Height;
-            }
+            formatWidth = Bounds.Width > 1 ? Bounds.Width : 720;
+        }
+        if (_formattedLines == null || Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
+        {
+            _lastFormatWidth = formatWidth;
+            FormatLines(formatWidth);
+        }
+
+        double totalHeight = 0;
+        foreach (var line in _formattedLines)
+        {
+            totalHeight += line.Height;
         }
 
         return new Size(availableSize.Width, totalHeight);
@@ -118,7 +121,7 @@ public class TextCanvas : Control
 
         Point mousePos = e.GetCurrentPoint(this).Position;
         double docY = mousePos.Y + VerticalScrollOffset;
-        double currentY = 0;
+        double currentY = 15;
         int lineStartTextIndex = 0;
 
         for (int i = 0; i < _formattedLines.Count; i++)
@@ -141,7 +144,7 @@ public class TextCanvas : Control
                 localX = Math.Min(localX, line.Width);
 
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);
-                _caretIndex = lineStartTextIndex + hit.FirstCharacterIndex + hit.TrailingLength;
+                _caretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
                 _caretIndex = Math.Clamp(_caretIndex, 0, Document.Words.Length);
                 SetSelectedStyleToStyleAtCaret();
                 InvalidateVisual();
@@ -192,6 +195,9 @@ public class TextCanvas : Control
             return false;
         }
         _caretIndex += text.Length;
+        _lastFormatWidth = -1;
+        InvalidateMeasure();
+        InvalidateVisual();
         return true;
     }
 
@@ -252,7 +258,11 @@ public class TextCanvas : Control
         => document ?? new LevisDocument();
 
     private void OnDocumentContentChanged(object? sender, EventArgs eventArgs)
-        => FormatLines();
+    {
+        _lastFormatWidth = -1;
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
 
     private void OnDocumentChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
@@ -260,7 +270,8 @@ public class TextCanvas : Control
             oldDocument.ContentChanged -= OnDocumentContentChanged;
         if (eventArgs.NewValue is LevisDocument newDocument)
             newDocument.ContentChanged += OnDocumentContentChanged;
-        FormatLines();
+        InvalidateMeasure();
+        InvalidateVisual();
     }
 
     public LevisDocument Document

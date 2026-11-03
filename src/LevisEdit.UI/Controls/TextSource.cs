@@ -13,7 +13,6 @@ public class TextSource : ITextSource
     public TextSource(WordList wordList)
     {
         _wordList = wordList;
-        _fullStringLength = 0;
         _fullStringLength = wordList.Length;
     }
 
