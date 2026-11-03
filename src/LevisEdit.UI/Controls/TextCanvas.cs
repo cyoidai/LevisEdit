@@ -4,8 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using LevisEdit.Document;
+using IStyle = LevisEdit.Document.IStyle;
 
 namespace LevisEdit.UI.Controls;
 
@@ -53,7 +55,7 @@ public class TextCanvas : Control
                     alwaysCollapsible: false,
                     defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 16, foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
                     textWrapping: TextWrapping.Wrap,
-                    lineHeight: 0, //should maybe make this 0?
+                    lineHeight: 0,
                     indent: 0,
                     letterSpacing: 0
                 )
@@ -68,7 +70,15 @@ public class TextCanvas : Control
 
     public override void Render(DrawingContext context)
     {
-        context.FillRectangle(Brushes.White, new Rect(0, 0, Bounds.Width, Bounds.Height));
+        if (Application.Current.ActualThemeVariant == ThemeVariant.Dark)
+        {
+            context.FillRectangle(new SolidColorBrush(Color.Parse("#212121")), new Rect(0, 0, Bounds.Width, Bounds.Height));
+        }
+        else
+        {
+            context.FillRectangle(Brushes.White, new Rect(0, 0, Bounds.Width, Bounds.Height));
+        }
+
         double currentY = 0;
         int lineStartTextIndex = 0;
 

@@ -1,5 +1,7 @@
-﻿using Avalonia.Media;
+﻿using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Styling;
 using LevisEdit.Document;
 
 namespace LevisEdit.UI.Controls;
@@ -74,7 +76,23 @@ public class TextSource : ITextSource
                     textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Underline});
                 }
 
-                Color color = Color.FromArgb(style.TextColor.A, style.TextColor.R, style.TextColor.G, style.TextColor.B);
+                Color color;
+                if (style.TextColor.IsEmpty)
+                {
+                    if (Application.Current.ActualThemeVariant == ThemeVariant.Dark)
+                    {
+                        color = Color.FromRgb(255, 255, 255);
+                    }
+                    else
+                    {
+                        color =  Color.FromRgb(0, 0, 0);
+                    }
+                }
+                else
+                {
+                    color = Color.FromArgb(style.TextColor.A, style.TextColor.R, style.TextColor.G, style.TextColor.B);
+
+                }
                 Color backgroundColor = Color.FromArgb(style.HighlightColor.A, style.HighlightColor.R, style.HighlightColor.G, style.HighlightColor.B);
                 var props = new GenericTextRunProperties(
                     typeface,
