@@ -35,7 +35,7 @@ public class TextCanvas : Control
     {
         foreach (TextLine line in _formattedLines) line.Dispose();
         _formattedLines.Clear();
-        
+
         var source = new TextSource(Document.Words);
         var formatter = TextFormatter.Current;
 
@@ -70,7 +70,7 @@ public class TextCanvas : Control
 
     public override void Render(DrawingContext context)
     {
-        if (Application.Current.ActualThemeVariant == ThemeVariant.Dark)
+        if (ActualThemeVariant == ThemeVariant.Dark)
         {
             context.FillRectangle(new SolidColorBrush(Color.Parse("#212121")), new Rect(0, 0, Bounds.Width, Bounds.Height));
         }
@@ -101,7 +101,7 @@ public class TextCanvas : Control
             lineStartTextIndex += line.Length;
         }
     }
-    
+
     protected override Size MeasureOverride(Size availableSize)
     {
         double formatWidth = availableSize.Width;
@@ -116,7 +116,7 @@ public class TextCanvas : Control
         }
 
         double totalHeight = 0;
-        foreach (var line in _formattedLines)
+        foreach (TextLine line in _formattedLines)
         {
             totalHeight += line.Height;
         }
@@ -141,8 +141,10 @@ public class TextCanvas : Control
 
             if (i == 0 && docY < currentY)
             {
-                _caretIndex = 0;
-                SetSelectedStyleToStyleAtCaret();
+                int newCaretIndex = 0;
+                if (_caretIndex != newCaretIndex)
+                    SetSelectedStyleToStyleAtCaret();
+                _caretIndex = newCaretIndex;
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -154,9 +156,11 @@ public class TextCanvas : Control
                 localX = Math.Min(localX, line.Width);
 
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);
-                _caretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
-                _caretIndex = Math.Clamp(_caretIndex, 0, Document.Words.Length);
-                SetSelectedStyleToStyleAtCaret();
+                int newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
+                newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Words.Length);
+                if (_caretIndex != newCaretIndex)
+                    SetSelectedStyleToStyleAtCaret();
+                _caretIndex = newCaretIndex;
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -178,8 +182,9 @@ public class TextCanvas : Control
 
     private void SetSelectedStyleToStyleAtCaret()
     {
+        if (Document.Words.IsEmpty) return;
         int probe = Math.Max(0, _caretIndex - 1);
-        IList<IWord> slice = Document.Words.Slice(probe, 1);
+        List<IWord> slice = Document.Words.Slice(probe, 1);
         if (slice.Count > 0)
             SelectedStyle = slice[0].Style;
     }
@@ -255,6 +260,7 @@ public class TextCanvas : Control
         {
             Document.Words.Remove(_caretIndex - 1);
             --_caretIndex;
+            SetSelectedStyleToStyleAtCaret();
         }
     }
 
