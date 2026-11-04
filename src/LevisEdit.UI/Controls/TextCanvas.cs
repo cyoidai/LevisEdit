@@ -22,6 +22,7 @@ public class TextCanvas : Control
         Focusable = true;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
         ActualThemeVariantChanged += (s, e) => OnThemeChanged();
+        SelectedStyleProperty.Changed.AddClassHandler<TextCanvas>(OnSelectedStyleChanged);
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -85,31 +86,40 @@ public class TextCanvas : Control
 
         if (_formattedLines.Count == 0)
         {
-            var caretPen = new Pen(Brushes.Blue, 2.0);
-            Point top = new Point(0,  currentY + (16 * 0.4));
-            Point bottom = new Point(0, currentY + (16 * 1.2));
-
-            context.DrawLine(caretPen, top, bottom);
+            double caretSize;
+            if (SelectedStyle is TextStyle selectedStyle)
+            {
+                caretSize =  selectedStyle.FontSize;
+            }
+            else
+            {
+                caretSize = 16;
+            }
+            DrawCursor(context, 0, currentY, caretSize);
         }
 
         foreach (TextLine line in _formattedLines)
         {
             line.Draw(context, new Point(0, currentY));
-            int lineEndTextIndex = lineStartTextIndex + line.Length - 1;
+            int lineEndTextIndex = lineStartTextIndex + line.Length;
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex, 0));
-
-                var caretPen = new Pen(Brushes.Blue, 2.0);
-                Point top = new Point(caretX,  currentY + (line.Baseline * 0.4));
-                Point bottom = new Point(caretX, currentY + (line.Baseline * 1.2));
-
-                context.DrawLine(caretPen, top, bottom);
+                DrawCursor(context, caretX, currentY, line.Baseline);
             }
 
             currentY += line.Height;
             lineStartTextIndex += line.Length;
         }
+    }
+
+    private void DrawCursor(DrawingContext context, double caretX,  double caretY, double lineHeight)
+    {
+        var caretPen = new Pen(Brushes.Blue, 2.5);
+        Point top = new Point(caretX,  caretY + (lineHeight * 0.2));
+        Point bottom = new Point(caretX, caretY+ (lineHeight * 1.1));
+
+        context.DrawLine(caretPen, top, bottom);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -305,6 +315,11 @@ public class TextCanvas : Control
         _lastFormatWidth = -1;
         InvalidateMeasure();
         InvalidateVisual();
+    }
+
+    private void OnSelectedStyleChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
+    {
+        InvalidateMeasure();
     }
 
     public LevisDocument Document
