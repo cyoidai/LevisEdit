@@ -21,7 +21,7 @@ public class TextCanvas : Control
     {
         Focusable = true;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
-        ActualThemeVariantChanged += (s, e) => InvalidateVisual();
+        ActualThemeVariantChanged += (s, e) => OnThemeChanged();
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -296,6 +296,13 @@ public class TextCanvas : Control
             oldDocument.ContentChanged -= OnDocumentContentChanged;
         if (eventArgs.NewValue is LevisDocument newDocument)
             newDocument.ContentChanged += OnDocumentContentChanged;
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
+
+    private void OnThemeChanged()
+    {
+        _lastFormatWidth = -1;
         InvalidateMeasure();
         InvalidateVisual();
     }
