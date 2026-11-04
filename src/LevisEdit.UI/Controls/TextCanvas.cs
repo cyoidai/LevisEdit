@@ -83,10 +83,19 @@ public class TextCanvas : Control
         double currentY = 0;
         int lineStartTextIndex = 0;
 
+        if (_formattedLines.Count == 0)
+        {
+            var caretPen = new Pen(Brushes.Blue, 2.0);
+            Point top = new Point(0,  currentY + (16 * 0.4));
+            Point bottom = new Point(0, currentY + (16 * 1.2));
+
+            context.DrawLine(caretPen, top, bottom);
+        }
+
         foreach (TextLine line in _formattedLines)
         {
             line.Draw(context, new Point(0, currentY));
-            int lineEndTextIndex = lineStartTextIndex + line.Length;
+            int lineEndTextIndex = lineStartTextIndex + line.Length - 1;
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex, 0));
@@ -154,7 +163,7 @@ public class TextCanvas : Control
             if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
             {
                 double localX = Math.Max(0, mousePos.X);
-                localX = Math.Min(localX, line.Width);
+                localX = Math.Min(localX, line.WidthIncludingTrailingWhitespace);
 
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);
                 int newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
