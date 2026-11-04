@@ -15,7 +15,9 @@ public class ColorJsonConverter : JsonConverter<Color>
     public override Color Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         string? value = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
-        if (value is null || value.Length != 9 || value[0] != '#'
+        if (value is null)
+            return Color.Empty;
+        if (value.Length != 9 || value[0] != '#'
             || !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint argb))
             throw new JsonException($"Invalid color: expected a string of the form \"#AARRGGBB\"");
         return Color.FromArgb(unchecked((int)argb));
@@ -23,6 +25,9 @@ public class ColorJsonConverter : JsonConverter<Color>
 
     public override void Write(Utf8JsonWriter writer, Color value, JsonSerializerOptions options)
     {
-        writer.WriteStringValue($"#{value.ToArgb():X8}");
+        if (value.IsEmpty)
+            writer.WriteNullValue();
+        else
+            writer.WriteStringValue($"#{value.ToArgb():X8}");
     }
 }
