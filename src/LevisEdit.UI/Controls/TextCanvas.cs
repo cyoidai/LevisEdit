@@ -83,18 +83,18 @@ public class TextCanvas : Control
 
         double currentY = 0;
         int lineStartTextIndex = 0;
+        double caretSize;
+        if (SelectedStyle is TextStyle selectedStyle)
+        {
+            caretSize =  selectedStyle.FontSize;
+        }
+        else
+        {
+            caretSize = 16;
+        }
 
         if (_formattedLines.Count == 0)
         {
-            double caretSize;
-            if (SelectedStyle is TextStyle selectedStyle)
-            {
-                caretSize =  selectedStyle.FontSize;
-            }
-            else
-            {
-                caretSize = 16;
-            }
             DrawCursor(context, 0, currentY, caretSize);
         }
 
@@ -105,7 +105,8 @@ public class TextCanvas : Control
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
                 double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex, 0));
-                DrawCursor(context, caretX, currentY, line.Baseline);
+                double caretTop = currentY + (line.Baseline - caretSize);
+                DrawCursor(context, caretX, caretTop, currentY + line.Baseline);
             }
 
             currentY += line.Height;
@@ -113,11 +114,11 @@ public class TextCanvas : Control
         }
     }
 
-    private void DrawCursor(DrawingContext context, double caretX,  double caretY, double lineHeight)
+    private void DrawCursor(DrawingContext context, double caretX,  double caretTop, double caretBottom)
     {
         var caretPen = new Pen(Brushes.Blue, 2.5);
-        Point top = new Point(caretX,  caretY + (lineHeight * 0.2));
-        Point bottom = new Point(caretX, caretY+ (lineHeight * 1.1));
+        Point top = new Point(caretX,  caretTop);
+        Point bottom = new Point(caretX, caretBottom);
 
         context.DrawLine(caretPen, top, bottom);
     }
@@ -319,6 +320,7 @@ public class TextCanvas : Control
 
     private void OnSelectedStyleChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
+        Focus();
         InvalidateMeasure();
     }
 
