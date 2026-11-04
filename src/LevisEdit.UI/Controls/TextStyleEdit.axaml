@@ -8,7 +8,7 @@
     <StackPanel Spacing="8">
         <GroupBox Header="General">
             <Grid
-                RowDefinitions="Auto,Auto,Auto,Auto"
+                RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                 ColumnDefinitions="Auto,*"
                 RowSpacing="8"
                 ColumnSpacing="8"
@@ -35,8 +35,23 @@
                     Value="{Binding #m_root.TextStyle.FontSize}"
                     Minimum="0.0"
                 />
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="Decorations" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Alignment" />
                 <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <ToggleButton ToolTip.Tip="Align left" x:Name="m_alignLeft">
+                        <PathIcon Data="{StaticResource mui_FormatAlignLeftRounded}" />
+                    </ToggleButton>
+                    <ToggleButton ToolTip.Tip="Align center" x:Name="m_alignCenter">
+                        <PathIcon Data="{StaticResource mui_FormatAlignCenterRounded}" />
+                    </ToggleButton>
+                    <ToggleButton ToolTip.Tip="Align right" x:Name="m_alignRight">
+                        <PathIcon Data="{StaticResource mui_FormatAlignRightRounded}" />
+                    </ToggleButton>
+                    <ToggleButton ToolTip.Tip="Justify" x:Name="m_alignJustify">
+                        <PathIcon Data="{StaticResource mui_FormatAlignJustifyRounded}" />
+                    </ToggleButton>
+                </StackPanel>
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Decorations" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <ToggleButton ToolTip.Tip="Bold" IsChecked="{Binding TextStyle.IsBold, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
                         <PathIcon Data="{StaticResource mui_FormatBoldRounded}" />
                     </ToggleButton>

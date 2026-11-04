@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using LevisEdit.Document;
 
 namespace LevisEdit.UI.Controls;
@@ -10,18 +11,74 @@ public partial class TextStyleEdit : UserControl
     {
         InitializeComponent();
         TextStyleProperty.Changed.AddClassHandler<TextStyleEdit>(OnTextStyleChanged);
+        m_alignLeft.Click += OnAlignLeftClick;
+        m_alignCenter.Click += OnAlignCenterClick;
+        m_alignRight.Click += OnAlignRightClick;
+        m_alignJustify.Click += OnAlignJustifyClick;
     }
 
     public static readonly StyledProperty<TextStyle> TextStyleProperty
-        = AvaloniaProperty.Register<TextStyleEdit, TextStyle>(nameof(TextStyle));
+        = AvaloniaProperty.Register<TextStyleEdit, TextStyle>(
+            nameof(TextStyle), coerce: CoerceTextStyle);
 
-    public void OnTextStyleChanged(TextStyleEdit control, AvaloniaPropertyChangedEventArgs eventArgs)
+    private void OnTextStyleChanged(TextStyleEdit control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.NewValue is null)
+        if (eventArgs.NewValue is TextStyle textStyle)
         {
-            TextStyle = new TextStyle("");
-            return;
+            m_alignLeft.IsChecked = textStyle.TextAlignment == TextAlignment.Left;
+            m_alignCenter.IsChecked = textStyle.TextAlignment == TextAlignment.Center;
+            m_alignRight.IsChecked = textStyle.TextAlignment == TextAlignment.Right;
+            m_alignJustify.IsChecked = textStyle.TextAlignment == TextAlignment.Justify;
         }
+    }
+
+    private void OnAlignLeftClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_alignLeft.IsChecked ?? false)
+        {
+            TextStyle.TextAlignment = TextAlignment.Left;
+            m_alignCenter.IsChecked = false;
+            m_alignRight.IsChecked = false;
+            m_alignJustify.IsChecked = false;
+        }
+        else
+            m_alignLeft.IsChecked = true;
+    }
+    private void OnAlignCenterClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_alignCenter.IsChecked ?? false)
+        {
+            TextStyle.TextAlignment = TextAlignment.Center;
+            m_alignLeft.IsChecked = false;
+            m_alignRight.IsChecked = false;
+            m_alignJustify.IsChecked = false;
+        }
+        else
+            m_alignCenter.IsChecked = true;
+    }
+    private void OnAlignRightClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_alignRight.IsChecked ?? false)
+        {
+            TextStyle.TextAlignment = TextAlignment.Right;
+            m_alignLeft.IsChecked = false;
+            m_alignCenter.IsChecked = false;
+            m_alignJustify.IsChecked = false;
+        }
+        else
+            m_alignRight.IsChecked = true;
+    }
+    private void OnAlignJustifyClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_alignJustify.IsChecked ?? false)
+        {
+            TextStyle.TextAlignment = TextAlignment.Justify;
+            m_alignLeft.IsChecked = false;
+            m_alignCenter.IsChecked = false;
+            m_alignRight.IsChecked = false;
+        }
+        else
+            m_alignJustify.IsChecked = true;
     }
 
     public TextStyle TextStyle
@@ -29,4 +86,7 @@ public partial class TextStyleEdit : UserControl
         get => GetValue(TextStyleProperty);
         set => SetValue(TextStyleProperty, value);
     }
+
+    private static TextStyle CoerceTextStyle(AvaloniaObject sender, TextStyle? textStyle)
+        => textStyle ?? new TextStyle();
 }
