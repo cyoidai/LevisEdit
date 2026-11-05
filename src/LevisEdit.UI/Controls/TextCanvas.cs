@@ -306,7 +306,10 @@ public class TextCanvas : Control
         if (eventArgs.OldValue is LevisDocument oldDocument)
             oldDocument.ContentChanged -= OnDocumentContentChanged;
         if (eventArgs.NewValue is LevisDocument newDocument)
+        {
             newDocument.ContentChanged += OnDocumentContentChanged;
+            _caretIndex = Math.Clamp(_caretIndex, 0, newDocument.Words.Length);
+        }
         _lastFormatWidth = -1;
         InvalidateMeasure();
         InvalidateVisual();
