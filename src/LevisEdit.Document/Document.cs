@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -80,6 +81,7 @@ public class LevisDocument
         style.Id = styleId;
         _styleMap.Add(style.Id, style);
         _styleList.Add(style);
+        style.PropertyChanged += OnStylePropertyChanged;
     }
 
     /// <summary>
@@ -94,6 +96,7 @@ public class LevisDocument
     {
         if (!_styleMap.ContainsKey(style.Id))
             throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
+        style.PropertyChanged -= OnStylePropertyChanged;
         _words.RemoveStyle(style);
         _styleList.Remove(style);
         _styleMap.Remove(style.Id);
@@ -322,9 +325,15 @@ public class LevisDocument
     public event EventHandler<bool>? IsDirtyChanged;
     public event EventHandler<string>? PathChanged;
     /// <summary>
-    /// This event is invoked whenever a redrawing of the document is required.
+    /// This event is invoked whenever the content is the document is modified.
     /// </summary>
     public event EventHandler<EventArgs>? ContentChanged;
+    public event EventHandler<IStyle>? StyleModified;
+
+    private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        StyleModified?.Invoke(this, (IStyle)sender!);
+    }
 
     /// <summary>
     /// Returns a list containing pre-made styles.

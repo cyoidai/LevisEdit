@@ -301,13 +301,24 @@ public class TextCanvas : Control
         InvalidateVisual();
     }
 
+    private void OnDocumentStyleModified(object? sender, IStyle style)
+    {
+        _lastFormatWidth = -1;
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
+
     private void OnDocumentChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
     {
         if (eventArgs.OldValue is LevisDocument oldDocument)
+        {
             oldDocument.ContentChanged -= OnDocumentContentChanged;
+            oldDocument.StyleModified -= OnDocumentStyleModified;
+        }
         if (eventArgs.NewValue is LevisDocument newDocument)
         {
             newDocument.ContentChanged += OnDocumentContentChanged;
+            newDocument.StyleModified += OnDocumentStyleModified;
             _caretIndex = Math.Clamp(_caretIndex, 0, newDocument.Words.Length);
         }
         _lastFormatWidth = -1;
