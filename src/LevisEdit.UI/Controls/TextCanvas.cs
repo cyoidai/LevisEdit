@@ -13,8 +13,8 @@ namespace LevisEdit.UI.Controls;
 
 public class TextCanvas : Control
 {
-    private List<TextLine> _formattedLines = new List<TextLine>();
-    private int _caretIndex = 0;
+    private readonly List<TextLine> _formattedLines = new List<TextLine>();
+    private int _caretIndex;
     private double _lastFormatWidth = -1;
 
     public TextCanvas()
@@ -98,14 +98,14 @@ public class TextCanvas : Control
             DrawCursor(context, 0, currentY, caretSize);
         }
 
-        foreach (TextLine line in _formattedLines)
+        foreach (var line in _formattedLines)
         {
             line.Draw(context, new Point(0, currentY));
-            int lineEndTextIndex = lineStartTextIndex + line.Length;
+            var lineEndTextIndex = lineStartTextIndex + line.Length;
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
-                double caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex, 0));
-                double caretTop = currentY + (line.Baseline - caretSize);
+                var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
+                var caretTop = currentY + (line.Baseline - caretSize);
                 DrawCursor(context, caretX, caretTop, currentY + line.Baseline);
             }
 
@@ -130,7 +130,11 @@ public class TextCanvas : Control
         {
             formatWidth = Bounds.Width > 1 ? Bounds.Width : 720;
         }
+<<<<<<< Updated upstream
         if (Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
+=======
+        if (_formattedLines.Count == 0 || Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
+>>>>>>> Stashed changes
         {
             _lastFormatWidth = formatWidth;
             FormatLines(formatWidth);
@@ -197,7 +201,6 @@ public class TextCanvas : Control
             SetSelectedStyleToStyleAtCaret();
             InvalidateVisual();
             e.Handled = true;
-            return;
         }
     }
 
@@ -220,14 +223,15 @@ public class TextCanvas : Control
 
     private bool InsertText(string text)
     {
-        if (SelectedStyle is TextStyle || SelectedStyle is null)
+        if (SelectedStyle is TextStyle or null)
             Document.Words.Insert(_caretIndex, new TextWord(text, (TextStyle?)SelectedStyle));
         else
         {
-            MessageDialog dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                if (desktop.MainWindow is not null)
-                    _ = dialog.ShowDialog(desktop.MainWindow);
+            var dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
+            {
+                _ = dialog.ShowDialog(desktop.MainWindow);
+            }
             return false;
         }
         _caretIndex += text.Length;
