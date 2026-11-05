@@ -237,7 +237,7 @@ public class WordList : IEnumerable<IWord>
     /// <exception cref="InvalidOperationException">Structure is empty.</exception>
     private WordPosition PositionOf(int index)
     {
-        if (IsEmpty) throw new InvalidOperationException("Structure is empty");
+        if (IsEmpty) throw new InvalidOperationException($"Cannot get word at index {index}, the structure is empty");
         if (index < 0) throw new IndexOutOfRangeException("Index must be non-negative");
 
         int indicesLeft = index;
@@ -266,7 +266,7 @@ public class WordList : IEnumerable<IWord>
     /// <see cref="IWord.Style"/> to null.
     /// </summary>
     /// <param name="style">The style to remove</param>
-    public void RemoveStyle(IStyle style)
+    internal void RemoveStyle(IStyle style)
     {
         foreach (IWord word in _words)
             if (word.Style is not null)

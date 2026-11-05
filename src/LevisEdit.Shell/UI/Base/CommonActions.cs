@@ -59,9 +59,22 @@ public static class CommonActions
         return false;
 
     }
-    
-    public static async Task<bool> ImportStylesAsync(bool repeat=true)
+
+    /// <summary>
+    /// Copies styles from a user-selected chosen document and adds them to
+    /// the currently opened document.
+    /// </summary>
+    /// <param name="ignoreSameName">
+    /// If true, styles with the same name are ignored. Otherwise, they will be
+    /// automatically renamed when copied.
+    /// </param>
+    /// <returns></returns>
+    public static async Task<bool> ImportStylesAsync(bool ignoreSameName)
     {
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null)
+            return false;
+
         FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
         IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
         {
@@ -78,23 +91,12 @@ public static class CommonActions
                 LevisDocument temp = new LevisDocument(file.Path.LocalPath);
                 foreach (IStyle style in temp.Styles)
                 {
-                    bool sharesName = false;
-                    if (CoreApplication.Instance.DocumentManager.Document?.Styles != null)
+                    if (document.Styles.Any(style => style.Name == style.Name))
                     {
-                        if (CoreApplication.Instance.DocumentManager.Document.Styles.Any(x =>
-                                x.Name == $"{style.Name}"))
-                        {
-                            if (!repeat) continue;
-                            style.Name = $"{style.Name}(New)";
-                        }
-
-                        CoreApplication.Instance.DocumentManager.Document.AddStyle(style);
-                        
+                        if (ignoreSameName) continue;
+                        style.Name = $"{style.Name} (New)";
                     }
-                    else
-                    {
-                        return false;
-                    }
+                    document.AddStyle(style);
                 }
                 return true;
             }

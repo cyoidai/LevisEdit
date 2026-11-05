@@ -313,7 +313,7 @@ public class LevisDocument
         else
         {
             _storageFormat = StorageFormat.Binary;
-            File.WriteAllBytes(_path,MessagePackSerializer.ConvertFromJson(JsonifyDocument()));
+            File.WriteAllBytes(_path, MessagePackSerializer.ConvertFromJson(JsonifyDocument()));
         }
         if (_isDirty)
         {

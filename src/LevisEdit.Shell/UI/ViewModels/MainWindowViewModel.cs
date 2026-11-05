@@ -54,8 +54,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] public static async Task SaveAs() => await CommonActions.SaveAsAsync();
     [RelayCommand] public static async Task SaveAsCopy() => await CommonActions.SaveAsCopyAsync();
     [RelayCommand] public static async Task Close() => await CommonActions.CloseDocumentAsync();
-    [RelayCommand] public static async Task ImportStyles() => await CommonActions.ImportStylesAsync();
-    [RelayCommand] public static async Task ImportUniqueStyles() => await CommonActions.ImportStylesAsync(false);
+    [RelayCommand] public static async Task ImportStyles() => await CommonActions.ImportStylesAsync(ignoreSameName: false);
+    [RelayCommand] public static async Task ImportUniqueStyles() => await CommonActions.ImportStylesAsync(ignoreSameName: true);
     [RelayCommand] public static async Task Options() => await CommonActions.NotImplementedAsync();
     [RelayCommand] public static async Task AboutLevisEdit() => await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
 

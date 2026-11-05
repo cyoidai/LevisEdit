@@ -1,7 +1,0 @@
-<UserControl
-    xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="LevisEdit.UI.Controls.TextEditor"
->
-    <ScrollViewer x:Name="m_root" />
-</UserControl>

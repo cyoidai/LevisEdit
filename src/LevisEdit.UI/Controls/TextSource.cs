@@ -79,6 +79,8 @@ public class TextSource : ITextSource
                 Color color;
                 if (style.TextColor.IsEmpty)
                 {
+                    if (Application.Current is null)
+                        throw new InvalidOperationException("No Avalonia application started");
                     if (Application.Current.ActualThemeVariant == ThemeVariant.Dark)
                     {
                         color = Color.FromRgb(255, 255, 255);

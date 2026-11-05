@@ -20,8 +20,8 @@ public class TextCanvas : Control
     public TextCanvas()
     {
         Focusable = true;
+        ActualThemeVariantChanged += OnThemeChanged;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
-        ActualThemeVariantChanged += (s, e) => OnThemeChanged();
         SelectedStyleProperty.Changed.AddClassHandler<TextCanvas>(OnSelectedStyleChanged);
     }
 
@@ -130,7 +130,7 @@ public class TextCanvas : Control
         {
             formatWidth = Bounds.Width > 1 ? Bounds.Width : 720;
         }
-        if (_formattedLines == null || Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
+        if (Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
         {
             _lastFormatWidth = formatWidth;
             FormatLines(formatWidth);
@@ -326,7 +326,7 @@ public class TextCanvas : Control
         InvalidateVisual();
     }
 
-    private void OnThemeChanged()
+    private void OnThemeChanged(object? sender, EventArgs e)
     {
         _lastFormatWidth = -1;
         InvalidateMeasure();

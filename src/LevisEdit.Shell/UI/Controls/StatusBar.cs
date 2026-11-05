@@ -17,7 +17,6 @@ public partial class StatusBar : UserControl
     {
         InitializeComponent();
         DocumentProperty.Changed.AddClassHandler<StatusBar>(OnDocumentChanged);
-        // m_zoom.Flyout.
         m_wordCountDebounceTimer = new Timer(1000);
         m_wordCountDebounceTimer.Elapsed += (object? s, ElapsedEventArgs e) =>
         {
