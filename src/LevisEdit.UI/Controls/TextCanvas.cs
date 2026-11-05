@@ -130,11 +130,8 @@ public class TextCanvas : Control
         {
             formatWidth = Bounds.Width > 1 ? Bounds.Width : 720;
         }
-<<<<<<< Updated upstream
-        if (Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
-=======
+        
         if (_formattedLines.Count == 0 || Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
->>>>>>> Stashed changes
         {
             _lastFormatWidth = formatWidth;
             FormatLines(formatWidth);
