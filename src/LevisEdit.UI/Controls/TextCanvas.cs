@@ -307,6 +307,7 @@ public class TextCanvas : Control
             oldDocument.ContentChanged -= OnDocumentContentChanged;
         if (eventArgs.NewValue is LevisDocument newDocument)
             newDocument.ContentChanged += OnDocumentContentChanged;
+        _lastFormatWidth = -1;
         InvalidateMeasure();
         InvalidateVisual();
     }
