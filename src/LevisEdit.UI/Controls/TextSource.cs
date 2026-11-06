@@ -1,5 +1,4 @@
-﻿using Avalonia;
-using Avalonia.Media;
+﻿using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using LevisEdit.Document;
@@ -11,11 +10,13 @@ public class TextSource : ITextSource
     private TextStyle _defaultStyle = new TextStyle("default");
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
+    private readonly ThemeVariant _themeVariant;
 
-    public TextSource(WordList wordList)
+    public TextSource(WordList wordList, ThemeVariant themeVariant)
     {
         _wordList = wordList;
         _fullStringLength = wordList.Length;
+        _themeVariant = themeVariant;
     }
 
     public TextRun GetTextRun(int textSourceCharacterIndex)
@@ -28,7 +29,7 @@ public class TextSource : ITextSource
         foreach (TextWord word in _wordList)
         {
             TextStyle style;
-            if (word.Style == null)
+            if (word.Style is null)
             {
                 style = _defaultStyle;
             }
@@ -41,29 +42,12 @@ public class TextSource : ITextSource
             {
                 int offsetInWord = textSourceCharacterIndex - currentIndex;
                 string remainingText = word.Text.Substring(offsetInWord);
-                Typeface typeface;
-                if (style.IsItalic)
-                {
-                    if (style.IsBold)
-                    {
-                        typeface = new Typeface(style.FontFamily, FontStyle.Italic, FontWeight.Bold);
-                    }
-                    else
-                    {
-                        typeface = new Typeface(style.FontFamily, FontStyle.Italic);
-                    }
-                }
-                else
-                {
-                    if (style.IsBold)
-                    {
-                        typeface = new Typeface(style.FontFamily, FontStyle.Normal, FontWeight.Bold);
-                    }
-                    else
-                    {
-                        typeface = new Typeface(style.FontFamily);
-                    }
-                }
+                Typeface typeface = new
+                (
+                    fontFamilyName: style.FontFamily,
+                    style: style.IsItalic ? FontStyle.Italic : FontStyle.Normal,
+                    weight: style.IsBold ? FontWeight.Bold : FontWeight.Normal
+                );
 
                 TextDecorationCollection textDecorations = new TextDecorationCollection();
                 if (style.IsStrikethrough)
@@ -79,23 +63,24 @@ public class TextSource : ITextSource
                 Color color;
                 if (style.TextColor.IsEmpty)
                 {
-                    if (Application.Current is null)
-                        throw new InvalidOperationException("No Avalonia application started");
-                    if (Application.Current.ActualThemeVariant == ThemeVariant.Dark)
+                    if (_themeVariant == ThemeVariant.Light)
+                    {
+                        color = Color.FromRgb(0, 0, 0);
+                    }
+                    else if (_themeVariant == ThemeVariant.Dark)
                     {
                         color = Color.FromRgb(255, 255, 255);
                     }
                     else
                     {
-                        color =  Color.FromRgb(0, 0, 0);
+                        throw new InvalidOperationException("Invalid theme variant");
                     }
                 }
                 else
                 {
-                    color = Color.FromArgb(style.TextColor.A, style.TextColor.R, style.TextColor.G, style.TextColor.B);
-
+                    color = ToAvaloniaColor(style.TextColor);
                 }
-                Color backgroundColor = Color.FromArgb(style.HighlightColor.A, style.HighlightColor.R, style.HighlightColor.G, style.HighlightColor.B);
+                Color backgroundColor = ToAvaloniaColor(style.HighlightColor);
                 var props = new GenericTextRunProperties(
                     typeface,
                     fontRenderingEmSize: style.FontSize,
@@ -111,4 +96,7 @@ public class TextSource : ITextSource
 
         return new TextEndOfParagraph(1);
     }
+
+    private static Color ToAvaloniaColor(System.Drawing.Color color)
+        => Color.FromArgb(color.A, color.R, color.G, color.B);
 }

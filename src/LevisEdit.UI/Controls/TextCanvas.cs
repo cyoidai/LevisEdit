@@ -38,7 +38,7 @@ public class TextCanvas : Control
         foreach (TextLine line in _formattedLines) line.Dispose();
         _formattedLines.Clear();
 
-        var source = new TextSource(Document.Words);
+        var source = new TextSource(Document.Words, ActualThemeVariant);
         var formatter = TextFormatter.Current;
 
         int currentCharacterIndex = 0;
@@ -130,7 +130,7 @@ public class TextCanvas : Control
         {
             formatWidth = Bounds.Width > 1 ? Bounds.Width : 720;
         }
-        
+
         if (_formattedLines.Count == 0 || Math.Abs(_lastFormatWidth - formatWidth) > 0.1)
         {
             _lastFormatWidth = formatWidth;
