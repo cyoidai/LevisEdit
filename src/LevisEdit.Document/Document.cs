@@ -12,6 +12,7 @@ namespace LevisEdit.Document;
 /// </summary>
 public class LevisDocument
 {
+    private readonly int _ownerThreadId;
     private bool _isTemporary;
     private string _path;
     private bool _isDirty;
@@ -27,6 +28,7 @@ public class LevisDocument
     /// </summary>
     public LevisDocument(bool includeDefaultStyles = false)
     {
+        _ownerThreadId = Environment.CurrentManagedThreadId;
         _isTemporary = true;
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
@@ -42,6 +44,7 @@ public class LevisDocument
     /// <param name="path">Path to file</param>
     public LevisDocument(string path)
     {
+        _ownerThreadId = Environment.CurrentManagedThreadId;
         _isTemporary = false;
         _path = path;
         _isDirty = false;
@@ -77,6 +80,7 @@ public class LevisDocument
     /// <param name="style">Style to add</param>
     public void AddStyle(IStyle style)
     {
+        VerifyThread();
         uint styleId = _styleIdCounter++;
         style.Id = styleId;
         _styleMap.Add(style.Id, style);
@@ -94,6 +98,7 @@ public class LevisDocument
     /// </exception>
     public void RemoveStyle(IStyle style)
     {
+        VerifyThread();
         if (!_styleMap.ContainsKey(style.Id))
             throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
         style.PropertyChanged -= OnStylePropertyChanged;
@@ -135,6 +140,7 @@ public class LevisDocument
         get => _path;
         set
         {
+            VerifyThread();
             if (value != _path)
             {
                 _path = value;
@@ -302,6 +308,7 @@ public class LevisDocument
     /// </exception>
     public void Write()
     {
+        VerifyThread();
         if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
 
@@ -392,4 +399,11 @@ public class LevisDocument
     }
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
+
+    private void VerifyThread()
+    {
+        if (Environment.CurrentManagedThreadId != _ownerThreadId)
+            throw new InvalidOperationException(
+                "This object can only be accessed from its initializing thread.");
+    }
 }

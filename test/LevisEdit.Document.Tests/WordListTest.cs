@@ -209,6 +209,21 @@ public static class WordListTest
         Assert.That(words, Has.Count.EqualTo(0));
     }
 
+    [Test]
+    public static void Remove7()
+    {
+        TextStyle myStyle1 = new();
+        TextStyle myStyle2 = new();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem", myStyle1))
+            .Add(new TextWord("ipsum", myStyle2))
+            .Add(new TextWord("dolor", myStyle1))
+            .Remove(5, 5);
+        Assert.That(words.Text, Is.EqualTo("loremdolor"));
+        Assert.That(words.Length, Is.EqualTo(10));
+        Assert.That(words.Count, Is.EqualTo(1));
+    }
+
 
     [Test]
     public static void Replace()
@@ -361,5 +376,75 @@ public static class WordListTest
         Assert.That(words.Text, Is.Empty);
         Assert.That(words.Length, Is.Zero);
         Assert.That(words.Count, Is.Zero);
+    }
+
+    [Test]
+    public static void ApplyStyle()
+    {
+        TextStyle myStyle1 = new();
+        TextStyle myStyle2 = new();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem ipsum"))
+            .ApplyStyle(0, 6, myStyle1)
+            .ApplyStyle(6, 5, myStyle2);
+        IWord[] wordList = words.ToArray();
+
+        Assert.That(words.Text, Is.EqualTo("lorem ipsum"));
+        Assert.That(words.Count, Is.EqualTo(2));
+        Assert.That(((TextWord)wordList[0]).Text, Is.EqualTo("lorem "));
+        Assert.That(wordList[0].Style, Is.EqualTo(myStyle1));
+        Assert.That(((TextWord)wordList[1]).Text, Is.EqualTo("ipsum"));
+        Assert.That(wordList[1].Style, Is.EqualTo(myStyle2));
+    }
+
+    [Test]
+    public static void ApplyStyle1()
+    {
+        TextStyle myStyle = new();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem ipsum"))
+            .ApplyStyle(0, 6, myStyle)
+            .ApplyStyle(6, 5, myStyle);
+        IWord[] wordList = words.ToArray();
+
+        Assert.That(words.Text, Is.EqualTo("lorem ipsum"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(wordList[0].Style, Is.EqualTo(myStyle));
+    }
+
+    [Test]
+    public static void ClearStyle()
+    {
+        TextStyle myStyle1 = new();
+        TextStyle myStyle2 = new();
+        TextStyle myStyle3 = new();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem ", myStyle1))
+            .Add(new TextWord("ipsum ", myStyle2))
+            .Add(new TextWord("dolor", myStyle3))
+            .ClearStyle(0, 17);
+        IWord[] wordList = words.ToArray();
+
+        Assert.That(words.Text, Is.EqualTo("lorem ipsum dolor"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(wordList[0].Style, Is.Null);
+    }
+
+    [Test]
+    public static void ClearStyle1()
+    {
+        TextStyle myStyle1 = new();
+        TextStyle myStyle2 = new();
+        TextStyle myStyle3 = new();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem ", myStyle1))
+            .Add(new TextWord("ipsum ", myStyle2))
+            .Add(new TextWord("dolor", myStyle3))
+            .ClearStyle(0, 17);
+        IWord[] wordList = words.ToArray();
+
+        Assert.That(words.Text, Is.EqualTo("lorem ipsum dolor"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(wordList[0].Style, Is.Null);
     }
 }

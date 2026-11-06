@@ -11,9 +11,12 @@ public class WordList : IEnumerable<IWord>
 {
     private readonly LinkedList<IWord> _words = [];
     private int _length = 0;
+    private readonly int _ownerThreadId;
 
     public WordList()
-    {}
+    {
+        _ownerThreadId = Environment.CurrentManagedThreadId;
+    }
 
     /// <summary>
     /// Appends a word to the end of the structure.
@@ -22,6 +25,7 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Add(IWord word)
     {
+        VerifyThread();
         LinkedListNode<IWord> last = _words.AddLast(word);
         Merge(Trim([last.Previous, last])!);
         _length += word.Length;
@@ -37,6 +41,7 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Insert(int index, IWord word)
     {
+        VerifyThread();
         if (index == _length)
             return Add(word);
         WordPosition position = PositionOf(index);
@@ -68,6 +73,7 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Replace(int index, int length, IWord word)
     {
+        VerifyThread();
         Remove(index, length);
         Insert(index, word);
         return this;
@@ -88,6 +94,7 @@ public class WordList : IEnumerable<IWord>
     /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList Remove(int index, int length)
     {
+        VerifyThread();
         if (length == 0) return this;
         ArgumentOutOfRangeException.ThrowIfNegative(length);
 
@@ -110,7 +117,7 @@ public class WordList : IEnumerable<IWord>
             right = node;
             _words.Remove(toRemove);
         }
-        Merge(Trim([left, right])!);
+        Merge(Trim([left.Previous, left, right, right?.Next])!);
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
         return this;
@@ -124,6 +131,7 @@ public class WordList : IEnumerable<IWord>
     /// <returns>List of words containing the sliced data.</returns>
     public List<IWord> Slice(int index, int length)
     {
+        VerifyThread();
         List<IWord> words = [];
         WordPosition start = PositionOf(index);
         LinkedListNode<IWord>? node = start.Node;
@@ -256,9 +264,39 @@ public class WordList : IEnumerable<IWord>
         throw new IndexOutOfRangeException($"Cannot find a word at index {index}");
     }
 
-    public void ApplyStyle(int index, int length, IStyle? style = null)
+    public WordList ClearStyle(int index, int length) => ApplyStyle(index, length, null);
+    public WordList ApplyStyle(int index, int length, IStyle? style)
     {
-        throw new NotImplementedException();
+        VerifyThread();
+        if (length == 0) return this;
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+
+        WordPosition start = PositionOf(index);
+        LinkedListNode<IWord>? node = Split(start.Node, start.Offset);
+        List<LinkedListNode<IWord>?> toMerge = [start.Node.Previous, start.Node];
+        LinkedListNode<IWord>? right = null;
+        int lengthLeft = length;
+        while (lengthLeft > 0 && node is not null)
+        {
+            if (lengthLeft < node.Value.Length)
+            {
+                right = Split(node, lengthLeft);
+                node.Value.Style = style;
+                toMerge.Add(node);
+                break;
+            }
+            node.Value.Style = style;
+            toMerge.Add(node);
+            lengthLeft -= node.Value.Length;
+            node = node.Next;
+            right = node;
+        }
+        toMerge.Add(right);
+        toMerge.Add(right?.Next);
+        Merge(Trim(toMerge)!);
+        _length -= length;
+        Changed?.Invoke(this, EventArgs.Empty);
+        return this;
     }
 
     /// <summary>
@@ -268,6 +306,7 @@ public class WordList : IEnumerable<IWord>
     /// <param name="style">The style to remove</param>
     internal void RemoveStyle(IStyle style)
     {
+        VerifyThread();
         foreach (IWord word in _words)
             if (word.Style is not null)
                 if (word.Style.Id == style.Id)
@@ -277,9 +316,17 @@ public class WordList : IEnumerable<IWord>
 
     public void Clear()
     {
+        VerifyThread();
         _words.Clear();
         _length = 0;
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void VerifyThread()
+    {
+        if (Environment.CurrentManagedThreadId != _ownerThreadId)
+            throw new InvalidOperationException(
+                "This object can only be accessed from its initializing thread.");
     }
 
     /// <summary>
@@ -296,6 +343,7 @@ public class WordList : IEnumerable<IWord>
         }
         set
         {
+            VerifyThread();
             Clear();
             if (value.Length > 0)
                 Add(new TextWord(value));
