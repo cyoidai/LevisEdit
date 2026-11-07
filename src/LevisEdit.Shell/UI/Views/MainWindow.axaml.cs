@@ -12,6 +12,18 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    private void Minimize(object? sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void Maximize(object? sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+    }
+
     private bool canClose = false;
     public void Close(object? o, RoutedEventArgs e) => Close();
     public async Task RequestCloseAsync()
