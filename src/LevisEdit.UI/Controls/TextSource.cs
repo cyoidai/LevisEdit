@@ -28,20 +28,37 @@ public class TextSource : ITextSource
         int currentIndex = 0;
         foreach (TextWord word in _wordList)
         {
-            TextStyle style;
-            if (word.Style is null)
-            {
-                style = _defaultStyle;
-            }
-            else
-            {
-                style = word.Style;
-            }
             int wordEnd = currentIndex + word.Length;
             if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
             {
                 int offsetInWord = textSourceCharacterIndex - currentIndex;
-                string remainingText = word.Text.Substring(offsetInWord);
+                
+                if (word.Text[offsetInWord] == '\n')
+                {
+                    return new TextEndOfLine(1);
+                }
+                if (word.Text[offsetInWord] == '\r')
+                {
+                    if (offsetInWord + 1 < word.Text.Length && word.Text[offsetInWord + 1] == '\n')
+                    {
+                        return new TextEndOfLine(2);
+                    }
+                    return new TextEndOfLine(1);
+                }
+                int nextNewline = word.Text.IndexOfAny(new[] { '\n', '\r' }, offsetInWord);
+                string textSegment;
+                
+                if (nextNewline == -1)
+                {
+                    textSegment = word.Text.Substring(offsetInWord);
+                }
+                else
+                {
+                    int segmentLength = nextNewline - offsetInWord;
+                    textSegment = word.Text.Substring(offsetInWord, segmentLength);
+                }
+                
+                TextStyle style = word.Style ?? _defaultStyle;
                 Typeface typeface = new
                 (
                     fontFamilyName: style.FontFamily,
@@ -89,7 +106,7 @@ public class TextSource : ITextSource
                     textDecorations: textDecorations
                 );
 
-                return new TextCharacters(remainingText, props);
+                return new TextCharacters(textSegment, props);
             }
             currentIndex = wordEnd;
         }
