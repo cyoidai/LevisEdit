@@ -20,9 +20,7 @@
             </Button>
             <Button Background="Transparent" CornerRadius="0">
                 <Button.Content>
-                    <TextBlock>
-                        <Run Text="{Binding #m_root.Zoom}" /><Run Text="%" />
-                    </TextBlock>
+                    <TextBlock Text="{Binding #m_root.Zoom, StringFormat={}{0:P0}}" />
                 </Button.Content>
                 <Button.Flyout>
                     <Flyout>
@@ -32,10 +30,10 @@
                             </Viewbox>
                             <Slider
                                 Grid.Column="1"
-                                Minimum="10"
-                                Maximum="500"
+                                Minimum="0.10"
+                                Maximum="5.00"
                                 Width="200"
-                                TickFrequency="5"
+                                TickFrequency="0.05"
                                 Value="{Binding #m_root.Zoom}"
                             />
                             <Viewbox Grid.Column="2">

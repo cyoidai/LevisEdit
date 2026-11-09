@@ -46,6 +46,11 @@
                 </Border>
             </LayoutTransformControl>
         </ScrollViewer>
-        <local:StatusBar x:Name="m_statusBar" Grid.Row="2" Document="{Binding #m_root.Document}" />
+        <local:StatusBar
+            Grid.Row="2"
+            x:Name="m_statusBar"
+            Document="{Binding #m_root.Document}"
+            Zoom="{Binding #m_root.Zoom, Mode=TwoWay}"
+        />
     </Grid>
 </UserControl>

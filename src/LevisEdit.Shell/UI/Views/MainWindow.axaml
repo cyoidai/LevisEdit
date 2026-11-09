@@ -62,6 +62,9 @@
                     <MenuItem Header="Import Unique Styles From _Document..." Command="{Binding ImportUniqueStylesCommand}" />
                 </MenuItem>
                 <MenuItem Header="_View">
+                    <MenuItem Header="Zoom _In" Click="ZoomIn" />
+                    <MenuItem Header="Zoom _Out" Click="ZoomOut" />
+                    <MenuItem Header="Reset Zoom" Click="ZoomReset" />
                 </MenuItem>
                 <MenuItem Header="_Tools">
                     <MenuItem Header="_Theme">
@@ -131,7 +134,7 @@
                     NewDocument="{Binding NewCommand}"
                     OpenDocument="{Binding OpenCommand}"
                 />
-                <local:DocumentEditor Document="{Binding Document}" />
+                <local:DocumentEditor x:Name="m_documentEditor" Document="{Binding Document}" />
             </Carousel.Items>
         </Carousel>
     </Grid>

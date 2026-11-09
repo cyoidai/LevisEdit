@@ -10,7 +10,6 @@ public partial class DocumentEditor : UserControl
     public DocumentEditor()
     {
         InitializeComponent();
-        m_statusBar.GetObservable(StatusBar.ZoomProperty).Subscribe(OnStatusBarZoomChanged);
     }
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
@@ -18,12 +17,8 @@ public partial class DocumentEditor : UserControl
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
         = AvaloniaProperty.Register<DocumentEditor, IStyle?>(nameof(SelectedStyleProperty));
     public static readonly StyledProperty<double> ZoomProperty
-        = AvaloniaProperty.Register<DocumentEditor, double>(nameof(Zoom), 1.0);
-
-    private void OnStatusBarZoomChanged(int zoom)
-    {
-        Zoom = (double)zoom / 100;
-    }
+        = AvaloniaProperty.Register<DocumentEditor, double>(
+            nameof(Zoom), 1.0, coerce: CoerceZoom);
 
     public LevisDocument? Document
     {
@@ -37,9 +32,14 @@ public partial class DocumentEditor : UserControl
         set => SetValue(SelectedStyleProperty, value);
     }
 
+    private static double CoerceZoom(AvaloniaObject control, double zoom)
+    {
+        return Math.Clamp(zoom, 0.10, 5.00);
+    }
+
     public double Zoom
     {
         get => GetValue(ZoomProperty);
-        private set => SetValue(ZoomProperty, value);
+        set => SetValue(ZoomProperty, value);
     }
 }

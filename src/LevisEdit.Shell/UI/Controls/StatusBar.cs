@@ -3,9 +3,11 @@ using System.Text.RegularExpressions;
 using System.Timers;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using LevisEdit.Document;
+using LevisEdit.UI.Controls;
 
 namespace LevisEdit.Shell.UI.Controls;
 
@@ -29,8 +31,8 @@ public partial class StatusBar : UserControl
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
         = AvaloniaProperty.Register<StatusBar, LevisDocument?>(nameof(Document));
-    public static readonly StyledProperty<int> ZoomProperty
-        = AvaloniaProperty.Register<StatusBar, int>(nameof(Zoom), 100);
+    public static readonly StyledProperty<double> ZoomProperty
+        = AvaloniaProperty.Register<StatusBar, double>(nameof(Zoom), 1.0);
     public static readonly StyledProperty<int> WordCountProperty
         = AvaloniaProperty.Register<StatusBar, int>(nameof(WordCount));
 
@@ -77,7 +79,7 @@ public partial class StatusBar : UserControl
         set => SetValue(DocumentProperty, value);
     }
 
-    public int Zoom
+    public double Zoom
     {
         get => GetValue(ZoomProperty);
         set => SetValue(ZoomProperty, value);

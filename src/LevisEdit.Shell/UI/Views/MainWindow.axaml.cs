@@ -12,6 +12,22 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    private void ZoomIn(object? sender, RoutedEventArgs e)
+    {
+        m_documentEditor.Zoom += 0.25;
+    }
+
+    private void ZoomOut(object? sender, RoutedEventArgs e)
+    {
+        m_documentEditor.Zoom -= 0.25;
+    }
+
+    private void ZoomReset(object? sender, RoutedEventArgs e)
+    {
+        m_documentEditor.Zoom = 1.0;
+    }
+
+
     private void Minimize(object? sender, RoutedEventArgs e)
     {
         WindowState = WindowState.Minimized;
