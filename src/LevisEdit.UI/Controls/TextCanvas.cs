@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using LevisEdit.Document;
 using IStyle = LevisEdit.Document.IStyle;
+using Avalonia.Input.Platform;
 
 namespace LevisEdit.UI.Controls;
 
@@ -241,39 +242,46 @@ public class TextCanvas : Control
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        base.OnKeyDown(e);
-        bool handled = true;
-
+        if (e.KeyModifiers == KeyModifiers.Control)
+        {
+            switch (e.Key)
+            {
+            case Key.X:
+                Cut();
+                goto handled;
+            case Key.C:
+                Copy();
+                goto handled;
+            case Key.V:
+                Paste();
+                goto handled;
+            }
+        }
         switch (e.Key)
         {
             case Key.Left:
                 _caretIndex = Math.Max(0, _caretIndex - 1);
                 SetSelectedStyleToStyleAtCaret();
-                break;
+                goto handled;
             case Key.Right:
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 SetSelectedStyleToStyleAtCaret();
-                break;
+                goto handled;
             case Key.Back:
                 OnBackspace();
-                break;
+                goto handled;
             case Key.Delete:
                 OnDelete();
-                break;
+                goto handled;
             case Key.Enter:
                 InsertText("\n");
-                break;
-
-            default:
-                handled = false;
-                break;
+                goto handled;
         }
-
-        if (handled)
-        {
-            InvalidateVisual();
-            e.Handled = true;
-        }
+        base.OnKeyDown(e);
+        return;
+    handled:
+        e.Handled = true;
+        InvalidateVisual();
     }
 
     private void OnBackspace()
@@ -290,6 +298,37 @@ public class TextCanvas : Control
     {
         if (_caretIndex < Document.Words.Length)
             Document.Words.Remove(_caretIndex);
+    }
+
+    public void Cut()
+    {
+        // Copy();
+        // Document.Words.Remove(_caretIndex, _caretOffset);
+    }
+
+    public void Copy()
+    {
+        // IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        // if (clipboard is null) return;
+        // List<IWord> words = Document.Words.Slice(_caretIndex, _selectOffset);
+        // string text = string.Empty;
+        // foreach (IWord word in words)
+        // {
+        //     if (word is TextWord textWord)
+        //         text += textWord.Text;
+        //     else
+        //         text += ' ';
+        // }
+        // clipboard.SetTextAsync(text);
+    }
+
+    public void Paste()
+    {
+        IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null) return;
+        string? text = clipboard.TryGetTextAsync().Result;
+        if (text is not null)
+            InsertText(text);
     }
 
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument document)

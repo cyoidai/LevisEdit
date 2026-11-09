@@ -40,6 +40,7 @@
                     HorizontalAlignment="Center"
                 >
                     <controls:TextCanvas
+                        x:Name="m_textCanvas"
                         Document="{Binding #m_root.Document}"
                         SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
                     />

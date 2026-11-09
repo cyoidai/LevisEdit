@@ -12,6 +12,13 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    public void Cut(object? sender, RoutedEventArgs e) => m_documentEditor.Cut();
+    public void Copy(object? sender, RoutedEventArgs e) => m_documentEditor.Copy();
+    public void Paste(object? sender, RoutedEventArgs e) => m_documentEditor.Paste();
+
+    public void Find(object? sender, RoutedEventArgs e) => m_documentEditor.Find();
+    public void Replace(object? sender, RoutedEventArgs e) => m_documentEditor.Replace();
+
     private void ZoomIn(object? sender, RoutedEventArgs e) => m_documentEditor.ZoomIn();
     private void ZoomOut(object? sender, RoutedEventArgs e) => m_documentEditor.ZoomOut();
     private void ZoomReset(object? sender, RoutedEventArgs e) => m_documentEditor.ZoomReset();
