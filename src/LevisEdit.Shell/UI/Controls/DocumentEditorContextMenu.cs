@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -5,14 +7,15 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LevisEdit.Document;
+using LevisEdit.UI.Controls;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.Shell.UI.Controls;
 
-public partial class DocumentContextMenu : ContextMenu
+public partial class DocumentEditorContextMenu : ContextMenu
 {
     private readonly TextStyle m_placeholderStyle = new("Select a Style");
 
-    public DocumentContextMenu()
+    public DocumentEditorContextMenu()
     {
         InitializeComponent();
         Opening += (_, _) => UpdateItems();
@@ -21,9 +24,9 @@ public partial class DocumentContextMenu : ContextMenu
     protected override Type StyleKeyOverride => typeof(ContextMenu);
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
-        = AvaloniaProperty.Register<DocumentContextMenu, LevisDocument?>(nameof(Document));
+        = AvaloniaProperty.Register<DocumentEditorContextMenu, LevisDocument?>(nameof(Document));
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
-        = AvaloniaProperty.Register<DocumentContextMenu, IStyle?>(nameof(SelectedStyle));
+        = AvaloniaProperty.Register<DocumentEditorContextMenu, IStyle?>(nameof(SelectedStyle));
 
     public LevisDocument? Document
     {

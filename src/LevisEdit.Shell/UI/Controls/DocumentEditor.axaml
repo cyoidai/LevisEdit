@@ -20,7 +20,7 @@
             HorizontalScrollBarVisibility="Auto"
         >
             <ScrollViewer.ContextMenu>
-                <controls:DocumentContextMenu
+                <local:DocumentEditorContextMenu
                     Document="{Binding #m_root.Document}"
                     SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
                 />

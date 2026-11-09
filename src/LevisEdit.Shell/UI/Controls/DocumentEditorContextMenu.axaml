@@ -1,8 +1,8 @@
 <ContextMenu
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="LevisEdit.UI.Controls.DocumentContextMenu"
-    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.Shell.UI.Controls.DocumentEditorContextMenu"
+    xmlns:controls="using:LevisEdit.UI.Controls"
     xmlns:doc="using:LevisEdit.Document"
     x:Name="m_root"
 >
@@ -20,7 +20,7 @@
                 ClipToBounds="True"
             >
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <local:StylePreview Style="{Binding }" />
+                    <controls:StylePreview Style="{Binding }" />
                 </Viewbox>
             </Border>
         </DataTemplate>
