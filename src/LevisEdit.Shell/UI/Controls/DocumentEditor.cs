@@ -22,6 +22,8 @@ public partial class DocumentEditor : UserControl
     public static readonly StyledProperty<double> ZoomProperty
         = AvaloniaProperty.Register<DocumentEditor, double>(
             nameof(Zoom), DEFAULT_ZOOM, coerce: CoerceZoom);
+    public static readonly StyledProperty<bool> IsToolbarVisibleProperty
+        = AvaloniaProperty.Register<DocumentEditor, bool>(nameof(IsToolbarVisible), true);
 
     private void LayoutTransform_OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
@@ -89,4 +91,12 @@ public partial class DocumentEditor : UserControl
         get => GetValue(ZoomProperty);
         set => SetValue(ZoomProperty, value);
     }
+
+    public bool IsToolbarVisible
+    {
+        get => GetValue(IsToolbarVisibleProperty);
+        set => SetValue(IsToolbarVisibleProperty, value);
+    }
+
+    public void ToggleToolbar() => IsToolbarVisible = !IsToolbarVisible;
 }

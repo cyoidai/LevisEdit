@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     public void Find(object? sender, RoutedEventArgs e) => m_documentEditor.Find();
     public void Replace(object? sender, RoutedEventArgs e) => m_documentEditor.Replace();
 
+    private void ToggleToolbar(object? sender, RoutedEventArgs e) => m_documentEditor.ToggleToolbar();
+
     private void ZoomIn(object? sender, RoutedEventArgs e) => m_documentEditor.ZoomIn();
     private void ZoomOut(object? sender, RoutedEventArgs e) => m_documentEditor.ZoomOut();
     private void ZoomReset(object? sender, RoutedEventArgs e) => m_documentEditor.ZoomReset();
