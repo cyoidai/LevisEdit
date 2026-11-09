@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using DynamicData;
 using DynamicData.Binding;
 using LevisEdit.Document;
@@ -97,6 +98,65 @@ public partial class StyleEditor : DialogBase, IDisposable
     {
         if (m_stylesList.SelectedItem is IStyle style && Document is not null)
             ConfirmDeleteStyle(this, Document, style);
+    }
+    
+    private static Window GetActiveWindow()
+    {
+        Window? owner = null;
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            owner = desktop.MainWindow;
+        if (owner is null)
+            throw new InvalidOperationException("Cannot find active window");
+        return owner;
+    }
+    
+    /// <summary>
+    /// Copies styles from a user-selected chosen document and adds them to
+    /// the currently opened document.
+    /// </summary>
+    /// <param name="ignoreSameName">
+    /// If true, styles with the same name are ignored. Otherwise, they will be
+    /// automatically renamed when copied.
+    /// </param>
+    /// <returns></returns>
+    public async Task<bool> ImportStylesAsync(bool ignoreSameName)
+    {
+
+        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
+        Window owner = GetActiveWindow();
+        IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
+        {
+            Title = "Open Document",
+            AllowMultiple = false,
+            FileTypeFilter = [levisDocumentType],
+            SuggestedFileType = levisDocumentType
+        });
+        if (files.Count >= 1)
+        {
+            IStorageFile file = files.First();
+                LevisDocument temp = new LevisDocument(file.Path.LocalPath);
+                foreach (IStyle style in temp.Styles)
+                {
+                    if (Document.Styles.Any(s => s.Name == style.Name))
+                    {
+                        if (ignoreSameName) continue;
+                        style.Name = $"{style.Name} (New)";
+                    }
+                    Document.AddStyle(style);
+                }
+                return true;
+        }
+        return false;
+    }
+    
+    private async void ImportStyles(object? sender, RoutedEventArgs e)
+    {
+        await ImportStylesAsync(false);
+    }
+    
+    private async void ImportUniqueStyles(object? sender, RoutedEventArgs e)
+    {
+        await ImportStylesAsync(true);
     }
 
     public static void Open(LevisDocument document, IStyle? style = null)
