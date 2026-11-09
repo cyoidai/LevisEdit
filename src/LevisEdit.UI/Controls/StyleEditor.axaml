@@ -28,12 +28,15 @@
                             <SplitButton.Content>
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <PathIcon Data="{StaticResource mui_Add}" />
-                                    <TextBlock Text="Create style" VerticalAlignment="Center" />
+                                    <TextBlock Text="Add style" VerticalAlignment="Center" />
                                 </StackPanel>
                             </SplitButton.Content>
                             <SplitButton.Flyout>
                                 <MenuFlyout>
                                     <MenuItem Click="CreateTextStyle" Header="Text style" />
+                                    <Separator />
+                                    <MenuItem Click="ImportStyles" Header="Import All From File" />
+                                    <MenuItem Click="ImportUniqueStyles" Header="Import Unique From File" />
                                 </MenuFlyout>
                             </SplitButton.Flyout>
                         </SplitButton>

@@ -61,54 +61,6 @@ public static class CommonActions
     }
 
     /// <summary>
-    /// Copies styles from a user-selected chosen document and adds them to
-    /// the currently opened document.
-    /// </summary>
-    /// <param name="ignoreSameName">
-    /// If true, styles with the same name are ignored. Otherwise, they will be
-    /// automatically renamed when copied.
-    /// </param>
-    /// <returns></returns>
-    public static async Task<bool> ImportStylesAsync(bool ignoreSameName)
-    {
-        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
-        if (document is null)
-            return false;
-
-        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
-        IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
-        {
-            Title = "Open Document",
-            AllowMultiple = false,
-            FileTypeFilter = [levisDocumentType],
-            SuggestedFileType = levisDocumentType
-        });
-        if (files.Count >= 1)
-        {
-            IStorageFile file = files.First();
-            try
-            {
-                LevisDocument temp = new LevisDocument(file.Path.LocalPath);
-                foreach (IStyle style in temp.Styles)
-                {
-                    if (document.Styles.Any(style => style.Name == style.Name))
-                    {
-                        if (ignoreSameName) continue;
-                        style.Name = $"{style.Name} (New)";
-                    }
-                    document.AddStyle(style);
-                }
-                return true;
-            }
-            catch (Exception e)
-            {
-                await ErrorAsync(e);
-            }
-        }
-        return false;
-    }
-
-    /// <summary>
     /// Closes the currently open document, if any. If there is unsaved work,
     /// the user will be prompted to save the document.
     /// </summary>
