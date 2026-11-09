@@ -267,6 +267,12 @@ public class TextCanvas : Control
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 SetSelectedStyleToStyleAtCaret();
                 goto handled;
+            case Key.Up:
+                OnArrowUp();
+                goto handled;
+            case Key.Down:
+                OnArrowDown();
+                goto  handled;
             case Key.Back:
                 OnBackspace();
                 goto handled;
@@ -300,6 +306,51 @@ public class TextCanvas : Control
             Document.Words.Remove(_caretIndex);
     }
 
+    private void OnArrowUp()
+    {
+        var currentIndex = 0;
+        var previousLineStartIndex = 0;
+        for(var i = 0; i < _formattedLines.Count; i++)
+        {
+            var line =  _formattedLines[i];
+            if (_caretIndex >= currentIndex && _caretIndex <= (currentIndex + line.Length) && i != 0)
+            {
+                var caretInLineIndex = _caretIndex - currentIndex;
+                _caretIndex = Math.Min(previousLineStartIndex + caretInLineIndex, previousLineStartIndex + _formattedLines[i - 1].Length - 1);
+                return;
+            }
+            if (_caretIndex >= currentIndex && _caretIndex <= (currentIndex + line.Length) && i == 0)
+            {
+                _caretIndex = 0;
+                return;
+            }
+            previousLineStartIndex = currentIndex;
+            currentIndex += line.Length;
+        }
+    }
+
+    private void OnArrowDown()
+    {
+        var currentIndex = 0;
+        for (var i = 0; i < _formattedLines.Count; i++)
+        {
+            var line = _formattedLines[i];
+            if (_caretIndex >= currentIndex && _caretIndex <= (currentIndex + line.Length) && i != _formattedLines.Count - 1)
+            {
+                var caretInLineIndex = _caretIndex - currentIndex;
+                currentIndex += line.Length;
+                _caretIndex =  Math.Min(currentIndex + caretInLineIndex,currentIndex + _formattedLines[i + 1].Length - 1);
+                return;
+            }
+            if (i == _formattedLines.Count - 1)
+            {
+                _caretIndex = Document.Words.Length - 1;
+                return;
+            }
+            currentIndex += line.Length;
+        }
+    }
+
     public void Cut()
     {
         // Copy();
@@ -331,7 +382,7 @@ public class TextCanvas : Control
             InsertText(text);
     }
 
-    private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument document)
+    private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)
         => document ?? new LevisDocument();
 
     private void OnDocumentContentChanged(object? sender, EventArgs eventArgs)
