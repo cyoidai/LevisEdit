@@ -1,0 +1,40 @@
+<ContextMenu
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="LevisEdit.UI.Controls.DocumentContextMenu"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    xmlns:doc="using:LevisEdit.Document"
+    x:Name="m_root"
+>
+    <ContextMenu.Resources>
+        <Thickness x:Key="MenuInputGestureTextMargin">0</Thickness>
+        <DataTemplate x:Key="StyleBoxTemplate" x:DataType="doc:IStyle">
+            <Border
+                Width="180"
+                Height="32"
+                Padding="6,2"
+                CornerRadius="3"
+                BorderThickness="1"
+                BorderBrush="#D0D0D0"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                ClipToBounds="True"
+            >
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <local:StylePreview Style="{Binding }" />
+                </Viewbox>
+            </Border>
+        </DataTemplate>
+    </ContextMenu.Resources>
+    <MenuItem
+        x:Name="m_styleDropdown"
+        HeaderTemplate="{StaticResource StyleBoxTemplate}"
+        ItemTemplate="{StaticResource StyleBoxTemplate}"
+        ItemsSource="{Binding #m_root.Document.Styles}"
+        Click="SelectStyle"
+        SubmenuOpened="LimitStyleListHeight"
+    />
+    <Separator x:Name="m_styleSeparator" />
+    <MenuItem Header="_New Style">
+        <MenuItem Header="_Text Style" Click="NewTextStyle" />
+    </MenuItem>
+</ContextMenu>

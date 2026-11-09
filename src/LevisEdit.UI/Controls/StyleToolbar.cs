@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using LevisEdit.Document;
 
@@ -30,12 +29,8 @@ public partial class StyleToolbar : UserControl
 
     private void ShowStyleEditor(IStyle? style)
     {
-        if (Document is null)
-            return;
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            if (desktop.MainWindow is not null)
-                _ = new StyleEditor() { Document = Document, SelectedStyle = style }
-                    .ShowDialog(desktop.MainWindow);
+        if (Document is not null)
+            StyleEditor.Open(Document, style);
     }
 
     public IStyle? SelectedStyle

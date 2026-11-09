@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using DynamicData;
 using DynamicData.Binding;
@@ -96,6 +97,12 @@ public partial class StyleEditor : DialogBase, IDisposable
     {
         if (m_stylesList.SelectedItem is IStyle style && Document is not null)
             ConfirmDeleteStyle(this, Document, style);
+    }
+
+    public static void Open(LevisDocument document, IStyle? style = null)
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
+            _ = new StyleEditor() { Document = document, SelectedStyle = style }.ShowDialog(desktop.MainWindow);
     }
 
     public static void ConfirmDeleteStyle(Window owner, LevisDocument document, IStyle style)
