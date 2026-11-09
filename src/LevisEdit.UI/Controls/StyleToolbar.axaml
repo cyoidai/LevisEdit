@@ -15,21 +15,34 @@
         Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
         BoxShadow="0 1 3 0 #20000000"
     >
-        <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto" ColumnSpacing="4">
-            <local:StyleGallery
-                Grid.Column="0"
-                x:Name="m_styleGallery"
-                Document="{Binding #m_root.Document}"
-                SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
-            />
-            <Button Grid.Column="1" VerticalAlignment="Stretch" Click="OpenStyleEditor">
-                <Grid RowDefinitions="*,Auto" RowSpacing="2">
-                    <Viewbox>
-                        <PathIcon Grid.Row="0" Data="{StaticResource mui_Style}" Width="24" Height="24" />
-                    </Viewbox>
-                    <TextBlock Grid.Row="1" Text="Style Editor" />
-                </Grid>
+        <DockPanel>
+            <Button
+                DockPanel.Dock="Right"
+                VerticalAlignment="Top"
+                Margin="4,0,0,0"
+                Padding="4"
+                Background="Transparent"
+                ToolTip.Tip="Hide Toolbar"
+                Click="Hide"
+            >
+                <PathIcon Data="{StaticResource mui_Close}" Width="12" Height="12" />
             </Button>
-        </Grid>
+            <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                <local:StyleGallery
+                    Grid.Column="0"
+                    x:Name="m_styleGallery"
+                    Document="{Binding #m_root.Document}"
+                    SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
+                />
+                <Button Grid.Column="1" VerticalAlignment="Stretch" Click="OpenStyleEditor">
+                    <Grid RowDefinitions="*,Auto" RowSpacing="2">
+                        <Viewbox>
+                            <PathIcon Grid.Row="0" Data="{StaticResource mui_Style}" Width="24" Height="24" />
+                        </Viewbox>
+                        <TextBlock Grid.Row="1" Text="Style Editor" />
+                    </Grid>
+                </Button>
+            </Grid>
+        </DockPanel>
     </Border>
 </UserControl>

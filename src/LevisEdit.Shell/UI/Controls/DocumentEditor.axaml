@@ -10,7 +10,7 @@
         <controls:StyleToolbar
             Grid.Row="0"
             ZIndex="1"
-            IsVisible="{Binding #m_root.IsToolbarVisible}"
+            IsVisible="{Binding #m_root.IsToolbarVisible, Mode=TwoWay}"
             Document="{Binding #m_root.Document}"
             SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
         />

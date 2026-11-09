@@ -21,6 +21,9 @@ public partial class StyleToolbar : UserControl
         = AvaloniaProperty.Register<StyleToolbar, IStyle?>(
             nameof(SelectedStyle));
 
+    private void Hide(object? sender, RoutedEventArgs eventArgs)
+        => SetCurrentValue(IsVisibleProperty, false);
+
     private void OpenStyleEditor(object? sender, RoutedEventArgs eventArgs)
         => ShowStyleEditor(null);
 
