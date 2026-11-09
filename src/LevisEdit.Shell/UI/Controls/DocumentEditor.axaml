@@ -25,7 +25,7 @@
                     SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
                 />
             </ScrollViewer.ContextMenu>
-            <LayoutTransformControl>
+            <LayoutTransformControl PointerWheelChanged="LayoutTransform_OnPointerWheelChanged">
                 <LayoutTransformControl.LayoutTransform>
                     <ScaleTransform
                         ScaleX="{Binding #m_root.Zoom}"

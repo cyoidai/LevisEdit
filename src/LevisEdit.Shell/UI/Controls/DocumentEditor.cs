@@ -1,12 +1,15 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using LevisEdit.Document;
 
 namespace LevisEdit.Shell.UI.Controls;
 
 public partial class DocumentEditor : UserControl
 {
+    public const double DEFAULT_ZOOM = 1.0;
+
     public DocumentEditor()
     {
         InitializeComponent();
@@ -18,7 +21,44 @@ public partial class DocumentEditor : UserControl
         = AvaloniaProperty.Register<DocumentEditor, IStyle?>(nameof(SelectedStyleProperty));
     public static readonly StyledProperty<double> ZoomProperty
         = AvaloniaProperty.Register<DocumentEditor, double>(
-            nameof(Zoom), 1.0, coerce: CoerceZoom);
+            nameof(Zoom), DEFAULT_ZOOM, coerce: CoerceZoom);
+
+    private void LayoutTransform_OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if ((e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            e.Delta.Deconstruct(out double x, out double y);
+            if (y > 0) ZoomIn();
+            if (y < 0) ZoomOut();
+            e.Handled = true;
+        }
+        else
+            base.OnPointerWheelChanged(e);
+    }
+
+    public void ZoomIn() => Zoom += 0.25;
+    public void ZoomOut() => Zoom -= 0.25;
+    public void ZoomReset() => Zoom = DEFAULT_ZOOM;
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyModifiers == KeyModifiers.Control)
+        {
+            switch (e.Key)
+            {
+            case Key.OemPlus:
+                ZoomIn();
+                goto handled;
+            case Key.OemMinus:
+                ZoomOut();
+                goto handled;
+            }
+        }
+        base.OnKeyDown(e);
+        return;
+    handled:
+        e.Handled = true;
+    }
 
     public LevisDocument? Document
     {
