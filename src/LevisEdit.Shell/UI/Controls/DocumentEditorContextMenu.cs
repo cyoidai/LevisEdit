@@ -72,4 +72,10 @@ public partial class DocumentEditorContextMenu : ContextMenu
         Document.AddStyle(style);
         StyleEditor.Open(Document, style);
     }
+
+    private void OpenStyleEditor(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (Document is not null)
+            StyleEditor.Open(Document);
+    }
 }

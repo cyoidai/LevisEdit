@@ -37,4 +37,5 @@
     <MenuItem Header="_New Style">
         <MenuItem Header="_Text Style" Click="NewTextStyle" />
     </MenuItem>
+    <MenuItem Header="Style _Editor" Click="OpenStyleEditor" />
 </ContextMenu>
