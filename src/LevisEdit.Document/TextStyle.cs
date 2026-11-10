@@ -31,6 +31,26 @@ public class TextStyle : BaseStyle
     private Color _highlightColor = Color.Empty;
     private Color _textColor = Color.Empty;
 
+    public TextStyle(TextStyle style)
+    {
+        Name = style.Name+"(Copy)";
+        FontFamily = style.FontFamily;
+        FontSize = style.FontSize;
+        TextAlignment = style.TextAlignment;
+        IsBold = style.IsBold;
+        IsItalic = style.IsItalic;
+        IsUnderline = style.IsUnderline;
+        IsSubscript = style.IsSubscript;
+        IsSuperscript = style.IsSuperscript;
+        IsStrikethrough = style.IsStrikethrough;
+        HighlightColor = style.HighlightColor;
+        TextColor = style.TextColor;
+        SpaceAbove = style.SpaceAbove;
+        SpaceBelow = style.SpaceBelow;
+        HighlightColor = style.HighlightColor;
+        LineSpacing = style.LineSpacing;
+    }
+
     public TextStyle(string name = "")
         : base(name)
     {}

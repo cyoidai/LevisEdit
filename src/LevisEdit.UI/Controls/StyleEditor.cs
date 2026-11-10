@@ -100,6 +100,19 @@ public partial class StyleEditor : DialogBase, IDisposable
             ConfirmDeleteStyle(this, Document, style);
     }
     
+    private void CopyStyle(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_stylesList.SelectedItem is IStyle style && Document is not null)
+        {
+            IStyle copy = style switch
+            {
+                TextStyle => new TextStyle((TextStyle)style),
+                null => throw new NotImplementedException()
+            };
+            Document.AddStyle(copy);
+        }
+    }
+    
     private static Window GetActiveWindow()
     {
         Window? owner = null;
