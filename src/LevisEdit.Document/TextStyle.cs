@@ -31,6 +31,14 @@ public class TextStyle : BaseStyle
     private Color _highlightColor = Color.Empty;
     private Color _textColor = Color.Empty;
 
+    public TextStyle()
+        : base(string.Empty)
+    {}
+
+    public TextStyle(string name)
+        : base(name)
+    {}
+
     public TextStyle(TextStyle style)
     {
         Name = style.Name+"(Copy)";
@@ -50,10 +58,6 @@ public class TextStyle : BaseStyle
         HighlightColor = style.HighlightColor;
         LineSpacing = style.LineSpacing;
     }
-
-    public TextStyle(string name = "")
-        : base(name)
-    {}
 
     public string FontFamily
     {
