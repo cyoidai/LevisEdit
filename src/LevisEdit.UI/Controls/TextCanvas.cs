@@ -4,11 +4,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
-using Avalonia.Styling;
 using Avalonia.VisualTree;
 using LevisEdit.Document;
 using IStyle = LevisEdit.Document.IStyle;
 using Avalonia.Input.Platform;
+using Avalonia.Threading;
 
 namespace LevisEdit.UI.Controls;
 
@@ -17,6 +17,8 @@ public class TextCanvas : Control
     private readonly List<TextLine> _formattedLines = new List<TextLine>();
     private int _caretIndex;
     private double _lastFormatWidth = -1;
+    private readonly DispatcherTimer _cursorBlinkTimer;
+    private bool _isCursorVisible = true;
 
     public TextCanvas()
     {
@@ -24,6 +26,18 @@ public class TextCanvas : Control
         ActualThemeVariantChanged += OnThemeChanged;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
         SelectedStyleProperty.Changed.AddClassHandler<TextCanvas>(OnSelectedStyleChanged);
+        
+        _cursorBlinkTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(500)
+        };
+        _cursorBlinkTimer.Tick += (_, _) =>
+        {
+            _isCursorVisible = !_isCursorVisible;
+            InvalidateVisual();
+        };
+        GotFocus += (_, _) => { _isCursorVisible = true; _cursorBlinkTimer.Start(); };
+        LostFocus += (_, _) => { _cursorBlinkTimer.Stop(); InvalidateVisual(); };
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -110,6 +124,8 @@ public class TextCanvas : Control
 
     private void DrawCursor(DrawingContext context, double caretX,  double caretTop, double caretBottom)
     {
+        if (!_isCursorVisible) return;
+        
         var caretPen = new Pen(Brushes.Blue, 2.5);
         Point top = new Point(caretX,  caretTop);
         Point bottom = new Point(caretX, caretBottom);
@@ -228,7 +244,7 @@ public class TextCanvas : Control
         _caretIndex += text.Length;
         _lastFormatWidth = -1;
         InvalidateMeasure();
-        InvalidateVisual();
+        ResetCaretBlink();
         return true;
     }
 
@@ -280,7 +296,7 @@ public class TextCanvas : Control
         return;
     handled:
         e.Handled = true;
-        InvalidateVisual();
+        ResetCaretBlink();
     }
 
     private void OnBackspace()
@@ -373,6 +389,14 @@ public class TextCanvas : Control
         string? text = clipboard.TryGetTextAsync().Result;
         if (text is not null)
             InsertText(text);
+    }
+    
+    private void ResetCaretBlink()
+    {
+        _isCursorVisible = true;
+        _cursorBlinkTimer.Stop();
+        _cursorBlinkTimer.Start();
+        InvalidateVisual();
     }
 
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)
