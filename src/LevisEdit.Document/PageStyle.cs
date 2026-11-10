@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LevisEdit.Document.Converters;
 
 namespace LevisEdit.Document;
 
@@ -6,6 +8,7 @@ public class PageStyle : ObservableObject
 {
     private Margin m_margin = new(32.0);
 
+    [JsonConverter(typeof(MarginJsonConverter))]
     public Margin Margin
     {
         get => m_margin;

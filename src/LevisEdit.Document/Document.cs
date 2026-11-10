@@ -22,7 +22,7 @@ public class LevisDocument
     private uint _styleIdCounter = 0;
     public enum StorageFormat { Binary, JSON }
     private StorageFormat _storageFormat;
-    private readonly PageStyle _pageStyle = new();
+    private PageStyle _pageStyle = new();
 
     /// <summary>
     /// Creates a new blank temporary Levis document.
@@ -165,7 +165,11 @@ public class LevisDocument
         set => _storageFormat = value;
     }
 
-    public PageStyle PageStyle => _pageStyle;
+    public PageStyle PageStyle
+    {
+        get => _pageStyle;
+        set => _pageStyle = value;
+    }
 
     /// <summary>
     /// Helper functions to turn a JSON string into a document
@@ -251,9 +255,9 @@ public class LevisDocument
     private void DeJsonifyDocument(string json)
     {
         JsonObject root = AsObject(JsonNode.Parse(json), "document root");
-        if (root.Count != 2)
-            throw new InvalidDataException("Document must have exactly the properties \"styles\" and \"words\"");
-
+        _pageStyle =
+            JsonSerializer.Deserialize<PageStyle>(AsObject(GetRequired(root, "pageStyle"), "\"pageStyle\""))
+            ?? throw new InvalidDataException("Missing or invalid page style information");
         GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""));
         GetJsonWords(AsArray(GetRequired(root, "words"), "\"words\""));
     }
@@ -296,8 +300,10 @@ public class LevisDocument
 
     private string JsonifyDocument()
     {
-        var root = new JsonObject();
-
+        JsonObject root = new()
+        {
+            ["pageStyle"] = JsonSerializer.SerializeToNode(_pageStyle, JsonOptions)
+        };
         JsonifyStyles(root);
         JsonifyWords(root);
         return root.ToJsonString(JsonOptions);

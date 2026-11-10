@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace LevisEdit.Document;
+namespace LevisEdit.Document.Converters;
 
 /// <summary>
 /// Serializes a <see cref="Color"/> as an "#AARRGGBB" hex string. The default
