@@ -96,7 +96,7 @@ public class TextCanvas : Control
 
         if (_formattedLines.Count == 0)
         {
-            DrawCursor(context, 0, currentY, caretSize);
+            DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
         }
 
         foreach (var line in _formattedLines)
@@ -106,8 +106,8 @@ public class TextCanvas : Control
             if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
             {
                 var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
-                var caretTop = currentY + (line.Baseline - caretSize);
-                DrawCursor(context, caretX, caretTop, currentY + line.Baseline);
+                var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
+                DrawCursor(context, caretX, caretTop, currentY + line.Baseline + (caretSize * 0.1));
             }
 
             currentY += line.Height;
