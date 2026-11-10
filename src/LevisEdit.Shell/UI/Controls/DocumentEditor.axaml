@@ -39,6 +39,8 @@
                     Margin="8"
                     BoxShadow="0 10 15 -3 #20000000, 0 4 6 -4 #20000000"
                     HorizontalAlignment="Center"
+                    Padding="{Binding #m_root.Document.PageStyle.Margin, Converter={x:Static local:DocumentEditor.PageMarginConverter}}"
+                    Background="{Binding #m_root.PageBackgroundColor}"
                 >
                     <controls:TextCanvas
                         x:Name="m_textCanvas"

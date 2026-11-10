@@ -73,14 +73,7 @@ public class TextCanvas : Control
 
     public override void Render(DrawingContext context)
     {
-        if (ActualThemeVariant == ThemeVariant.Dark)
-        {
-            context.FillRectangle(new SolidColorBrush(Color.Parse("#212121")), new Rect(0, 0, Bounds.Width, Bounds.Height));
-        }
-        else
-        {
-            context.FillRectangle(Brushes.White, new Rect(0, 0, Bounds.Width, Bounds.Height));
-        }
+        context.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, Bounds.Height));
 
         double currentY = 0;
         int lineStartTextIndex = 0;

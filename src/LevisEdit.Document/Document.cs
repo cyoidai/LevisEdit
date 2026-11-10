@@ -22,6 +22,7 @@ public class LevisDocument
     private uint _styleIdCounter = 0;
     public enum StorageFormat { Binary, JSON }
     private StorageFormat _storageFormat;
+    private readonly PageStyle _pageStyle = new();
 
     /// <summary>
     /// Creates a new blank temporary Levis document.
@@ -163,6 +164,8 @@ public class LevisDocument
         get => _storageFormat;
         set => _storageFormat = value;
     }
+
+    public PageStyle PageStyle => _pageStyle;
 
     /// <summary>
     /// Helper functions to turn a JSON string into a document

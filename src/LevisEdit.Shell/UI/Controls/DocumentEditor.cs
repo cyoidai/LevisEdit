@@ -1,7 +1,9 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
+using Avalonia.Media;
 using LevisEdit.Document;
 
 namespace LevisEdit.Shell.UI.Controls;
@@ -13,6 +15,8 @@ public partial class DocumentEditor : UserControl
     public DocumentEditor()
     {
         InitializeComponent();
+        SetPageBackgroundColor();
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
     }
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
@@ -24,6 +28,16 @@ public partial class DocumentEditor : UserControl
             nameof(Zoom), DEFAULT_ZOOM, coerce: CoerceZoom);
     public static readonly StyledProperty<bool> IsToolbarVisibleProperty
         = AvaloniaProperty.Register<DocumentEditor, bool>(nameof(IsToolbarVisible), true);
+    public static readonly StyledProperty<IBrush> PageBackgroundColorProperty
+        = AvaloniaProperty.Register<DocumentEditor, IBrush>(nameof(PageBackgroundColor));
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
+    private void SetPageBackgroundColor()
+    {
+        PageBackgroundColor = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light
+            ? Brushes.White
+            : new SolidColorBrush(Color.Parse("#212121"));
+    }
 
     private void LayoutTransform_OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
@@ -69,6 +83,10 @@ public partial class DocumentEditor : UserControl
         e.Handled = true;
     }
 
+    public static readonly IValueConverter PageMarginConverter
+        = new FuncValueConverter<Margin, Thickness>(m
+            => new Thickness(m.Left, m.Top, m.Right, m.Bottom));
+
     public LevisDocument? Document
     {
         get => GetValue(DocumentProperty);
@@ -99,4 +117,10 @@ public partial class DocumentEditor : UserControl
     }
 
     public void ToggleToolbar() => IsToolbarVisible = !IsToolbarVisible;
+
+    public IBrush PageBackgroundColor
+    {
+        get => GetValue(PageBackgroundColorProperty);
+        private set => SetValue(PageBackgroundColorProperty, value);
+    }
 }
