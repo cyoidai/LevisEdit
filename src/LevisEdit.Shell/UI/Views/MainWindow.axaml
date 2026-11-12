@@ -139,15 +139,18 @@
                 </Button>
             </StackPanel>
         </Grid>
-        <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedMainContentPage}">
-            <Carousel.Items>
-                <controls:GetStarted
-                    VerticalAlignment="Center"
-                    NewDocument="{Binding NewCommand}"
-                    OpenDocument="{Binding OpenCommand}"
-                />
-                <local:DocumentEditor x:Name="m_documentEditor" Document="{Binding Document}" />
-            </Carousel.Items>
-        </Carousel>
+        <Grid Grid.Row="1">
+            <controls:GetStarted
+                VerticalAlignment="Center"
+                NewDocument="{Binding NewCommand}"
+                OpenDocument="{Binding OpenCommand}"
+                IsVisible="{Binding IsWelcomeVisible}"
+            />
+            <local:DocumentEditor
+                x:Name="m_documentEditor"
+                Document="{Binding Document}"
+                IsVisible="{Binding IsEditorVisible}"
+            />
+        </Grid>
     </Grid>
 </Window>
