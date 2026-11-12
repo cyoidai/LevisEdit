@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Media;
 using LevisEdit.Document;
+using LevisEdit.UI;
 
 namespace LevisEdit.Shell.UI.Controls;
 
@@ -15,6 +16,7 @@ public partial class DocumentEditor : UserControl
     public DocumentEditor()
     {
         InitializeComponent();
+        DocumentProperty.Changed.AddClassHandler<DocumentEditor>(OnDocumentChanged);
         SetPageBackgroundColor();
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
     }
@@ -34,6 +36,12 @@ public partial class DocumentEditor : UserControl
     private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
     private void SetPageBackgroundColor()
     {
+        if (Document is not null)
+            if (!Document.PageStyle.Color.IsEmpty)
+            {
+                PageBackgroundColor = new SolidColorBrush(Utils.ToAvaloniaColor(Document.PageStyle.Color));
+                return;
+            }
         PageBackgroundColor = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light
             ? Brushes.White
             : new SolidColorBrush(Color.Parse("#212121"));
@@ -86,6 +94,11 @@ public partial class DocumentEditor : UserControl
     public static readonly IValueConverter PageMarginConverter
         = new FuncValueConverter<Margin, Thickness>(m
             => new Thickness(m.Left, m.Top, m.Right, m.Bottom));
+
+    private void OnDocumentChanged(DocumentEditor control, AvaloniaPropertyChangedEventArgs e)
+    {
+        SetPageBackgroundColor();
+    }
 
     public LevisDocument? Document
     {
