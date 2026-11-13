@@ -45,7 +45,7 @@ public class DocumentManager
             if (!m_document.IsTemporary && m_document.Path == fullPath)
                 return m_document;
         Close();
-        m_document = new LevisDocument(fullPath);
+        m_document = DocumentJsonConverter.Read(path);
         DocumentOpened?.Invoke(this, m_document);
         return m_document;
     }

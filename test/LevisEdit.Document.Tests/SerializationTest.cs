@@ -36,7 +36,7 @@ public static class SerializationTest
             document.Path = path;
             document.Write();
 
-            LevisDocument loaded = new(path);
+            LevisDocument loaded = DocumentJsonConverter.Read(path);
 
             Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
             for (int i = 0; i < document.Styles.Count; i++)
@@ -70,7 +70,7 @@ public static class SerializationTest
             document.Path = path;
             document.Write();
 
-            LevisDocument loaded = new(path);
+            LevisDocument loaded = DocumentJsonConverter.Read(path);
 
             Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
             for (int i = 0; i < document.Styles.Count; i++)
@@ -107,7 +107,7 @@ public static class SerializationTest
             document.Write();
             byte[] first = File.ReadAllBytes(path);
 
-            new LevisDocument(path).Write();
+            DocumentJsonConverter.Read(path).Write();
 
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
         }
@@ -128,7 +128,7 @@ public static class SerializationTest
             document.Write();
             byte[] first = File.ReadAllBytes(path);
 
-            new LevisDocument(path).Write();
+            DocumentJsonConverter.Read(path).Write();
 
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
         }
@@ -154,7 +154,7 @@ public static class SerializationTest
             document.Path = path;
             document.Write();
 
-            LevisDocument loaded = new(path);
+            LevisDocument loaded = DocumentJsonConverter.Read(path);
             Assert.That(loaded.Styles.Select(s => (s.Id, s.Name)), Is.EqualTo(new[] { (1u, "B") }));
 
             TextStyle d = new("D");
@@ -176,7 +176,7 @@ public static class SerializationTest
             LevisDocument document = new() { Path = path };
             document.Write();
 
-            LevisDocument loaded = new(path);
+            LevisDocument loaded = DocumentJsonConverter.Read(path);
             Assert.That(loaded.Styles, Is.Empty);
             Assert.That(loaded.Words, Is.Empty);
             TextStyle style = new("First");
@@ -226,7 +226,7 @@ public static class SerializationTest
         try
         {
             File.WriteAllText(path, json);
-            Assert.That(() => new LevisDocument(path), Throws.Exception, description);
+            Assert.That(() => DocumentJsonConverter.Read(path), Throws.Exception, description);
         }
         finally
         {
@@ -241,7 +241,7 @@ public static class SerializationTest
         try
         {
             File.WriteAllText(path, $$"""{"styles":[{{ValidStyle}}],"words":[{"type":"text","text":"x","styleId":0}]}""");
-            LevisDocument loaded = new(path);
+            LevisDocument loaded = DocumentJsonConverter.Read(path);
             Assert.That(loaded.Words.Single().Style, Is.SameAs(loaded.Styles.Single()));
         }
         finally

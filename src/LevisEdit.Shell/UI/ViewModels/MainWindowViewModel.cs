@@ -11,9 +11,23 @@ namespace LevisEdit.Shell.UI.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    public bool IsWelcomeVisible => Document is null;
+    public bool IsEditorVisible => Document is not null;
     private readonly DocumentManager m_documentManager;
     public enum MainContentPage { Welcome, Editor }
-    [ObservableProperty] private MainContentPage m_selectedMainContentPage;
+    private MainContentPage m_selectedMainContentPage;
+    public MainContentPage SelectedMainContentPage
+    {
+        get => m_selectedMainContentPage;
+        set
+        {
+            if (value == MainContentPage.Editor && Document is null)
+            {
+                return;
+            }
+            SetProperty(ref m_selectedMainContentPage, value);
+        }
+    }
     [ObservableProperty] private LevisDocument? m_document = null;
     [ObservableProperty] private string m_title = CoreApplication.ApplicationName;
 
@@ -34,6 +48,8 @@ public partial class MainWindowViewModel : ViewModelBase
         document.PathChanged += OnDocumentPathChanged;
         document.IsDirtyChanged += OnDocumentIsDirtyChanged;
         SelectedMainContentPage = MainContentPage.Editor;
+        OnPropertyChanged(nameof(IsWelcomeVisible));
+        OnPropertyChanged(nameof(IsEditorVisible));
     }
 
     private void OnDocumentClosed(object? sender, LevisDocument document)
@@ -43,6 +59,8 @@ public partial class MainWindowViewModel : ViewModelBase
         document.IsDirtyChanged -= OnDocumentIsDirtyChanged;
         SetWindowTitle();
         SelectedMainContentPage = MainContentPage.Welcome;
+        OnPropertyChanged(nameof(IsWelcomeVisible));
+        OnPropertyChanged(nameof(IsEditorVisible));
     }
 
     private void OnDocumentPathChanged(object? sender, string path) => SetWindowTitle();

@@ -99,7 +99,20 @@ public partial class StyleEditor : DialogBase, IDisposable
         if (m_stylesList.SelectedItem is IStyle style && Document is not null)
             ConfirmDeleteStyle(this, Document, style);
     }
-    
+
+    private void CopyStyle(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (m_stylesList.SelectedItem is IStyle style && Document is not null)
+        {
+            IStyle copy = style switch
+            {
+                TextStyle => new TextStyle((TextStyle)style),
+                null => throw new NotImplementedException()
+            };
+            Document.AddStyle(copy);
+        }
+    }
+
     private static Window GetActiveWindow()
     {
         Window? owner = null;
@@ -109,7 +122,7 @@ public partial class StyleEditor : DialogBase, IDisposable
             throw new InvalidOperationException("Cannot find active window");
         return owner;
     }
-    
+
     /// <summary>
     /// Copies styles from a user-selected chosen document and adds them to
     /// the currently opened document.
@@ -121,7 +134,7 @@ public partial class StyleEditor : DialogBase, IDisposable
     /// <returns></returns>
     public async Task<bool> ImportStylesAsync(bool ignoreSameName)
     {
-
+        if (Document is null) return false;
         FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
         Window owner = GetActiveWindow();
         IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
@@ -134,7 +147,7 @@ public partial class StyleEditor : DialogBase, IDisposable
         if (files.Count >= 1)
         {
             IStorageFile file = files.First();
-                LevisDocument temp = new LevisDocument(file.Path.LocalPath);
+                LevisDocument temp = DocumentJsonConverter.Read(file.Path.LocalPath);
                 foreach (IStyle style in temp.Styles)
                 {
                     if (Document.Styles.Any(s => s.Name == style.Name))
@@ -148,15 +161,15 @@ public partial class StyleEditor : DialogBase, IDisposable
         }
         return false;
     }
-    
+
     private async void ImportStyles(object? sender, RoutedEventArgs e)
     {
-        await ImportStylesAsync(false);
+        await ImportStylesAsync(ignoreSameName: false);
     }
-    
+
     private async void ImportUniqueStyles(object? sender, RoutedEventArgs e)
     {
-        await ImportStylesAsync(true);
+        await ImportStylesAsync(ignoreSameName: true);
     }
 
     public static void Open(LevisDocument document, IStyle? style = null)
