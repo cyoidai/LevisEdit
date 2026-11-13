@@ -60,7 +60,7 @@ public static class DocumentTest
             document.Text = "hello world";
             document.Write();
 
-            LevisDocument document1 = new LevisDocument(document.Path);
+            LevisDocument document1 = DocumentJsonConverter.Read(document.Path);
             Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
         finally
@@ -81,7 +81,7 @@ public static class DocumentTest
             document.Text = "hello world";
             document.Write();
 
-            LevisDocument document1 = new LevisDocument(document.Path);
+            LevisDocument document1 = DocumentJsonConverter.Read(path);
             Assert.That(document1.Text, Is.EqualTo("hello world"));
         }
         finally
