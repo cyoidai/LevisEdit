@@ -81,6 +81,39 @@ public class TextCanvas : Control
             _formattedLines.Add(line);
             currentCharacterIndex += line.Length + line.NewLineLength;
         }
+        
+        if (totalTextLength > 0)
+        {
+            bool endsWithNewline = false;
+            if (Document.Words.Length > 0)
+            {
+                if (Document.Words.Text[Document.Words.Length - 1] is '\n')
+                {
+                    endsWithNewline = true;
+                }
+            }
+
+            if (endsWithNewline)
+            {
+                TextLine emptyLine = formatter.FormatLine(
+                    source,
+                    totalTextLength,
+                    formatWidth,
+                    new GenericTextParagraphProperties(
+                        FlowDirection.LeftToRight,
+                        textAlignment: Avalonia.Media.TextAlignment.Left,
+                        firstLineInParagraph: false,
+                        alwaysCollapsible: false,
+                        defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 16, foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
+                        textWrapping: TextWrapping.Wrap,
+                        lineHeight: 0,
+                        indent: 0,
+                        letterSpacing: 0
+                    )
+                )!;
+                _formattedLines.Add(emptyLine);
+            }
+        }
 
         InvalidateVisual();
     }
@@ -106,11 +139,16 @@ public class TextCanvas : Control
             DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
         }
 
+        var lineIndex = 0;
         foreach (var line in _formattedLines)
         {
             line.Draw(context, new Point(0, currentY));
-            var lineEndTextIndex = lineStartTextIndex + line.Length;
-            if (IsFocused && _caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
+            var lineEndTextIndex = lineStartTextIndex + line.Length + line.NewLineLength;
+            bool isLastLine = lineIndex == _formattedLines.Count - 1;
+            bool isCaretInLine = isLastLine
+                ? (_caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
+                : (_caretIndex >= lineStartTextIndex && _caretIndex < lineEndTextIndex);
+            if (IsFocused && isCaretInLine)
             {
                 var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
                 var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
@@ -118,7 +156,8 @@ public class TextCanvas : Control
             }
 
             currentY += line.Height;
-            lineStartTextIndex += line.Length;
+            lineStartTextIndex += line.Length + line.NewLineLength;
+            lineIndex++;
         }
     }
 
@@ -199,7 +238,7 @@ public class TextCanvas : Control
             }
 
             currentY += line.Height;
-            lineStartTextIndex += line.Length;
+            lineStartTextIndex += line.Length + line.NewLineLength;
         }
 
         if (_formattedLines.Count > 0)
@@ -243,7 +282,9 @@ public class TextCanvas : Control
         }
         _caretIndex += text.Length;
         _lastFormatWidth = -1;
+        System.Diagnostics.Debug.WriteLine($"Caret: {_caretIndex}, DocLength: {Document.Words.Length}");
         InvalidateMeasure();
+        UpdateLayout();
         ResetCaretBlink();
         return true;
     }
@@ -291,6 +332,21 @@ public class TextCanvas : Control
             case Key.Enter:
                 InsertText("\n");
                 goto handled;
+            case Key.Tab:
+                InsertText("    ");
+                goto handled;
+            case Key.Home:
+                OnHome();
+                goto handled;
+            case Key.End:
+                OnEnd();
+                goto handled;
+            case Key.PageUp:
+                MoveToPreviousParagraph();
+                goto handled;
+            case Key.PageDown:
+                MoveToNextParagraph();
+                goto handled;
         }
         base.OnKeyDown(e);
         return;
@@ -322,19 +378,21 @@ public class TextCanvas : Control
         for(var i = 0; i < _formattedLines.Count; i++)
         {
             var line =  _formattedLines[i];
-            if (_caretIndex >= currentIndex && _caretIndex <= (currentIndex + line.Length) && i != 0)
+            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length) && i != 0)
             {
                 var caretInLineIndex = _caretIndex - currentIndex;
                 _caretIndex = Math.Min(previousLineStartIndex + caretInLineIndex, previousLineStartIndex + _formattedLines[i - 1].Length - 1);
+                SetSelectedStyleToStyleAtCaret();
                 return;
             }
-            if (_caretIndex >= currentIndex && _caretIndex <= (currentIndex + line.Length) && i == 0)
+            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length) && i == 0)
             {
                 _caretIndex = 0;
+                SetSelectedStyleToStyleAtCaret();
                 return;
             }
             previousLineStartIndex = currentIndex;
-            currentIndex += line.Length;
+            currentIndex += line.Length + line.NewLineLength;
         }
     }
 
@@ -344,20 +402,150 @@ public class TextCanvas : Control
         for (var i = 0; i < _formattedLines.Count; i++)
         {
             var line = _formattedLines[i];
-            if (_caretIndex >= currentIndex && _caretIndex <= (currentIndex + line.Length) && i != _formattedLines.Count - 1)
+            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length) && i != _formattedLines.Count - 1)
             {
                 var caretInLineIndex = _caretIndex - currentIndex;
                 currentIndex += line.Length;
                 _caretIndex =  Math.Min(currentIndex + caretInLineIndex,currentIndex + _formattedLines[i + 1].Length - 1);
+                SetSelectedStyleToStyleAtCaret();
                 return;
             }
             if (i == _formattedLines.Count - 1)
             {
                 _caretIndex = Document.Words.Length - 1;
+                SetSelectedStyleToStyleAtCaret();
                 return;
             }
-            currentIndex += line.Length;
+            currentIndex += line.Length + line.NewLineLength;
         }
+    }
+    
+    private void OnHome()
+    {
+        var currentIndex = 0;
+        foreach (var line in  _formattedLines)
+        {
+            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length))
+            {
+                _caretIndex = currentIndex;
+                SetSelectedStyleToStyleAtCaret();
+                return;
+            }
+            currentIndex += line.Length + line.NewLineLength;
+        }
+    }
+
+    private void OnEnd()
+    {
+        var currentIndex = 0;
+        foreach(var line in  _formattedLines)
+        {
+            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length))
+            {
+                _caretIndex = currentIndex +  line.Length;
+                SetSelectedStyleToStyleAtCaret();
+                return;
+            }
+            currentIndex += line.Length + line.NewLineLength;
+        }
+    }
+
+    private void MoveToNextParagraph()
+    {
+        if (_formattedLines.Count == 0) return;
+
+        var currentLineIndex = GetCurrentLineIndex();
+        if (currentLineIndex == _formattedLines.Count - 1)
+        {
+            _caretIndex = Document.Words.Length;
+            return;
+        }
+        var targetLineIndex = _formattedLines.Count - 1;
+        var foundBlankLine = false;
+        for (var i = currentLineIndex; i < _formattedLines.Count; i++)
+        {
+            if (IsBlankLine(_formattedLines[i]))
+            {
+                foundBlankLine = true;
+            }else if (foundBlankLine)
+            {
+                targetLineIndex = i;
+                break;
+            }
+        }
+        _caretIndex = GetIndexForLine(targetLineIndex, true);
+        SetSelectedStyleToStyleAtCaret();
+    }
+
+    private void MoveToPreviousParagraph()
+    {
+        if (_formattedLines.Count == 0) return;
+        
+        var currentLineIndex = GetCurrentLineIndex();
+        if (currentLineIndex == 0)
+        {
+            _caretIndex = 0;
+            return;
+        }
+        var targetLineIndex = 0;
+        var foundBlankLine =  false;
+        for (var i =  currentLineIndex; i >= 0; i--)
+        {
+            if (IsBlankLine(_formattedLines[i]))
+            {
+                foundBlankLine = true;
+            }else if (foundBlankLine)
+            {
+                targetLineIndex = i;
+                break;
+            }
+        }
+        _caretIndex = GetIndexForLine(targetLineIndex, false);
+        SetSelectedStyleToStyleAtCaret();
+    }
+
+    private bool IsBlankLine(TextLine line)
+    {
+        if (line.Length <= 1) return true;
+        return false;
+    }
+
+    private int GetCurrentLineIndex()
+    {
+        var currentIndex = 0;
+        for (int i = 0; i < _formattedLines.Count; i++)
+        {
+            var line = _formattedLines[i];
+            var lineEnd = currentIndex + line.Length + line.NewLineLength;
+        
+            bool isLastLine = i == _formattedLines.Count - 1;
+            bool isCaretInLine = isLastLine
+                ? (_caretIndex >= currentIndex && _caretIndex <= lineEnd)
+                : (_caretIndex >= currentIndex && _caretIndex < lineEnd);
+            
+            if (isCaretInLine)
+            {
+                return i;
+            }
+            currentIndex = lineEnd;
+        }
+
+        return 0;
+    }
+
+    private int GetIndexForLine(int targetLineIndex, bool position) //start = true, end = false
+    {
+        var currentIndex = 0;
+        for (var i = 0; i < targetLineIndex; i++)
+        {
+            currentIndex += _formattedLines[i].Length + _formattedLines[i].NewLineLength;
+        }
+
+        if (position)
+        {
+            return currentIndex;
+        }
+        return currentIndex +  _formattedLines[targetLineIndex].Length - 1;
     }
 
     public void Cut()
