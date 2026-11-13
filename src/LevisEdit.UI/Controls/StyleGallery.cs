@@ -38,6 +38,8 @@ public partial class StyleGallery : UserControl
         = AvaloniaProperty.Register<StyleGallery, bool>(nameof(CanShowPreviousRow));
     public static readonly StyledProperty<bool> CanShowNextRowProperty
         = AvaloniaProperty.Register<StyleGallery, bool>(nameof(CanShowNextRow));
+    public static readonly StyledProperty<double> CompactWidthProperty
+        = AvaloniaProperty.Register<StyleGallery, double>(nameof(CompactWidth));
 
     public event EventHandler<IStyle>? EditStyleRequested;
 
@@ -89,6 +91,12 @@ public partial class StyleGallery : UserControl
         private set => SetValue(CanShowNextRowProperty, value);
     }
 
+    public double CompactWidth
+    {
+        get => GetValue(CompactWidthProperty);
+        private set => SetValue(CompactWidthProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -132,7 +140,16 @@ public partial class StyleGallery : UserControl
     {
         double contentHeight = Content is Control content ? content.DesiredSize.Height : 0;
         base.ArrangeOverride(new Size(finalSize.Width, Math.Max(finalSize.Height, contentHeight)));
+        UpdateCompactWidth(finalSize.Width);
         return finalSize;
+    }
+
+    private void UpdateCompactWidth(double width)
+    {
+        if (m_quickStyles.ItemsPanelRoot is not Panel panel)
+            return;
+        double widestStyle = panel.Children.Count == 0 ? 0 : panel.Children.Max(child => child.DesiredSize.Width);
+        CompactWidth = width - panel.Bounds.Width + widestStyle;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
