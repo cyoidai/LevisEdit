@@ -201,39 +201,51 @@ public class TextCanvas : Control
         base.OnPointerPressed(e);
         Focus();
 
-        Point mousePos = e.GetCurrentPoint(this).Position;
-        double docY = mousePos.Y + VerticalScrollOffset;
-        double currentY = 15;
-        int lineStartTextIndex = 0;
+        var mousePos = e.GetCurrentPoint(this).Position;
+        var docY = mousePos.Y;
+        double currentY = 0;
+        var lineStartTextIndex = 0;
 
         for (int i = 0; i < _formattedLines.Count; i++)
         {
-            TextLine line = _formattedLines[i];
-            double lineBottom = currentY + line.Height;
+            var line = _formattedLines[i];
+            var lineBottom = currentY + line.Height;
 
             if (i == 0 && docY < currentY)
             {
-                int newCaretIndex = 0;
+                var newCaretIndex = 0;
                 if (_caretIndex != newCaretIndex)
                     SetSelectedStyleToStyleAtCaret();
                 _caretIndex = newCaretIndex;
-                InvalidateVisual();
+                ResetCaretBlink();
                 e.Handled = true;
                 return;
             }
 
+            if (i == _formattedLines.Count - 1 && docY > currentY + line.Baseline + 5)
+            {
+                var newCaretIndex = Document.Words.Length;
+                if (_caretIndex != newCaretIndex)
+                    SetSelectedStyleToStyleAtCaret();
+                _caretIndex = newCaretIndex;
+                ResetCaretBlink();
+                e.Handled = true;
+                return;
+            }
+            
+
             if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
             {
-                double localX = Math.Max(0, mousePos.X);
+                var localX = Math.Max(0, mousePos.X);
                 localX = Math.Min(localX, line.WidthIncludingTrailingWhitespace);
 
                 CharacterHit hit = line.GetCharacterHitFromDistance(localX);
-                int newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
+                var newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
                 newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Words.Length);
                 if (_caretIndex != newCaretIndex)
                     SetSelectedStyleToStyleAtCaret();
                 _caretIndex = newCaretIndex;
-                InvalidateVisual();
+                ResetCaretBlink();
                 e.Handled = true;
                 return;
             }
@@ -246,7 +258,7 @@ public class TextCanvas : Control
         {
             _caretIndex = Math.Max(0, _caretIndex - 1);
             SetSelectedStyleToStyleAtCaret();
-            InvalidateVisual();
+            ResetCaretBlink();
             e.Handled = true;
         }
     }
