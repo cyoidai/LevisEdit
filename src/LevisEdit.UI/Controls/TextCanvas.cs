@@ -19,6 +19,7 @@ public class TextCanvas : Control
     private double _lastFormatWidth = -1;
     private readonly DispatcherTimer _cursorBlinkTimer;
     private bool _isCursorVisible = true;
+    private double? _cursorX;
 
     public TextCanvas()
     {
@@ -254,6 +255,7 @@ public class TextCanvas : Control
     {
         if (Document.Words.IsEmpty) return;
         int probe = Math.Max(0, _caretIndex - 1);
+        probe = Math.Min(probe, Document.Words.Length - 1);
         List<IWord> slice = Document.Words.Slice(probe, 1);
         if (slice.Count > 0)
             SelectedStyle = slice[0].Style;
@@ -318,10 +320,10 @@ public class TextCanvas : Control
                 SetSelectedStyleToStyleAtCaret();
                 goto handled;
             case Key.Up:
-                OnArrowUp();
+                OnCursorMoveVertical(-1);
                 goto handled;
             case Key.Down:
-                OnArrowDown();
+                OnCursorMoveVertical(1);
                 goto  handled;
             case Key.Back:
                 OnBackspace();
@@ -371,53 +373,23 @@ public class TextCanvas : Control
             Document.Words.Remove(_caretIndex);
     }
 
-    private void OnArrowUp()
+    private void OnCursorMoveVertical(int direction) //1 for down, -1 for up
     {
-        var currentIndex = 0;
-        var previousLineStartIndex = 0;
-        for(var i = 0; i < _formattedLines.Count; i++)
+        var currentLineIndex = GetCurrentLineIndex();
+        var targetLineIndex = currentLineIndex + direction;
+        if (targetLineIndex < 0 || targetLineIndex >= _formattedLines.Count) return;
+        var currentLine = _formattedLines[currentLineIndex];
+        var targetLine = _formattedLines[targetLineIndex];
+        if (_cursorX is null)
         {
-            var line =  _formattedLines[i];
-            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length) && i != 0)
-            {
-                var caretInLineIndex = _caretIndex - currentIndex;
-                _caretIndex = Math.Min(previousLineStartIndex + caretInLineIndex, previousLineStartIndex + _formattedLines[i - 1].Length - 1);
-                SetSelectedStyleToStyleAtCaret();
-                return;
-            }
-            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length) && i == 0)
-            {
-                _caretIndex = 0;
-                SetSelectedStyleToStyleAtCaret();
-                return;
-            }
-            previousLineStartIndex = currentIndex;
-            currentIndex += line.Length + line.NewLineLength;
+            var currentHit = new CharacterHit(_caretIndex);
+            _cursorX = currentLine.GetDistanceFromCharacterHit(currentHit);
         }
-    }
-
-    private void OnArrowDown()
-    {
-        var currentIndex = 0;
-        for (var i = 0; i < _formattedLines.Count; i++)
-        {
-            var line = _formattedLines[i];
-            if (_caretIndex >= currentIndex && _caretIndex < (currentIndex + line.Length) && i != _formattedLines.Count - 1)
-            {
-                var caretInLineIndex = _caretIndex - currentIndex;
-                currentIndex += line.Length;
-                _caretIndex =  Math.Min(currentIndex + caretInLineIndex,currentIndex + _formattedLines[i + 1].Length - 1);
-                SetSelectedStyleToStyleAtCaret();
-                return;
-            }
-            if (i == _formattedLines.Count - 1)
-            {
-                _caretIndex = Document.Words.Length - 1;
-                SetSelectedStyleToStyleAtCaret();
-                return;
-            }
-            currentIndex += line.Length + line.NewLineLength;
-        }
+        var targetHit = targetLine.GetCharacterHitFromDistance(_cursorX.Value);
+        var newCaretIndex = targetHit.FirstCharacterIndex + targetHit.TrailingLength;
+        var maxLineIndex = targetLine.FirstTextSourceIndex + targetLine.Length - targetLine.NewLineLength;
+        _caretIndex = Math.Min(newCaretIndex, maxLineIndex);
+        SetSelectedStyleToStyleAtCaret();
     }
     
     private void OnHome()
@@ -473,7 +445,7 @@ public class TextCanvas : Control
                 break;
             }
         }
-        _caretIndex = GetIndexForLine(targetLineIndex, true);
+        _caretIndex = GetIndexInLine(targetLineIndex, 0);
         SetSelectedStyleToStyleAtCaret();
     }
 
@@ -500,7 +472,7 @@ public class TextCanvas : Control
                 break;
             }
         }
-        _caretIndex = GetIndexForLine(targetLineIndex, false);
+        _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
         SetSelectedStyleToStyleAtCaret();
     }
 
@@ -533,7 +505,7 @@ public class TextCanvas : Control
         return 0;
     }
 
-    private int GetIndexForLine(int targetLineIndex, bool position) //start = true, end = false
+    private int GetIndexInLine(int targetLineIndex, int position)
     {
         var currentIndex = 0;
         for (var i = 0; i < targetLineIndex; i++)
@@ -541,11 +513,7 @@ public class TextCanvas : Control
             currentIndex += _formattedLines[i].Length + _formattedLines[i].NewLineLength;
         }
 
-        if (position)
-        {
-            return currentIndex;
-        }
-        return currentIndex +  _formattedLines[targetLineIndex].Length - 1;
+        return currentIndex + position;
     }
 
     public void Cut()
