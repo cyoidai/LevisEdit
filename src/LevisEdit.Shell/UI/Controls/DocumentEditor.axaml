@@ -34,6 +34,7 @@
                     />
                 </LayoutTransformControl.LayoutTransform>
                 <Border
+                    x:Name="m_pageBorder"
                     Width="720"
                     MinHeight="1080"
                     Margin="8"

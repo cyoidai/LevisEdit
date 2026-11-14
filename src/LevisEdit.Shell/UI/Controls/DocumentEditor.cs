@@ -19,6 +19,7 @@ public partial class DocumentEditor : UserControl
         DocumentProperty.Changed.AddClassHandler<DocumentEditor>(OnDocumentChanged);
         SetPageBackgroundColor();
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        m_pageBorder.PointerPressed += PageBorder_OnPointerPressed;
     }
 
     public static readonly StyledProperty<LevisDocument?> DocumentProperty
@@ -89,6 +90,13 @@ public partial class DocumentEditor : UserControl
         return;
     handled:
         e.Handled = true;
+    }
+
+    private void PageBorder_OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        m_textCanvas.Focus();
+        Point point = e.GetPosition(m_textCanvas);
+        // m_textCanvas.PlaceCaretAtPoint(point);
     }
 
     public static readonly IValueConverter PageMarginConverter
