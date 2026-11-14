@@ -284,9 +284,8 @@ public class TextCanvas : Control
         }
         _caretIndex += text.Length;
         _lastFormatWidth = -1;
-        System.Diagnostics.Debug.WriteLine($"Caret: {_caretIndex}, DocLength: {Document.Words.Length}");
+        _cursorX = null;
         InvalidateMeasure();
-        UpdateLayout();
         ResetCaretBlink();
         return true;
     }
@@ -300,12 +299,15 @@ public class TextCanvas : Control
             {
             case Key.X:
                 Cut();
+                _cursorX = null;
                 goto handled;
             case Key.C:
                 Copy();
+                _cursorX = null;
                 goto handled;
             case Key.V:
                 Paste();
+                _cursorX = null;
                 goto handled;
             }
         }
@@ -314,10 +316,12 @@ public class TextCanvas : Control
             case Key.Left:
                 _caretIndex = Math.Max(0, _caretIndex - 1);
                 SetSelectedStyleToStyleAtCaret();
+                _cursorX = null;
                 goto handled;
             case Key.Right:
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
                 SetSelectedStyleToStyleAtCaret();
+                _cursorX = null;
                 goto handled;
             case Key.Up:
                 OnCursorMoveVertical(-1);
@@ -327,9 +331,11 @@ public class TextCanvas : Control
                 goto  handled;
             case Key.Back:
                 OnBackspace();
+                _cursorX = null;
                 goto handled;
             case Key.Delete:
                 OnDelete();
+                _cursorX = null;
                 goto handled;
             case Key.Enter:
                 InsertText("\n");
@@ -339,15 +345,19 @@ public class TextCanvas : Control
                 goto handled;
             case Key.Home:
                 OnHome();
+                _cursorX = null;
                 goto handled;
             case Key.End:
                 OnEnd();
+                _cursorX = null;
                 goto handled;
             case Key.PageUp:
                 MoveToPreviousParagraph();
+                _cursorX = null;
                 goto handled;
             case Key.PageDown:
                 MoveToNextParagraph();
+                _cursorX = null;
                 goto handled;
         }
         base.OnKeyDown(e);
