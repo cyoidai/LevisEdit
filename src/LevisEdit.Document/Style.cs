@@ -25,9 +25,13 @@ public interface IStyle : INotifyPropertyChanged, INotifyPropertyChanging
     /// least one word that is currently using this style.
     /// </summary>
     public bool IsInUse { get; set; }
+    /// <summary>
+    /// Returns a copy of this style.
+    /// </summary>
+    public IStyle Copy();
 }
 
-public class BaseStyle : ObservableObject, IStyle
+public abstract class BaseStyle : ObservableObject, IStyle
 {
     protected uint _id = 0;
     protected string _name;
@@ -36,6 +40,7 @@ public class BaseStyle : ObservableObject, IStyle
     public BaseStyle()
         : this(string.Empty)
     {}
+
     public BaseStyle(string name)
     {
         _name = name;
@@ -58,6 +63,7 @@ public class BaseStyle : ObservableObject, IStyle
         set => SetProperty(ref _isInUse, value);
     }
 
+    public abstract IStyle Copy();
     /// <summary>Alias of <see cref="Name"/></summary>
     public override string ToString() => _name;
 }

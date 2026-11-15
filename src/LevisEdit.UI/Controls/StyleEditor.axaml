@@ -43,8 +43,8 @@
                         <Button ToolTip.Tip="Delete style" Click="DeleteStyle">
                             <PathIcon Data="{StaticResource mui_Delete}" />
                         </Button>
-                        <Button ToolTip.Tip="Copy style" Click="CopyStyle">
-                            <PathIcon Data="{StaticResource mui_InsertDriveFile}" />
+                        <Button ToolTip.Tip="Duplicate style" Click="DuplicateStyle">
+                            <PathIcon Data="{StaticResource mui_ContentCopyRounded}" />
                         </Button>
                     </StackPanel>
                 </Grid>

@@ -42,7 +42,7 @@ public class TextStyle : BaseStyle
 
     public TextStyle(TextStyle style)
     {
-        Name = style.Name+"(Copy)";
+        Name = style.Name;
         FontFamily = style.FontFamily;
         FontSize = style.FontSize;
         TextAlignment = style.TextAlignment;
@@ -159,4 +159,6 @@ public class TextStyle : BaseStyle
         get => _spaceBelow;
         set => SetProperty(ref _spaceBelow, Math.Max(0.0, value));
     }
+
+    public override TextStyle Copy() => new(this);
 }
