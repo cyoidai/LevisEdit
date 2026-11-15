@@ -20,6 +20,14 @@ public class TextCanvas : Control
     private readonly DispatcherTimer _cursorBlinkTimer;
     private bool _isCursorVisible = true;
     private double? _cursorX;
+    private int _selectionAnchor;
+    private (int start, int end) SelectionRange =>
+        _selectionAnchor <= _caretIndex
+            ? (_selectionAnchor, _caretIndex)
+            : (_caretIndex, _selectionAnchor);
+    private bool HasSelection => _selectionAnchor != _caretIndex;
+    private readonly IBrush _selectionBrush =
+        new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
 
     public TextCanvas()
     {
@@ -124,31 +132,50 @@ public class TextCanvas : Control
         context.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, Bounds.Height));
 
         double currentY = 0;
-        int lineStartTextIndex = 0;
-        double caretSize;
-        if (SelectedStyle is TextStyle selectedStyle)
-        {
-            caretSize =  selectedStyle.FontSize;
-        }
-        else
-        {
-            caretSize = 16;
-        }
+        var lineStartTextIndex = 0;
+        var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
 
         if (_formattedLines.Count == 0)
         {
             DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
         }
 
+        var (selectionStart, selectionEnd) = SelectionRange;
+        var hasSelection = selectionStart != selectionEnd;
         var lineIndex = 0;
         foreach (var line in _formattedLines)
         {
+            var isLastLine = lineIndex == _formattedLines.Count - 1;
+            var lineTextEnd = lineStartTextIndex + line.Length;
+            var lineFullEnd = lineTextEnd + line.NewLineLength;
+            bool lineOverlapsSelection = hasSelection && (
+                (selectionEnd > lineStartTextIndex && selectionStart < lineFullEnd) ||
+                (isLastLine && selectionEnd == lineFullEnd && selectionStart <= lineFullEnd)
+            );
+            if (lineOverlapsSelection)
+            {
+                var overlapStart = Math.Max(lineStartTextIndex, selectionStart);
+                var overlapEnd = Math.Min(lineFullEnd, selectionEnd);
+                if (overlapEnd > overlapStart)
+                {
+                    var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapStart));
+                    var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapEnd));
+                    var width = Math.Max(rightX - leftX, 1);
+
+                    context.FillRectangle(
+                        _selectionBrush,
+                        new Rect(leftX, currentY, width, line.Height));
+                }
+                if (selectionEnd > lineTextEnd || (line.Length == 0 && selectionEnd >= lineStartTextIndex))
+                {
+                    double newlineX = line.WidthIncludingTrailingWhitespace;
+                    context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
+                }
+            }
             line.Draw(context, new Point(0, currentY));
-            var lineEndTextIndex = lineStartTextIndex + line.Length + line.NewLineLength;
-            bool isLastLine = lineIndex == _formattedLines.Count - 1;
-            bool isCaretInLine = isLastLine
-                ? (_caretIndex >= lineStartTextIndex && _caretIndex <= lineEndTextIndex)
-                : (_caretIndex >= lineStartTextIndex && _caretIndex < lineEndTextIndex);
+            var isCaretInLine = isLastLine
+                ? (_caretIndex >= lineStartTextIndex && _caretIndex <= lineFullEnd)
+                : (_caretIndex >= lineStartTextIndex && _caretIndex < lineFullEnd);
             if (IsFocused && isCaretInLine)
             {
                 var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
@@ -201,13 +228,9 @@ public class TextCanvas : Control
         OnPointerPressed(e);
     }
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    private int HitTestDocumentIndex(Point mousePosition)
     {
-        base.OnPointerPressed(e);
-        Focus();
-
-        var mousePos = e.GetCurrentPoint(this).Position;
-        var docY = mousePos.Y;
+        var docY = mousePosition.Y;
         double currentY = 0;
         var lineStartTextIndex = 0;
 
@@ -218,41 +241,24 @@ public class TextCanvas : Control
 
             if (i == 0 && docY < currentY)
             {
-                var newCaretIndex = 0;
-                if (_caretIndex != newCaretIndex)
-                    SetSelectedStyleToStyleAtCaret();
-                _caretIndex = newCaretIndex;
-                ResetCaretBlink();
-                e.Handled = true;
-                return;
+                return 0;
             }
 
             if (i == _formattedLines.Count - 1 && docY > currentY + line.Baseline + 5)
             {
-                var newCaretIndex = Document.Words.Length;
-                if (_caretIndex != newCaretIndex)
-                    SetSelectedStyleToStyleAtCaret();
-                _caretIndex = newCaretIndex;
-                ResetCaretBlink();
-                e.Handled = true;
-                return;
+                return Document.Words.Length;
             }
             
 
             if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
             {
-                var localX = Math.Max(0, mousePos.X);
+                var localX = Math.Max(0, mousePosition.X);
                 localX = Math.Min(localX, line.WidthIncludingTrailingWhitespace);
 
                 var hit = line.GetCharacterHitFromDistance(localX);
                 var newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
                 newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Words.Length);
-                if (_caretIndex != newCaretIndex)
-                    SetSelectedStyleToStyleAtCaret();
-                _caretIndex = newCaretIndex;
-                ResetCaretBlink();
-                e.Handled = true;
-                return;
+                return newCaretIndex;
             }
 
             currentY += line.Height;
@@ -261,11 +267,59 @@ public class TextCanvas : Control
 
         if (_formattedLines.Count > 0)
         {
-            _caretIndex = Math.Max(0, _caretIndex - 1);
+            var newCaretIndex = Math.Max(0, _caretIndex - 1);
+            return newCaretIndex;
+        }
+        else
+        {
+            return 0;
+        }
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus();
+
+        var mousePos = e.GetCurrentPoint(this).Position;
+        var newCaretIndex = HitTestDocumentIndex(mousePos);
+        if (_caretIndex != newCaretIndex)
+            SetSelectedStyleToStyleAtCaret();
+        _caretIndex = newCaretIndex;
+        _selectionAnchor = newCaretIndex;
+        _cursorX = null;
+        e.Pointer.Capture(this);
+        ResetCaretBlink();
+        e.Handled = true;
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (e.Pointer.Captured != this) return;
+        int hitIndex = HitTestDocumentIndex(e.GetCurrentPoint(this).Position);
+        if (_caretIndex != hitIndex)
+        {
+            _caretIndex = hitIndex;
+            _cursorX = null;
             SetSelectedStyleToStyleAtCaret();
             ResetCaretBlink();
+        }
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (e.Pointer.Captured == this)
+        {
+            e.Pointer.Capture(null);
             e.Handled = true;
         }
+    }
+
+    private void ClearSelection()
+    {
+        _selectionAnchor = _caretIndex;
     }
 
     private void SetSelectedStyleToStyleAtCaret()
@@ -299,9 +353,14 @@ public class TextCanvas : Control
             }
             return false;
         }
+        if (HasSelection)
+        {
+            OnBackspace();
+        }
         _caretIndex += text.Length;
-        _lastFormatWidth = -1;
         _cursorX = null;
+        ClearSelection();
+        _lastFormatWidth = -1;
         InvalidateMeasure();
         ResetCaretBlink();
         return true;
@@ -386,18 +445,44 @@ public class TextCanvas : Control
 
     private void OnBackspace()
     {
-        if (_caretIndex > 0)
+        if (HasSelection)
+        {
+            var (start, end) = SelectionRange;
+            for (var i = end - 1; i >= start; i-- )
+            {
+                Document.Words.Remove(i);
+            }
+            _caretIndex = start;
+            ClearSelection();
+            SetSelectedStyleToStyleAtCaret();
+        }
+        else if (_caretIndex > 0)
         {
             Document.Words.Remove(_caretIndex - 1);
             --_caretIndex;
+            ClearSelection();
             SetSelectedStyleToStyleAtCaret();
         }
     }
 
     private void OnDelete()
     {
-        if (_caretIndex < Document.Words.Length)
+        if (HasSelection)
+        {
+            var (start, end) = SelectionRange;
+            for (var i = end - 1; i >= start; i-- )
+            {
+                Document.Words.Remove(i);
+            }
+            _caretIndex = start;
+            ClearSelection();
+            SetSelectedStyleToStyleAtCaret();
+        }
+        else if (_caretIndex < Document.Words.Length)
+        {
             Document.Words.Remove(_caretIndex);
+            ClearSelection();
+        }
     }
 
     private void OnCursorMoveVertical(int direction) //1 for down, -1 for up
@@ -611,6 +696,7 @@ public class TextCanvas : Control
             newDocument.ContentChanged += OnDocumentContentChanged;
             newDocument.StyleModified += OnDocumentStyleModified;
             _caretIndex = Math.Clamp(_caretIndex, 0, newDocument.Words.Length);
+            ClearSelection();
         }
         _lastFormatWidth = -1;
         InvalidateMeasure();
