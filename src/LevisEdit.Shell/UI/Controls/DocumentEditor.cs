@@ -94,9 +94,7 @@ public partial class DocumentEditor : UserControl
 
     private void PageBorder_OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        m_textCanvas.Focus();
-        Point point = e.GetPosition(m_textCanvas);
-        // m_textCanvas.PlaceCaretAtPoint(point);
+        m_textCanvas.ReceivePointer(e);
     }
 
     public static readonly IValueConverter PageMarginConverter

@@ -196,6 +196,11 @@ public class TextCanvas : Control
         return new Size(availableSize.Width, totalHeight);
     }
 
+    public void ReceivePointer(PointerPressedEventArgs e)
+    {
+        OnPointerPressed(e);
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -206,7 +211,7 @@ public class TextCanvas : Control
         double currentY = 0;
         var lineStartTextIndex = 0;
 
-        for (int i = 0; i < _formattedLines.Count; i++)
+        for (var i = 0; i < _formattedLines.Count; i++)
         {
             var line = _formattedLines[i];
             var lineBottom = currentY + line.Height;
@@ -239,7 +244,7 @@ public class TextCanvas : Control
                 var localX = Math.Max(0, mousePos.X);
                 localX = Math.Min(localX, line.WidthIncludingTrailingWhitespace);
 
-                CharacterHit hit = line.GetCharacterHitFromDistance(localX);
+                var hit = line.GetCharacterHitFromDistance(localX);
                 var newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
                 newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Words.Length);
                 if (_caretIndex != newCaretIndex)
