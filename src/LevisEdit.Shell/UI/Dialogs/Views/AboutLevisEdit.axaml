@@ -11,7 +11,7 @@
         <StackPanel Spacing="8">
             <!-- <Image Source="/UI/Assets/avalonia-logo.ico" Height="128" Width="128" /> -->
             <TextBlock Text="LevisEdit" FontSize="24" FontWeight="Bold" TextAlignment="Center" />
-            <TextBlock Text="LevisEdit is a cross-platform, lightweight, structured text editor built primarily with .NET and AvaloniaUI." TextWrapping="Wrap" />
+            <TextBlock Text="LevisEdit is a cross-platform, lightweight, structured text editor powered by .NET and AvaloniaUI." TextWrapping="Wrap" />
             <StackPanel Spacing="4">
                 <!-- <TextBlock>
                     <Run Text="{Binding Name}" />

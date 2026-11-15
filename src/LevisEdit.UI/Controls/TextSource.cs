@@ -7,7 +7,7 @@ namespace LevisEdit.UI.Controls;
 
 public class TextSource : ITextSource
 {
-    private TextStyle _defaultStyle = new TextStyle("default");
+    private static readonly TextStyle _defaultStyle = new("default");
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
     private readonly ThemeVariant _themeVariant;
@@ -32,7 +32,7 @@ public class TextSource : ITextSource
             if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
             {
                 int offsetInWord = textSourceCharacterIndex - currentIndex;
-                
+
                 if (word.Text[offsetInWord] == '\n')
                 {
                     return new TextEndOfLine(1);
@@ -47,7 +47,7 @@ public class TextSource : ITextSource
                 }
                 int nextNewline = word.Text.IndexOfAny(new[] { '\n', '\r' }, offsetInWord);
                 string textSegment;
-                
+
                 if (nextNewline == -1)
                 {
                     textSegment = word.Text.Substring(offsetInWord);
@@ -57,7 +57,7 @@ public class TextSource : ITextSource
                     int segmentLength = nextNewline - offsetInWord;
                     textSegment = word.Text.Substring(offsetInWord, segmentLength);
                 }
-                
+
                 TextStyle style = word.Style ?? _defaultStyle;
                 Typeface typeface = new
                 (
@@ -95,9 +95,9 @@ public class TextSource : ITextSource
                 }
                 else
                 {
-                    color = ToAvaloniaColor(style.TextColor);
+                    color = Utils.ToAvaloniaColor(style.TextColor);
                 }
-                Color backgroundColor = ToAvaloniaColor(style.HighlightColor);
+                Color backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor);
                 var props = new GenericTextRunProperties(
                     typeface,
                     fontRenderingEmSize: style.FontSize,
@@ -113,7 +113,4 @@ public class TextSource : ITextSource
 
         return new TextEndOfParagraph(1);
     }
-
-    private static Color ToAvaloniaColor(System.Drawing.Color color)
-        => Color.FromArgb(color.A, color.R, color.G, color.B);
 }

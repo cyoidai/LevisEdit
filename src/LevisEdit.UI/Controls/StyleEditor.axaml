@@ -9,7 +9,7 @@
 >
     <Border Padding="8">
         <Grid RowDefinitions="*,Auto" RowSpacing="8">
-            <Grid ColumnDefinitions="Auto,4,*" ColumnSpacing="8">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,4,*" ColumnSpacing="8">
                 <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
                     <TextBox Grid.Row="0" x:Name="m_styleFilter" PlaceholderText="Filter" />
                     <ListBox Grid.Row="1" x:Name="m_stylesList">

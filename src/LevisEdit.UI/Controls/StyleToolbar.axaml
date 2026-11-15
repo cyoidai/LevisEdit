@@ -37,10 +37,10 @@
                 </Button>
                 <Button HorizontalAlignment="Left" VerticalAlignment="Stretch" Click="OpenStyleEditor">
                     <Grid RowDefinitions="*,Auto" RowSpacing="2">
-                        <Viewbox>
-                            <PathIcon Grid.Row="0" Data="{StaticResource mui_Style}" Width="24" Height="24" />
+                        <Viewbox Grid.Row="0">
+                            <PathIcon Data="{StaticResource mui_Style}" Width="24" Height="24" />
                         </Viewbox>
-                        <TextBlock Grid.Row="1" Text="Style Editor" />
+                        <TextBlock Grid.Row="1" Text="Style Editor" TextAlignment="Center" />
                     </Grid>
                 </Button>
             </DockPanel>

@@ -149,7 +149,8 @@ public class LevisDocument
     }
     /// <summary>
     /// Gets the filename for this document on disk. This is simply an alias of
-    /// calling <see cref="System.IO.Path.GetFileName"/> on <see cref="Path"/>.
+    /// calling <see cref="System.IO.Path.GetFileName(string)"/> on
+    /// <see cref="Path"/>.
     /// </summary>
     public string FileName => System.IO.Path.GetFileName(_path);
 
@@ -200,6 +201,10 @@ public class LevisDocument
     /// This event is invoked whenever the content is the document is modified.
     /// </summary>
     public event EventHandler<EventArgs>? ContentChanged;
+    /// <summary>
+    /// This event is invoked whenever any property on a style is modified. The
+    /// style that was modified is passed.
+    /// </summary>
     public event EventHandler<IStyle>? StyleModified;
 
     private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs e)

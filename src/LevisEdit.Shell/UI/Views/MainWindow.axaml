@@ -64,7 +64,6 @@
                     <Separator />
                     <MenuItem Header="Find" Click="Find" InputGesture="Ctrl+F" />
                     <MenuItem Header="Replace" Click="Replace" InputGesture="Ctrl+Shift+F" />
-                    <Separator />
                 </MenuItem>
                 <MenuItem Header="_View">
                     <MenuItem
