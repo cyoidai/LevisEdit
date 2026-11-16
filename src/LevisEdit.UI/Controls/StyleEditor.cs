@@ -3,7 +3,10 @@ using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using DynamicData;
 using DynamicData.Binding;
@@ -94,10 +97,10 @@ public partial class StyleEditor : DialogBase, IDisposable
         m_stylesList.SelectedItem = style;
     }
 
-    private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
+    private async void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
     {
         if (m_stylesList.SelectedItem is IStyle style && Document is not null)
-            ConfirmDeleteStyle(this, Document, style);
+            await ConfirmDeleteStyle(this, Document, style);
     }
 
     private void DuplicateStyle(object? sender, RoutedEventArgs eventArgs)
@@ -174,21 +177,160 @@ public partial class StyleEditor : DialogBase, IDisposable
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
             _ = new StyleEditor() { Document = document, SelectedStyle = style }.ShowDialog(desktop.MainWindow);
     }
-
-    public static void ConfirmDeleteStyle(Window owner, LevisDocument document, IStyle style)
+    
+    private static TextDecorationCollection? GetDecorations(TextStyle style)
     {
-        MessageDialog dialog = MessageDialog.Warning($"""
-            Are you sure you want to delete "{style.Name}"? All elements
-            using this style will have their style reset.
-            """,
-            buttons: MessageDialog.StandardButton.Ok | MessageDialog.StandardButton.Cancel,
-            defaultButton: MessageDialog.StandardButton.Cancel);
-        Task<MessageDialog.StandardButton> task = dialog.ShowDialog<MessageDialog.StandardButton>(owner);
-        dialog.Closed += (_, _) =>
+        var decorations = new TextDecorationCollection();
+
+        if (style.IsUnderline)
+            decorations.Add(TextDecorations.Underline[0]);
+
+        if (style.IsStrikethrough)
+            decorations.Add(TextDecorations.Strikethrough[0]);
+
+        return decorations.Count > 0 ? decorations : null;
+    }
+    
+    public static async Task<T?> ReplacementSelectionMessage<T>(
+        Window owner,
+        string message,
+        IEnumerable<T> options)
+    {
+        var dialog = new Window
         {
-            if (task.Result == MessageDialog.StandardButton.Ok)
-                document.RemoveStyle(style);
+            Title = "Select an Option",
+            Width = 350,
+            Height = 300,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false
         };
+
+        var listBox = new ListBox
+        {
+            ItemsSource = options,
+            Margin = new Thickness(10),
+            SelectionMode = SelectionMode.Single,
+            ItemTemplate = new FuncDataTemplate<IStyle>((style, _) =>
+            {
+                if (style == null)
+                    return new TextBlock { Text = "Invalid style" };
+
+                if (style is not TextStyle textStyle)
+                    return new TextBlock { Text = style.Name };
+
+                return new Border
+                {
+                    Padding = new Thickness(8),
+                    Margin = new Thickness(2),
+                    BorderThickness = new Thickness(1),
+                    BorderBrush = Brushes.Gray,
+                    Child = new StackPanel
+                    {
+                        Spacing = 4,
+                        Children =
+                        {
+                            new TextBlock
+                            {
+                                Text = style.Name ?? "Unnamed Style",
+                                FontFamily = !string.IsNullOrEmpty(textStyle.Name)
+                                    ? new FontFamily(textStyle.FontFamily)
+                                    : FontFamily.Default,
+                                FontSize = textStyle.FontSize,
+                                FontWeight = textStyle.IsBold
+                                    ? FontWeight.Bold
+                                    : FontWeight.Normal,
+                                FontStyle = textStyle.IsItalic
+                                    ? FontStyle.Italic
+                                    : FontStyle.Normal,
+                                TextDecorations = GetDecorations(textStyle)
+                            }
+                        }
+                    }
+                };
+            })
+        };
+
+        var okButton = new Button
+        {
+            Content = "OK",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(10)
+        };
+        
+        var cancelButton = new Button
+        {
+            Content = "Cancel",
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(10)
+        };
+
+        dialog.Content = new Grid
+        {
+            RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"),
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = message,
+                    Margin = new Thickness(10),
+                    TextWrapping = TextWrapping.Wrap,
+                },
+
+                listBox,
+
+                okButton, cancelButton
+            }
+        };
+
+        Grid.SetRow(listBox, 1);
+        Grid.SetRow(okButton, 2);
+        Grid.SetRow(cancelButton, 2);
+        
+        okButton.Click += (_, _) => dialog.Close(listBox.SelectedItem);
+        
+        cancelButton.Click += (_, _) => dialog.Close(null);
+
+        return (T?)await dialog.ShowDialog<object?>(owner);
+    }
+    
+    public static async Task ConfirmDeleteStyle(
+        Window owner,
+        LevisDocument document,
+        IStyle style)
+    {
+        var wordsUsingStyle = document.Words
+            .Where(word => word.Style == style)
+            .ToList();
+
+        if (wordsUsingStyle.Count > 0)
+        {
+            var selected = await ReplacementSelectionMessage(
+                owner,
+                "Select a replacement style:",
+                document.Styles.Where(s => s != style));
+            if (selected == null)
+                return;
+            foreach (IWord word in wordsUsingStyle)
+            {
+                word.Style = selected;
+            }
+        }
+        else
+        {
+            MessageDialog dialog = MessageDialog.Warning($"""
+                                                          Are you sure you want to delete "{style.Name}"?
+                                                          """,
+                buttons: MessageDialog.StandardButton.Ok |
+                         MessageDialog.StandardButton.Cancel,
+                defaultButton: MessageDialog.StandardButton.Cancel);
+
+            var result = await dialog.ShowDialog<MessageDialog.StandardButton>(owner);
+
+            if (result != MessageDialog.StandardButton.Ok)
+                return;
+        }
+        
+        document.RemoveStyle(style);
     }
 
     public LevisDocument? Document
