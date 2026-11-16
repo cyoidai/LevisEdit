@@ -408,6 +408,22 @@ public class TextCanvas : Control
                     MoveToNextParagraph(true);
                     _cursorX = null;
                     goto handled;
+                case Key.Left:
+                    _caretIndex = Math.Max(0, _caretIndex - 1);
+                    SetSelectedStyleToStyleAtCaret();
+                    _cursorX = null;
+                    goto handled;
+                case Key.Right:
+                    _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
+                    SetSelectedStyleToStyleAtCaret();
+                    _cursorX = null;
+                    goto handled;
+                case Key.Up:
+                    OnCursorMoveVertical(-1, true);
+                    goto handled;
+                case Key.Down:
+                    OnCursorMoveVertical(1, true);
+                    goto  handled;
             }
         }
         switch (e.Key)
@@ -510,7 +526,7 @@ public class TextCanvas : Control
         }
     }
 
-    private void OnCursorMoveVertical(int direction) //1 for down, -1 for up
+    private void OnCursorMoveVertical(int direction, bool shiftPressed = false) //1 for down, -1 for up
     {
         var currentLineIndex = GetCurrentLineIndex();
         var targetLineIndex = currentLineIndex + direction;
@@ -526,7 +542,7 @@ public class TextCanvas : Control
         var newCaretIndex = targetHit.FirstCharacterIndex + targetHit.TrailingLength;
         var maxLineIndex = targetLine.FirstTextSourceIndex + targetLine.Length - targetLine.NewLineLength;
         _caretIndex = Math.Min(newCaretIndex, maxLineIndex);
-        ClearSelection();
+        if(!shiftPressed) ClearSelection();
         SetSelectedStyleToStyleAtCaret();
     }
     
