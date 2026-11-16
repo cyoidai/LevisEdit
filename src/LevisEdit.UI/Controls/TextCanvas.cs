@@ -387,15 +387,40 @@ public class TextCanvas : Control
                 goto handled;
             }
         }
+
+        if (e.KeyModifiers == KeyModifiers.Shift)
+        {
+            switch (e.Key)
+            {
+                case Key.Home:
+                    OnHome(true);
+                    _cursorX = null;
+                    goto handled;
+                case Key.End:
+                    OnEnd(true);
+                    _cursorX = null;
+                    goto handled;
+                case Key.PageUp:
+                    MoveToPreviousParagraph(true);
+                    _cursorX = null;
+                    goto handled;
+                case Key.PageDown:
+                    MoveToNextParagraph(true);
+                    _cursorX = null;
+                    goto handled;
+            }
+        }
         switch (e.Key)
         {
             case Key.Left:
                 _caretIndex = Math.Max(0, _caretIndex - 1);
+                ClearSelection();
                 SetSelectedStyleToStyleAtCaret();
                 _cursorX = null;
                 goto handled;
             case Key.Right:
                 _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
+                ClearSelection();
                 SetSelectedStyleToStyleAtCaret();
                 _cursorX = null;
                 goto handled;
@@ -501,10 +526,11 @@ public class TextCanvas : Control
         var newCaretIndex = targetHit.FirstCharacterIndex + targetHit.TrailingLength;
         var maxLineIndex = targetLine.FirstTextSourceIndex + targetLine.Length - targetLine.NewLineLength;
         _caretIndex = Math.Min(newCaretIndex, maxLineIndex);
+        ClearSelection();
         SetSelectedStyleToStyleAtCaret();
     }
     
-    private void OnHome()
+    private void OnHome(bool shiftPressed = false)
     {
         var currentIndex = 0;
         foreach (var line in  _formattedLines)
@@ -513,13 +539,15 @@ public class TextCanvas : Control
             {
                 _caretIndex = currentIndex;
                 SetSelectedStyleToStyleAtCaret();
+                if(!shiftPressed) ClearSelection();
                 return;
             }
             currentIndex += line.Length + line.NewLineLength;
         }
+        if(!shiftPressed) ClearSelection();
     }
 
-    private void OnEnd()
+    private void OnEnd(bool shiftPressed = false)
     {
         var currentIndex = 0;
         foreach(var line in  _formattedLines)
@@ -528,13 +556,16 @@ public class TextCanvas : Control
             {
                 _caretIndex = currentIndex +  line.Length;
                 SetSelectedStyleToStyleAtCaret();
+                if(!shiftPressed) ClearSelection();
                 return;
             }
             currentIndex += line.Length + line.NewLineLength;
         }
+        if(!shiftPressed) ClearSelection();
+
     }
 
-    private void MoveToNextParagraph()
+    private void MoveToNextParagraph(bool shiftPressed = false)
     {
         if (_formattedLines.Count == 0) return;
 
@@ -542,6 +573,7 @@ public class TextCanvas : Control
         if (currentLineIndex == _formattedLines.Count - 1)
         {
             _caretIndex = Document.Words.Length;
+            if(!shiftPressed) ClearSelection();
             return;
         }
         var targetLineIndex = _formattedLines.Count - 1;
@@ -559,9 +591,10 @@ public class TextCanvas : Control
         }
         _caretIndex = GetIndexInLine(targetLineIndex, 0);
         SetSelectedStyleToStyleAtCaret();
+        if(!shiftPressed) ClearSelection();
     }
 
-    private void MoveToPreviousParagraph()
+    private void MoveToPreviousParagraph(bool shiftPressed = false)
     {
         if (_formattedLines.Count == 0) return;
         
@@ -569,6 +602,7 @@ public class TextCanvas : Control
         if (currentLineIndex == 0)
         {
             _caretIndex = 0;
+            if(!shiftPressed) ClearSelection();
             return;
         }
         var targetLineIndex = 0;
@@ -586,6 +620,7 @@ public class TextCanvas : Control
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
         SetSelectedStyleToStyleAtCaret();
+        if(!shiftPressed) ClearSelection();
     }
 
     private bool IsBlankLine(TextLine line)
