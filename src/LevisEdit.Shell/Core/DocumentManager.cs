@@ -16,15 +16,22 @@ public class DocumentManager
     {}
 
     /// <summary>
-    /// Creates a new document. This action will drop the existing document, if
-    /// any.
+    /// Creates a new document. If an existing document is open, this action
+    /// will drop the existing document, however, the old document can be
+    /// accessed through <see cref="DocumentClosed"/>.
     /// </summary>
+    /// <param name="factory">
+    /// If not null, this will be used to for document creation instead of the
+    /// default document constructor.
+    /// </param>
     /// <returns>The newly created document.</returns>
-    public LevisDocument Create()
+    public LevisDocument Create(Func<LevisDocument>? factory = null)
     {
         if (m_document is not null)
             Close();
-        LevisDocument document = new(includeDefaultStyles: true);
+        LevisDocument document = factory is null
+            ? new(includeDefaultStyles: true)
+            : factory();
         m_document = document;
         DocumentOpened?.Invoke(this, document);
         return document;

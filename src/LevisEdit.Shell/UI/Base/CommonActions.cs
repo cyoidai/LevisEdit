@@ -20,14 +20,18 @@ public static class CommonActions
     /// Creates a new document. If an existing document is open and has unsaved
     /// work, the user will be prompted to save their changes.
     /// </summary>
+    /// <param name="factory">
+    /// If not null, this will be used to for document creation instead of the
+    /// default document constructor.
+    /// </param>
     /// <returns>
     /// Returns true if the operation was successful, false if any step failed.
     /// </returns>
-    public static async Task<bool> NewDocumentAsync()
+    public static async Task<bool> NewDocumentAsync(Func<LevisDocument>? factory = null)
     {
         if (!await CloseDocumentAsync())
             return false;
-        CoreApplication.Instance.DocumentManager.Create();
+        CoreApplication.Instance.DocumentManager.Create(factory);
         return true;
     }
 

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Styling;
@@ -66,7 +69,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnDocumentPathChanged(object? sender, string path) => SetWindowTitle();
     private void OnDocumentIsDirtyChanged(object? sender, bool isDirty) => SetWindowTitle();
 
-    [RelayCommand] public static async Task New() => await CommonActions.NewDocumentAsync();
+    [RelayCommand] public static async Task New(Func<LevisDocument>? factory = null) => await CommonActions.NewDocumentAsync(factory);
     [RelayCommand] public static async Task Open() => await CommonActions.OpenDocumentAsync();
     [RelayCommand] public static async Task Save() => await CommonActions.SaveAsync();
     [RelayCommand] public static async Task SaveAs() => await CommonActions.SaveAsAsync();
@@ -74,6 +77,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] public static async Task Close() => await CommonActions.CloseDocumentAsync();
     [RelayCommand] public static async Task Options() => await CommonActions.NotImplementedAsync();
     [RelayCommand] public static async Task AboutLevisEdit() => await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());
+
+    public IEnumerable<MenuItemViewModel> Templates
+        => DocumentTemplates.Templates.Select(template
+            => new MenuItemViewModel(){ Header = template.Name, Command = NewCommand, CommandParameter = template.Factory });
 
     public static bool IsDefaultTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Default;
     public static bool IsLightTheme => Application.Current?.RequestedThemeVariant == ThemeVariant.Light;
