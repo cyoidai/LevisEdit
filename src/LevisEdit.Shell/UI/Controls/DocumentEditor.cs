@@ -22,8 +22,9 @@ public partial class DocumentEditor : UserControl
         m_pageBorder.PointerPressed += PageBorder_OnPointerPressed;
     }
 
-    public static readonly StyledProperty<LevisDocument?> DocumentProperty
-        = AvaloniaProperty.Register<DocumentEditor, LevisDocument?>(nameof(Document));
+    public static readonly StyledProperty<LevisDocument> DocumentProperty
+        = AvaloniaProperty.Register<DocumentEditor, LevisDocument>(
+            nameof(Document), coerce: CoerceDocument);
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
         = AvaloniaProperty.Register<DocumentEditor, IStyle?>(nameof(SelectedStyleProperty));
     public static readonly StyledProperty<double> ZoomProperty
@@ -106,7 +107,7 @@ public partial class DocumentEditor : UserControl
         SetPageBackgroundColor();
     }
 
-    public LevisDocument? Document
+    public LevisDocument Document
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);
@@ -119,9 +120,10 @@ public partial class DocumentEditor : UserControl
     }
 
     private static double CoerceZoom(AvaloniaObject control, double zoom)
-    {
-        return Math.Clamp(zoom, 0.10, 5.00);
-    }
+        => Math.Clamp(zoom, 0.10, 5.00);
+
+    private static LevisDocument CoerceDocument(AvaloniaObject control, LevisDocument? document)
+        => document ?? new LevisDocument();
 
     public double Zoom
     {
