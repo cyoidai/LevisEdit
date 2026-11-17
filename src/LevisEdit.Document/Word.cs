@@ -34,7 +34,7 @@ public interface IWord
     /// different from the actual textual content of the word and is mainly used
     /// for debugging and testing purposes.
     /// </summary>
-    public string ToString();
+    public string? ToString();
 }
 
 public abstract class BaseWord<TStyle> : IWord

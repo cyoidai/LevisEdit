@@ -15,16 +15,7 @@ public class LevisDocument
     private readonly WordList _words = new();
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
-    private uint _nextStyleId;
-    public int Length => _words.Length;
-    public bool IsEmpty => _words.IsEmpty;
-
-    public enum StorageFormat
-    {
-        Binary,
-        JSON
-    }
-
+    private uint _nextStyleId = 0;
     private StorageFormat _storageFormat;
     private PageStyle _pageStyle = new();
 
@@ -74,60 +65,15 @@ public class LevisDocument
             MarkDirty();
             ContentChanged?.Invoke(this, eventArgs);
         };
-        foreach (var style in _styleList)
+        foreach (IStyle style in _styleList)
             style.PropertyChanged += OnStylePropertyChanged;
     }
 
-    private void MarkDirty()
-    {
-        if (!_isDirty)
-        {
-            _isDirty = true;
-            IsDirtyChanged?.Invoke(this, _isDirty);
-        }
-    }
+#region DISK_IO
 
-    /// <summary>
-    /// Adds a style to this document for future use.
-    /// </summary>
-    /// <param name="style">Style to add</param>
-    public void AddStyle(IStyle style)
-    {
-        VerifyThread();
-        uint styleId = _nextStyleId++;
-        style.Id = styleId;
-        _styleMap.Add(style.Id, style);
-        _styleList.Add(style);
-        style.PropertyChanged += OnStylePropertyChanged;
-        StyleAdded?.Invoke(this, style);
-    }
-
-    /// <summary>
-    /// Removes a style from the document. Existing words which use this style
-    /// will have their style properties set to null.
-    /// </summary>
-    /// <param name="style">Style to remove</param>
-    /// <exception cref="ArgumentException">
-    /// Thrown if the given style is not managed by this document instance.
-    /// </exception>
-    public void RemoveStyle(IStyle style)
-    {
-        VerifyThread();
-        if (!_styleMap.ContainsKey(style.Id))
-            throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
-        style.PropertyChanged -= OnStylePropertyChanged;
-        _words.RemoveStyle(style);
-        _styleList.Remove(style);
-        _styleMap.Remove(style.Id);
-        StyleRemoved?.Invoke(this, style);
-    }
-
-    /// <summary>
-    /// Gets the styles possessed by this document.
-    /// </summary>
-    public ObservableCollection<IStyle> Styles => _styleList;
-
-    public WordList Words => _words;
+    public enum StorageFormat { Binary, JSON }
+    public event EventHandler<bool>? IsDirtyChanged;
+    public event EventHandler<string>? PathChanged;
 
     /// <summary>
     /// The document is "dirty" whenever modifications are made to the document.
@@ -182,8 +128,6 @@ public class LevisDocument
         set => _storageFormat = value;
     }
 
-    public PageStyle PageStyle => _pageStyle;
-
     /// <summary>
     /// Writes the current content of the document to <see cref="Path"/>.
     /// </summary>
@@ -215,26 +159,68 @@ public class LevisDocument
         }
     }
 
-    public event EventHandler<bool>? IsDirtyChanged;
-    public event EventHandler<string>? PathChanged;
+    private void MarkDirty()
+    {
+        if (!_isDirty)
+        {
+            _isDirty = true;
+            IsDirtyChanged?.Invoke(this, _isDirty);
+        }
+    }
+
+#endregion DISK_IO
+
+#region DOCUMENT_STYLES
+
+    /// <summary>Gets the styles possessed by this document.</summary>
+    public ObservableCollection<IStyle> Styles => _styleList;
+    public PageStyle PageStyle => _pageStyle;
     public event EventHandler<IStyle>? StyleAdded;
     public event EventHandler<IStyle>? StyleRemoved;
-
-    /// <summary>
-    /// This event is invoked whenever the content is the document is modified.
-    /// </summary>
-    public event EventHandler<EventArgs>? ContentChanged;
-
     /// <summary>
     /// This event is invoked whenever any property on a style is modified. The
     /// style that was modified is passed.
     /// </summary>
     public event EventHandler<IStyle>? StyleModified;
 
-    private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    /// <summary>
+    /// Adds a style to this document for future use.
+    /// </summary>
+    /// <param name="style">Style to add</param>
+    public void AddStyle(IStyle style)
     {
-        MarkDirty();
-        StyleModified?.Invoke(this, (IStyle)sender!);
+        VerifyThread();
+        uint styleId = _nextStyleId++;
+        style.Id = styleId;
+        _styleMap.Add(style.Id, style);
+        _styleList.Add(style);
+        style.PropertyChanged += OnStylePropertyChanged;
+        StyleAdded?.Invoke(this, style);
+    }
+
+    /// <summary>
+    /// Removes a style from the document. Existing words which use this style
+    /// will have their style properties set to null.
+    /// </summary>
+    /// <param name="style">Style to remove</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown if the given style is not managed by this document instance.
+    /// </exception>
+    public void RemoveStyle(IStyle style)
+    {
+        VerifyThread();
+        if (!_styleMap.ContainsKey(style.Id))
+            throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
+        style.PropertyChanged -= OnStylePropertyChanged;
+        _words.RemoveStyle(style);
+        _styleList.Remove(style);
+        _styleMap.Remove(style.Id);
+        StyleRemoved?.Invoke(this, style);
+    }
+
+    public void CheckStyleNotInUse(IStyle style)
+    {
+        if (!_words.CheckStyleExists(style)) style.IsInUse = false;
     }
 
     /// <summary>
@@ -285,6 +271,26 @@ public class LevisDocument
             AddStyle(style);
     }
 
+    private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        MarkDirty();
+        StyleModified?.Invoke(this, (IStyle)sender!);
+    }
+
+#endregion DOCUMENT_STYLES
+
+#region DOCUMENT_CONTENT
+
+    public WordList Words => _words;
+    /// <inheritdoc cref="WordList.Length"/>
+    public int Length => _words.Length;
+    /// <inheritdoc cref="WordList.IsEmpty"/>
+    public bool IsEmpty => _words.IsEmpty;
+    /// <summary>
+    /// This event is invoked whenever the content is the document is modified.
+    /// </summary>
+    public event EventHandler<EventArgs>? ContentChanged;
+
     /// <inheritdoc cref="WordList.Text"/>
     public string Text
     {
@@ -295,38 +301,27 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
 
+    public void Insert(int index, IWord word)
+    {
+        if (word.Style is not null && _styleList.All(style => word.Style.Id != style.Id))
+            throw new ArgumentException("Style does not exist in style list.", nameof(word));
+        _words.Insert(index, word);
+        word.Style?.IsInUse = true;
+    }
+
+    /// <inheritdoc cref="WordList.Remove(int)"
+    public void Remove(int index) => Remove(index, 1);
+    /// <inheritdoc cref="WordList.Remove(int, int)"/>
+    public void Remove(int index, int length) => _words.Remove(index, length);
+    /// <inheritdoc cref="WordList.Slice(int, int)"/>
+    public List<IWord> Slice(int index, int length) => _words.Slice(index, length);
+
+#endregion DOCUMENT_CONTENT
+
     private void VerifyThread()
     {
         if (Environment.CurrentManagedThreadId != _ownerThreadId)
             throw new InvalidOperationException(
                 "This object can only be accessed from its initializing thread.");
-    }
-
-    public void Insert(int index, IWord word)
-    {
-        if (word.Style is not null && _styleList.All(style2 => word.Style.Id != style2.Id))
-            throw new ArgumentException("Style does not exist in style list.", nameof(word));
-        _words.Insert(index, word);
-        if (word.Style is not null)
-        {
-            word.Style.IsInUse = true;
-        }
-    }
-    
-    public void Remove(int index) => Remove(index, 1);
-
-    public void Remove(int index, int length)
-    {
-        _words.Remove(index, length);
-    }
-
-    public List<IWord> Slice(int index, int length)
-    {
-        return _words.Slice(index, length);
-    }
-
-    public void CheckStyleNotInUse(IStyle style)
-    {
-        if (!_words.CheckStyleExists(style)) style.IsInUse = false;
     }
 }
