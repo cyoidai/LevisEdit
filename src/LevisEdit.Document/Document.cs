@@ -15,9 +15,7 @@ public class LevisDocument
     private readonly WordList _words = new();
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
-    private uint _nextStyleId = 0;
-    private List<int> _cachedSpacingChanges = new();
-    private bool _dirtySpacing;
+    private uint _nextStyleId;
     public int Length => _words.Length;
     public bool IsEmpty => _words.IsEmpty;
 
@@ -40,7 +38,6 @@ public class LevisDocument
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
-        _dirtySpacing = true;
         RegisterHandlers();
         if (includeDefaultStyles)
             AddDefaultStyles();
@@ -77,7 +74,7 @@ public class LevisDocument
             MarkDirty();
             ContentChanged?.Invoke(this, eventArgs);
         };
-        foreach (IStyle style in _styleList)
+        foreach (var style in _styleList)
             style.PropertyChanged += OnStylePropertyChanged;
     }
 
@@ -102,6 +99,7 @@ public class LevisDocument
         _styleMap.Add(style.Id, style);
         _styleList.Add(style);
         style.PropertyChanged += OnStylePropertyChanged;
+        StyleAdded?.Invoke(this, style);
     }
 
     /// <summary>
@@ -121,7 +119,7 @@ public class LevisDocument
         _words.RemoveStyle(style);
         _styleList.Remove(style);
         _styleMap.Remove(style.Id);
-        _dirtySpacing = true;
+        StyleRemoved?.Invoke(this, style);
     }
 
     /// <summary>
@@ -219,6 +217,8 @@ public class LevisDocument
 
     public event EventHandler<bool>? IsDirtyChanged;
     public event EventHandler<string>? PathChanged;
+    public event EventHandler<IStyle>? StyleAdded;
+    public event EventHandler<IStyle>? StyleRemoved;
 
     /// <summary>
     /// This event is invoked whenever the content is the document is modified.
@@ -311,7 +311,6 @@ public class LevisDocument
         {
             word.Style.IsInUse = true;
         }
-        _dirtySpacing = true;
     }
     
     public void Remove(int index) => Remove(index, 1);
@@ -319,7 +318,6 @@ public class LevisDocument
     public void Remove(int index, int length)
     {
         _words.Remove(index, length);
-        _dirtySpacing = true;
     }
 
     public List<IWord> Slice(int index, int length)
@@ -330,28 +328,5 @@ public class LevisDocument
     public void CheckStyleNotInUse(IStyle style)
     {
         if (!_words.CheckStyleExists(style)) style.IsInUse = false;
-    }
-
-    public List<int> FindSpacingChanges(double defaultSpacing)
-    {
-        if (!_dirtySpacing) return _cachedSpacingChanges;
-        
-        _cachedSpacingChanges.Clear();
-        var currentIndex = 0;
-        var currentLineSpacing = 0.0;
-        foreach (TextWord word in _words)
-        {
-            var newLineSpacing = word.Style?.LineSpacing ?? defaultSpacing;
-            if (Math.Abs(newLineSpacing - currentLineSpacing) > 0.00000001)
-            {
-                _cachedSpacingChanges.Add(currentIndex);
-                currentLineSpacing = newLineSpacing;
-            }
-
-            currentIndex += word.Length;
-        }
-
-        _dirtySpacing = false;
-        return _cachedSpacingChanges;
     }
 }

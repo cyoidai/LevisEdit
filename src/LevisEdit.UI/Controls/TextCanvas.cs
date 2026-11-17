@@ -14,9 +14,9 @@ namespace LevisEdit.UI.Controls;
 
 public class TextCanvas : Control
 {
-    private readonly List<TextLine> _formattedLines = new List<TextLine>();
+    private readonly List<TextLine> _formattedLines = new();
     private int _caretIndex;
-    private bool _preferEndOfLine = false;
+    private bool _preferEndOfLine;
     private double _lastFormatWidth = -1;
     private readonly DispatcherTimer _cursorBlinkTimer;
     private bool _isCursorVisible = true;
@@ -29,9 +29,13 @@ public class TextCanvas : Control
     private bool HasSelection => _selectionAnchor != _caretIndex;
     private readonly IBrush _selectionBrush =
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
+    private readonly List<int> _cachedSpacingChanges = new();
+    private bool _dirtySpacing;
+    
 
     public TextCanvas()
     {
+        _dirtySpacing = true;
         Focusable = true;
         ActualThemeVariantChanged += OnThemeChanged;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
@@ -65,24 +69,37 @@ public class TextCanvas : Control
 
         var source = new TextSource(Document.Words, ActualThemeVariant);
         var formatter = TextFormatter.Current;
-        var lineSpacingChanges = Document.FindSpacingChanges(1);
+        var lineSpacingChanges = FindSpacingChanges(1);
 
         var currentCharacterIndex = 0;
         var totalTextLength = Document.Length;
+        var currentTextAlignment = LevisEdit.Document.TextAlignment.Left;
         var changeCursor = 0;
         
         while (currentCharacterIndex < totalTextLength)
         {
             var firstCharacter = Document.Slice(currentCharacterIndex, 1)[0];
-            var (initialSpacing, startFontSize) = firstCharacter.Style is TextStyle style
-                ? (style.LineSpacing, style.FontSize)
-                : (1.0, 12.0);
+            var (initialSpacing, startFontSize, alignment) = firstCharacter.Style is TextStyle style
+                ? (style.LineSpacing, style.FontSize, style.TextAlignment)
+                : (1.0, 12.0, LevisEdit.Document.TextAlignment.Left);
             var startingHeight = startFontSize * initialSpacing;
+            Document.TextAlignment newTextAlignment;
+            if (_formattedLines.Count == 0)
+            {
+                newTextAlignment = LevisEdit.Document.TextAlignment.Left;
+            }
+            else
+            {
+                var previousLine = _formattedLines[_formattedLines.Count - 1];
+                newTextAlignment = IsBlankLine(previousLine)
+                    ? alignment
+                    : currentTextAlignment;
+            }
             var line = formatter.FormatLine(
                 source,
                 currentCharacterIndex,
                 formatWidth,
-                CreateParagraphProperties(startingHeight)
+                CreateParagraphProperties(startingHeight, newTextAlignment)
             )!;
             
             var lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
@@ -95,13 +112,14 @@ public class TextCanvas : Control
                     source,
                     currentCharacterIndex,
                     formatWidth,
-                    CreateParagraphProperties(maxHeight)
+                    CreateParagraphProperties(maxHeight, newTextAlignment)
                 )!;
                 lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
             }
 
             _formattedLines.Add(line);
             currentCharacterIndex = lineEnd;
+            currentTextAlignment = newTextAlignment;
         }
         
         if (totalTextLength > 0)
@@ -119,7 +137,7 @@ public class TextCanvas : Control
                     source,
                     totalTextLength,
                     formatWidth,
-                    CreateParagraphProperties(0)
+                    CreateParagraphProperties(0, LevisEdit.Document.TextAlignment.Left)
                 )!;
                 _formattedLines.Add(emptyLine);
             }
@@ -128,20 +146,43 @@ public class TextCanvas : Control
         InvalidateVisual();
     }
 
-    private GenericTextParagraphProperties CreateParagraphProperties(double height)
+    private static GenericTextParagraphProperties CreateParagraphProperties(double height, Document.TextAlignment alignment)
     {
         return new GenericTextParagraphProperties(
             FlowDirection.LeftToRight,
-            textAlignment: Avalonia.Media.TextAlignment.Left,
+            textAlignment: Utils.ToAvaloniaTextAlignment(alignment),
             firstLineInParagraph: false,
             alwaysCollapsible: false,
-            defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 12,
+            defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default),
                 foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
             textWrapping: TextWrapping.Wrap,
             lineHeight: height,
             indent: 0,
             letterSpacing: 0
         );
+    }
+    
+    private List<int> FindSpacingChanges(double defaultSpacing)
+    {
+        if (!_dirtySpacing) return _cachedSpacingChanges;
+        
+        _cachedSpacingChanges.Clear();
+        var currentIndex = 0;
+        var currentLineSpacing = 0.0;
+        foreach (TextWord word in Document.Words)
+        {
+            var newLineSpacing = word.Style?.LineSpacing ?? defaultSpacing;
+            if (Math.Abs(newLineSpacing - currentLineSpacing) > 0.00000001)
+            {
+                _cachedSpacingChanges.Add(currentIndex);
+                currentLineSpacing = newLineSpacing;
+            }
+
+            currentIndex += word.Length;
+        }
+
+        _dirtySpacing = false;
+        return _cachedSpacingChanges;
     }
 
     private double GetMaxSpacingForLine(int start, int end, List<int> spacingChanges, 
@@ -403,6 +444,8 @@ public class TextCanvas : Control
         {
             OnBackspace();
         }
+
+        _dirtySpacing = true;
         _caretIndex += text.Length;
         _preferEndOfLine = false;
         _cursorX = null;
@@ -548,8 +591,9 @@ public class TextCanvas : Control
             ClearSelection();
             SetSelectedStyleToStyleAtCaret();
         }
-
+        
         if (SelectedStyle is not null) Document.CheckStyleNotInUse(SelectedStyle);
+        _dirtySpacing = true;
         _preferEndOfLine = false;
     }
 
@@ -570,6 +614,7 @@ public class TextCanvas : Control
         }
 
         if (SelectedStyle is not null) Document.CheckStyleNotInUse(SelectedStyle);
+        _dirtySpacing = true;
         _preferEndOfLine = false;
     }
     
@@ -886,6 +931,7 @@ public class TextCanvas : Control
 
     private void OnDocumentStyleModified(object? sender, IStyle style)
     {
+        _dirtySpacing = true;
         _lastFormatWidth = -1;
         InvalidateMeasure();
         InvalidateVisual();
@@ -897,11 +943,15 @@ public class TextCanvas : Control
         {
             oldDocument.ContentChanged -= OnDocumentContentChanged;
             oldDocument.StyleModified -= OnDocumentStyleModified;
+            oldDocument.StyleAdded -= OnDocumentStyleModified;
+            oldDocument.StyleRemoved -= OnDocumentStyleModified;
         }
         if (eventArgs.NewValue is LevisDocument newDocument)
         {
             newDocument.ContentChanged += OnDocumentContentChanged;
             newDocument.StyleModified += OnDocumentStyleModified;
+            newDocument.StyleAdded += OnDocumentStyleAdded;
+            newDocument.StyleRemoved += OnDocumentStyleRemoved;
             _caretIndex = Math.Clamp(_caretIndex, 0, newDocument.Length);
             ClearSelection();
         }
@@ -921,6 +971,19 @@ public class TextCanvas : Control
     {
         Focus();
         InvalidateMeasure();
+    }
+
+    private void OnDocumentStyleAdded(object? sender, IStyle style)
+    {
+        //I actually don't even know what this should theoretically do
+    }
+
+    private void OnDocumentStyleRemoved(object? sender, IStyle style)
+    {
+        _dirtySpacing = true;
+        _lastFormatWidth = -1;
+        InvalidateMeasure();
+        InvalidateVisual();
     }
 
     public LevisDocument Document
