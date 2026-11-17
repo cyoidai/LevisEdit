@@ -11,6 +11,8 @@ public class TextSource : ITextSource
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
     private readonly ThemeVariant _themeVariant;
+    public readonly List<int> SpacingChanges = new List<int>(); 
+    
 
     public TextSource(WordList wordList, ThemeVariant themeVariant)
     {
@@ -25,13 +27,13 @@ public class TextSource : ITextSource
         {
             return new TextEndOfParagraph(1);
         }
-        int currentIndex = 0;
+        var currentIndex = 0;
         foreach (TextWord word in _wordList)
         {
-            int wordEnd = currentIndex + word.Length;
+            var wordEnd = currentIndex + word.Length;
             if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
             {
-                int offsetInWord = textSourceCharacterIndex - currentIndex;
+                var offsetInWord = textSourceCharacterIndex - currentIndex;
 
                 if (word.Text[offsetInWord] == '\n')
                 {
@@ -45,7 +47,7 @@ public class TextSource : ITextSource
                     }
                     return new TextEndOfLine(1);
                 }
-                int nextNewline = word.Text.IndexOfAny(new[] { '\n', '\r' }, offsetInWord);
+                var nextNewline = word.Text.IndexOfAny(new[] { '\n', '\r' }, offsetInWord);
                 string textSegment;
 
                 if (nextNewline == -1)

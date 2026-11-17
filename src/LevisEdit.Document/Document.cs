@@ -16,6 +16,8 @@ public class LevisDocument
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _nextStyleId = 0;
+    private List<int> _cachedSpacingChanges = new();
+    private bool _dirtySpacing;
     public int Length => _words.Length;
     public bool IsEmpty => _words.IsEmpty;
 
@@ -38,6 +40,7 @@ public class LevisDocument
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
         _storageFormat = StorageFormat.Binary;
+        _dirtySpacing = true;
         RegisterHandlers();
         if (includeDefaultStyles)
             AddDefaultStyles();
@@ -118,6 +121,7 @@ public class LevisDocument
         _words.RemoveStyle(style);
         _styleList.Remove(style);
         _styleMap.Remove(style.Id);
+        _dirtySpacing = true;
     }
 
     /// <summary>
@@ -298,16 +302,6 @@ public class LevisDocument
                 "This object can only be accessed from its initializing thread.");
     }
 
-    public void SetStyleInUse(IStyle style)
-    {
-        if (style.IsInUse) return;
-
-        if (_styleList.Any(style2 => style.Id == style2.Id))
-        {
-            style.IsInUse = true;
-        }
-    }
-
     public void Insert(int index, IWord word)
     {
         if (word.Style is not null && _styleList.All(style2 => word.Style.Id != style2.Id))
@@ -315,8 +309,9 @@ public class LevisDocument
         _words.Insert(index, word);
         if (word.Style is not null)
         {
-            SetStyleInUse(word.Style);
+            word.Style.IsInUse = true;
         }
+        _dirtySpacing = true;
     }
     
     public void Remove(int index) => Remove(index, 1);
@@ -324,6 +319,7 @@ public class LevisDocument
     public void Remove(int index, int length)
     {
         _words.Remove(index, length);
+        _dirtySpacing = true;
     }
 
     public List<IWord> Slice(int index, int length)
@@ -334,5 +330,28 @@ public class LevisDocument
     public void CheckStyleNotInUse(IStyle style)
     {
         if (!_words.CheckStyleExists(style)) style.IsInUse = false;
+    }
+
+    public List<int> FindSpacingChanges(double defaultSpacing)
+    {
+        if (!_dirtySpacing) return _cachedSpacingChanges;
+        
+        _cachedSpacingChanges.Clear();
+        var currentIndex = 0;
+        var currentLineSpacing = 0.0;
+        foreach (TextWord word in _words)
+        {
+            var newLineSpacing = word.Style?.LineSpacing ?? defaultSpacing;
+            if (Math.Abs(newLineSpacing - currentLineSpacing) > 0.00000001)
+            {
+                _cachedSpacingChanges.Add(currentIndex);
+                currentLineSpacing = newLineSpacing;
+            }
+
+            currentIndex += word.Length;
+        }
+
+        _dirtySpacing = false;
+        return _cachedSpacingChanges;
     }
 }

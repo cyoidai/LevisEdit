@@ -59,36 +59,48 @@ public class TextCanvas : Control
 
     private void FormatLines(double formatWidth)
     {
-        foreach (TextLine line in _formattedLines) line.Dispose();
+        foreach (var line in _formattedLines) line.Dispose();
         _formattedLines.Clear();
 
         var source = new TextSource(Document.Words, ActualThemeVariant);
         var formatter = TextFormatter.Current;
+        var lineSpacingChanges = Document.FindSpacingChanges(1);
 
-        int currentCharacterIndex = 0;
-
-        int totalTextLength = Document.Length;
+        var currentCharacterIndex = 0;
+        var totalTextLength = Document.Length;
+        var changeCursor = 0;
+        
         while (currentCharacterIndex < totalTextLength)
         {
-            TextLine line = formatter.FormatLine(
+            var firstCharacter = Document.Slice(currentCharacterIndex, 1)[0];
+            var (initialSpacing, startFontSize) = firstCharacter.Style is TextStyle style
+                ? (style.LineSpacing, style.FontSize)
+                : (1.0, 12.0);
+            var startingHeight = startFontSize * initialSpacing;
+            var line = formatter.FormatLine(
                 source,
                 currentCharacterIndex,
                 formatWidth,
-                new GenericTextParagraphProperties(
-                    FlowDirection.LeftToRight,
-                    textAlignment: Avalonia.Media.TextAlignment.Left,
-                    firstLineInParagraph: false,
-                    alwaysCollapsible: false,
-                    defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 16, foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
-                    textWrapping: TextWrapping.Wrap,
-                    lineHeight: 0,
-                    indent: 0,
-                    letterSpacing: 0
-                )
+                CreateParagraphProperties(startingHeight)
             )!;
+            
+            var lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
+            var maxHeight = GetMaxSpacingForLine(currentCharacterIndex, lineEnd, lineSpacingChanges, 
+                ref changeCursor ,startingHeight);
+            if (maxHeight > startingHeight + + 0.00000001)
+            {
+                line.Dispose();
+                line = formatter.FormatLine(
+                    source,
+                    currentCharacterIndex,
+                    formatWidth,
+                    CreateParagraphProperties(maxHeight)
+                )!;
+                lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
+            }
 
             _formattedLines.Add(line);
-            currentCharacterIndex += line.Length + line.NewLineLength;
+            currentCharacterIndex = lineEnd;
         }
         
         if (totalTextLength > 0)
@@ -97,32 +109,60 @@ public class TextCanvas : Control
             if (Document.Length > 0)
             {
                 var end = Document.Slice(Document.Length - 1, 1)[0];
-                if (end is TextWord { Text: "\n" }) endsWithNewline = true;
+                if (end is TextWord textWord && textWord.Text.EndsWith('\n')) endsWithNewline = true;
             }
 
             if (endsWithNewline)
             {
-                TextLine emptyLine = formatter.FormatLine(
+                var emptyLine = formatter.FormatLine(
                     source,
                     totalTextLength,
                     formatWidth,
-                    new GenericTextParagraphProperties(
-                        FlowDirection.LeftToRight,
-                        textAlignment: Avalonia.Media.TextAlignment.Left,
-                        firstLineInParagraph: false,
-                        alwaysCollapsible: false,
-                        defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 16, foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
-                        textWrapping: TextWrapping.Wrap,
-                        lineHeight: 0,
-                        indent: 0,
-                        letterSpacing: 0
-                    )
+                    CreateParagraphProperties(0)
                 )!;
                 _formattedLines.Add(emptyLine);
             }
         }
 
         InvalidateVisual();
+    }
+
+    private GenericTextParagraphProperties CreateParagraphProperties(double height)
+    {
+        return new GenericTextParagraphProperties(
+            FlowDirection.LeftToRight,
+            textAlignment: Avalonia.Media.TextAlignment.Left,
+            firstLineInParagraph: false,
+            alwaysCollapsible: false,
+            defaultTextRunProperties: new GenericTextRunProperties(new Typeface(FontFamily.Default), 12,
+                foregroundBrush: Brushes.Black, backgroundBrush: Brushes.Transparent),
+            textWrapping: TextWrapping.Wrap,
+            lineHeight: height,
+            indent: 0,
+            letterSpacing: 0
+        );
+    }
+
+    private double GetMaxSpacingForLine(int start, int end, List<int> spacingChanges, 
+        ref int changeCursor ,double startingHeight)
+    {
+        var maxHeight = startingHeight;
+        while (changeCursor < spacingChanges.Count && spacingChanges[changeCursor] < start) changeCursor++;
+        while (changeCursor < spacingChanges.Count && spacingChanges[changeCursor] < end)
+        {
+            //Maybe consider rewriting to batch the slicing
+            var endWord = Document.Slice(spacingChanges[changeCursor], 1)[0];
+            var (newSpacing, newFontSize) = endWord.Style is TextStyle style
+                ? (style.LineSpacing, style.FontSize)
+                : (1, 12.0);
+            var candidateHeight =  newSpacing * newFontSize;
+            if (maxHeight < candidateHeight)
+            {
+                maxHeight = candidateHeight;
+            }
+            changeCursor++;
+        }
+        return maxHeight;
     }
 
     public override void Render(DrawingContext context)
