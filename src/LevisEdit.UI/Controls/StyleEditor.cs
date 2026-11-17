@@ -3,9 +3,7 @@ using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using DynamicData;
@@ -135,7 +133,7 @@ public partial class StyleEditor : DialogBase, IDisposable
     public async Task<bool> ImportStylesAsync(bool ignoreSameName)
     {
         if (Document is null) return false;
-        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
+        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json","*.style"] };
         Window owner = GetActiveWindow();
         IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
         {
@@ -191,108 +189,6 @@ public partial class StyleEditor : DialogBase, IDisposable
         return decorations.Count > 0 ? decorations : null;
     }
     
-    public static async Task<T?> ReplacementSelectionMessage<T>(
-        Window owner,
-        string message,
-        IEnumerable<T> options)
-    {
-        var dialog = new Window
-        {
-            Title = "Select an Option",
-            Width = 350,
-            Height = 300,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var listBox = new ListBox
-        {
-            ItemsSource = options,
-            Margin = new Thickness(10),
-            SelectionMode = SelectionMode.Single,
-            ItemTemplate = new FuncDataTemplate<IStyle>((style, _) =>
-            {
-                if (style == null)
-                    return new TextBlock { Text = "Invalid style" };
-
-                if (style is not TextStyle textStyle)
-                    return new TextBlock { Text = style.Name };
-
-                return new Border
-                {
-                    Padding = new Thickness(8),
-                    Margin = new Thickness(2),
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = Brushes.Gray,
-                    Child = new StackPanel
-                    {
-                        Spacing = 4,
-                        Children =
-                        {
-                            new TextBlock
-                            {
-                                Text = style.Name ?? "Unnamed Style",
-                                FontFamily = !string.IsNullOrEmpty(textStyle.Name)
-                                    ? new FontFamily(textStyle.FontFamily)
-                                    : FontFamily.Default,
-                                FontSize = textStyle.FontSize,
-                                FontWeight = textStyle.IsBold
-                                    ? FontWeight.Bold
-                                    : FontWeight.Normal,
-                                FontStyle = textStyle.IsItalic
-                                    ? FontStyle.Italic
-                                    : FontStyle.Normal,
-                                TextDecorations = GetDecorations(textStyle)
-                            }
-                        }
-                    }
-                };
-            })
-        };
-
-        var okButton = new Button
-        {
-            Content = "OK",
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(10)
-        };
-        
-        var cancelButton = new Button
-        {
-            Content = "Cancel",
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(10)
-        };
-
-        dialog.Content = new Grid
-        {
-            RowDefinitions = RowDefinitions.Parse("Auto,*,Auto"),
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = message,
-                    Margin = new Thickness(10),
-                    TextWrapping = TextWrapping.Wrap,
-                },
-
-                listBox,
-
-                okButton, cancelButton
-            }
-        };
-
-        Grid.SetRow(listBox, 1);
-        Grid.SetRow(okButton, 2);
-        Grid.SetRow(cancelButton, 2);
-        
-        okButton.Click += (_, _) => dialog.Close(listBox.SelectedItem);
-        
-        cancelButton.Click += (_, _) => dialog.Close(null);
-
-        return (T?)await dialog.ShowDialog<object?>(owner);
-    }
-    
     public static async Task ConfirmDeleteStyle(
         Window owner,
         LevisDocument document,
@@ -304,7 +200,7 @@ public partial class StyleEditor : DialogBase, IDisposable
 
         if (wordsUsingStyle.Count > 0)
         {
-            var selected = await ReplacementSelectionMessage(
+            var selected = await StyleReplacer.Show(
                 owner,
                 "Select a replacement style:",
                 document.Styles.Where(s => s != style));

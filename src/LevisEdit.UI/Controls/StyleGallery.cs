@@ -217,10 +217,10 @@ public partial class StyleGallery : UserControl
             EditStyleRequested?.Invoke(this, style);
     }
 
-    private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
+    private async void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
     {
         if ((sender as MenuItem)?.DataContext is IStyle style && Document is not null && TopLevel.GetTopLevel(this) is Window owner)
-            StyleEditor.ConfirmDeleteStyle(owner, Document, style);
+            await StyleEditor.ConfirmDeleteStyle(owner, Document, style);
     }
 
     private void ToggleExpanded(object? sender, RoutedEventArgs eventArgs)
