@@ -351,15 +351,17 @@ public class WordList : IEnumerable<IWord>
                 "This object can only be accessed from its initializing thread.");
     }
 
-    public bool CheckStyleExists(IStyle style)
+    /// <summary>
+    /// This method is to be used by <see cref="LevisDocument"/> only. This is
+    /// because style comparison is done via style ids, and it isn't until
+    /// styles are registered with a document. do those ids become valid
+    /// identifiers.
+    /// </summary>
+    internal bool IsStyleInUse(IStyle style)
     {
-        foreach (var word in _words)
-        {
+        foreach (IWord word in _words)
             if (word.Style is not null && word.Style.Id == style.Id)
-            {
                 return true;
-            }
-        }
         return false;
     }
 
@@ -390,11 +392,11 @@ public class WordList : IEnumerable<IWord>
     public event EventHandler<EventArgs>? Changed;
 
     /// <summary>
-    /// Gets the sum of all word lengths in this list.
+    /// Gets the sum of all word lengths in this data structure.
     /// </summary>
     public int Length => _length;
     /// <summary>
-    /// Gets the number of words contained in this list.
+    /// Gets the number of words contained in this data structure.
     /// </summary>
     public int Count => _words.Count;
     public bool IsEmpty => _words.Count == 0;
@@ -402,24 +404,26 @@ public class WordList : IEnumerable<IWord>
     public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
 }
 
-internal class WordPosition
+internal readonly struct WordPosition
 {
     public LinkedListNode<IWord> Node { get; }
     public int Index { get; }
     public int Offset { get; }
+
     public WordPosition(LinkedListNode<IWord> node, int index, int offset)
     {
         Node = node;
         Index = index;
         Offset = offset;
     }
+
     public override string ToString() => $"({Index},{Offset},\"{Node}\")";
 }
 
 public readonly struct TextSpan
 {
-    private int Index { get; }
-    private int Offset { get; }
+    public int Index { get; }
+    public int Offset { get; }
     public int EndIndex => Index + Offset;
 
     public TextSpan(int index, int offset)
@@ -427,4 +431,6 @@ public readonly struct TextSpan
         Index = index;
         Offset = offset;
     }
+
+    public override string ToString() => $"({Index}:{Offset})";
 }

@@ -21,11 +21,6 @@ public interface IStyle : INotifyPropertyChanged, INotifyPropertyChanging
     /// </summary>
     public string Name { get; set; }
     /// <summary>
-    /// When registered with a document, this value is true when there exists at
-    /// least one word that is currently using this style.
-    /// </summary>
-    public bool IsInUse { get; set; }
-    /// <summary>
     /// Returns a copy of this style.
     /// </summary>
     public IStyle Copy();
@@ -35,7 +30,6 @@ public abstract class BaseStyle : ObservableObject, IStyle
 {
     protected uint _id = 0;
     protected string _name;
-    protected bool _isInUse;
 
     public BaseStyle()
         : this(string.Empty)
@@ -44,7 +38,6 @@ public abstract class BaseStyle : ObservableObject, IStyle
     public BaseStyle(string name)
     {
         _name = name;
-        _isInUse = false;
     }
 
     public uint Id
@@ -56,11 +49,6 @@ public abstract class BaseStyle : ObservableObject, IStyle
     {
         get => _name;
         set => SetProperty(ref _name, value);
-    }
-    public bool IsInUse
-    {
-        get => _isInUse;
-        set => SetProperty(ref _isInUse, value);
     }
 
     public abstract IStyle Copy();

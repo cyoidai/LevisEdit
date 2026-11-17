@@ -31,7 +31,7 @@ public class TextCanvas : Control
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
-    
+
 
     public TextCanvas()
     {
@@ -40,7 +40,7 @@ public class TextCanvas : Control
         ActualThemeVariantChanged += OnThemeChanged;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
         SelectedStyleProperty.Changed.AddClassHandler<TextCanvas>(OnSelectedStyleChanged);
-        
+
         _cursorBlinkTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(500)
@@ -75,7 +75,7 @@ public class TextCanvas : Control
         var totalTextLength = Document.Length;
         var currentTextAlignment = LevisEdit.Document.TextAlignment.Left;
         var changeCursor = 0;
-        
+
         while (currentCharacterIndex < totalTextLength)
         {
             var firstCharacter = Document.Slice(currentCharacterIndex, 1)[0];
@@ -101,9 +101,9 @@ public class TextCanvas : Control
                 formatWidth,
                 CreateParagraphProperties(startingHeight, newTextAlignment)
             )!;
-            
+
             var lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
-            var maxHeight = GetMaxSpacingForLine(currentCharacterIndex, lineEnd, lineSpacingChanges, 
+            var maxHeight = GetMaxSpacingForLine(currentCharacterIndex, lineEnd, lineSpacingChanges,
                 ref changeCursor ,startingHeight);
             if (maxHeight > startingHeight + + 0.00000001)
             {
@@ -121,7 +121,7 @@ public class TextCanvas : Control
             currentCharacterIndex = lineEnd;
             currentTextAlignment = newTextAlignment;
         }
-        
+
         if (totalTextLength > 0)
         {
             var endsWithNewline = false;
@@ -161,11 +161,11 @@ public class TextCanvas : Control
             letterSpacing: 0
         );
     }
-    
+
     private List<int> FindSpacingChanges(double defaultSpacing)
     {
         if (!_dirtySpacing) return _cachedSpacingChanges;
-        
+
         _cachedSpacingChanges.Clear();
         var currentIndex = 0;
         var currentLineSpacing = 0.0;
@@ -185,7 +185,7 @@ public class TextCanvas : Control
         return _cachedSpacingChanges;
     }
 
-    private double GetMaxSpacingForLine(int start, int end, List<int> spacingChanges, 
+    private double GetMaxSpacingForLine(int start, int end, List<int> spacingChanges,
         ref int changeCursor ,double startingHeight)
     {
         var maxHeight = startingHeight;
@@ -264,7 +264,7 @@ public class TextCanvas : Control
                 : (isSoftWrappedEnd && _preferEndOfLine) ||
                   claimsStart ||
                   (_caretIndex > lineStartTextIndex && _caretIndex < lineFullEnd);
-            
+
             if (IsFocused && isCaretInLine)
             {
                 var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
@@ -281,7 +281,7 @@ public class TextCanvas : Control
     private void DrawCursor(DrawingContext context, double caretX,  double caretTop, double caretBottom)
     {
         if (!_isCursorVisible) return;
-        
+
         var caretPen = new Pen(Brushes.Blue, 2.5);
         Point top = new Point(caretX,  caretTop);
         Point bottom = new Point(caretX, caretBottom);
@@ -337,7 +337,7 @@ public class TextCanvas : Control
             {
                 return Document.Length;
             }
-            
+
 
             if ((docY >= currentY && docY <= lineBottom) || (i == _formattedLines.Count - 1 &&  docY > currentY))
             {
@@ -591,8 +591,6 @@ public class TextCanvas : Control
             ClearSelection();
             SetSelectedStyleToStyleAtCaret();
         }
-        
-        if (SelectedStyle is not null) Document.CheckStyleNotInUse(SelectedStyle);
         _dirtySpacing = true;
         _preferEndOfLine = false;
     }
@@ -612,12 +610,10 @@ public class TextCanvas : Control
             Document.Remove(_caretIndex);
             ClearSelection();
         }
-
-        if (SelectedStyle is not null) Document.CheckStyleNotInUse(SelectedStyle);
         _dirtySpacing = true;
         _preferEndOfLine = false;
     }
-    
+
     private void MoveRight()
     {
         if (_formattedLines.Count == 0)
@@ -711,7 +707,7 @@ public class TextCanvas : Control
         if (!shiftPressed) ClearSelection();
         SetSelectedStyleToStyleAtCaret();
     }
-    
+
     private void OnHome(bool shiftPressed = false)
     {
         if (_formattedLines.Count == 0)
@@ -772,7 +768,7 @@ public class TextCanvas : Control
     private void MoveToPreviousParagraph(bool shiftPressed = false)
     {
         if (_formattedLines.Count == 0) return;
-        
+
         var currentLineIndex = GetCurrentLineIndex();
         if (currentLineIndex == 0)
         {
@@ -809,7 +805,7 @@ public class TextCanvas : Control
             ? span.Index
             : 0;
     }
-    
+
     private readonly record struct LineSpan(
         int Index,
         TextLine Line,
@@ -845,7 +841,7 @@ public class TextCanvas : Control
         span = default;
         return false;
     }
-    
+
     private LineSpan GetLineSpan(int lineIndex)
     {
         var lineStart = 0;
@@ -910,7 +906,7 @@ public class TextCanvas : Control
         if (text is not null)
             InsertText(text);
     }
-    
+
     private void ResetCaretBlink()
     {
         _isCursorVisible = true;

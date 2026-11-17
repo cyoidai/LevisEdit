@@ -220,10 +220,12 @@ public class LevisDocument
         StyleRemoved?.Invoke(this, style);
     }
 
-    public void CheckStyleNotInUse(IStyle style)
-    {
-        if (!_words.CheckStyleExists(style)) style.IsInUse = false;
-    }
+    /// <summary>
+    /// Returns whether or not a given style is actively being used inside
+    /// this document, meaning, there exists at least one word whose style is
+    /// the given style.
+    /// </summary>
+    public void IsStyleInUse(IStyle style) => _words.IsStyleInUse(style);
 
     /// <summary>
     /// Returns a list containing pre-made styles.
@@ -303,12 +305,12 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
 
+    /// <inheritdoc cref="WordList.Insert(int, IWord)"/>
     public void Insert(int index, IWord word)
     {
         if (word.Style is not null && _styleList.All(style => word.Style.Id != style.Id))
-            throw new ArgumentException("Style does not exist in style list.", nameof(word));
+            throw new ArgumentException("Cannot insert word: style was never added to this document", nameof(word));
         _words.Insert(index, word);
-        word.Style?.IsInUse = true;
     }
 
     /// <inheritdoc cref="WordList.Remove(int)"
