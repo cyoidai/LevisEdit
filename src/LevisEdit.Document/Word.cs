@@ -29,6 +29,12 @@ public interface IWord
     /// has a specified length.
     /// </summary>
     public IWord Slice(int start, int length);
+    /// <summary>
+    /// Returns a string representation of the word. This string may be
+    /// different from the actual textual content of the word and is mainly used
+    /// for debugging and testing purposes.
+    /// </summary>
+    public string ToString();
 }
 
 public abstract class BaseWord<TStyle> : IWord

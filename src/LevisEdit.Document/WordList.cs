@@ -365,6 +365,9 @@ public class WordList : IEnumerable<IWord>
 
     /// <summary>
     /// Shorthand for setting and getting only textual data from the document.
+    /// This should only be used for testing and debugging since it relies on
+    /// <see cref="IWord.ToString"/> which does not reflect actual textual
+    /// content of a word.
     /// </summary>
     public string Text
     {
