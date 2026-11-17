@@ -1,0 +1,42 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.StyleReplacer"
+    Title="Select an Option"
+    Width="350"
+    Height="300"
+    CanResize="False">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock
+            x:Name="MessageText"
+            Grid.Row="0"
+            Margin="10"
+            TextWrapping="Wrap" />
+
+        <ListBox Grid.Row="1" x:Name="OptionsList">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <controls:StylePreview Style="{Binding }" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,*">
+            <Button
+                x:Name="OkButton"
+                Grid.Column="0"
+                Content="OK"
+                HorizontalAlignment="Left"
+                Margin="10" />
+
+            <Button
+                x:Name="CancelButton"
+                Grid.Column="1"
+                Content="Cancel"
+                HorizontalAlignment="Right"
+                Margin="10" />
+        </Grid>
+    </Grid>
+</Window>
