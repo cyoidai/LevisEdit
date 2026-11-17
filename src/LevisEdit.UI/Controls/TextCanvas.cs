@@ -370,16 +370,57 @@ public class TextCanvas : Control
         base.OnPointerPressed(e);
         Focus();
 
-        var mousePos = e.GetCurrentPoint(this).Position;
+        if (_formattedLines.Count == 0 || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        var rawPos = e.GetPosition(this);
+        double clampedX;
+        double clampedY;
+        var formattedHeight = GetTotalFormattedHeight();
+        if(rawPos.X > Bounds.Width) _preferEndOfLine = true;
+        if (rawPos.Y < 0)
+        {
+            clampedX = 0.0;
+            clampedY = 0.0;
+        }else if (rawPos.Y > formattedHeight)
+        {
+            clampedX = Bounds.Width;
+            clampedY = Math.Clamp(rawPos.Y, 0, formattedHeight);
+        }
+        else
+        {
+            clampedX = Math.Clamp(rawPos.X, 0.0, Bounds.Width);
+            clampedY = Math.Clamp(rawPos.Y, 0.0, formattedHeight);
+        }
+        
+
+        var mousePos = new  Point(clampedX, clampedY);
+        
         var newCaretIndex = HitTestDocumentIndex(mousePos);
-        if (_caretIndex != newCaretIndex)
-            SetSelectedStyleToStyleAtCaret();
+        TryGetLineForIndex(newCaretIndex, _preferEndOfLine, out var newCaretSpan);
+        var isLastLine = newCaretSpan.Index == _formattedLines.Count - 1;
+        var isEmptyLine = IsBlankLine(newCaretSpan.Line);
+        var preferEndOfLine = !isLastLine &&
+                              !isEmptyLine &&
+                              newCaretSpan.Line.NewLineLength == 0 &&
+                              newCaretIndex == newCaretSpan.TextEnd;
+        var caretChanged = _caretIndex != newCaretIndex || _preferEndOfLine != preferEndOfLine;
         _caretIndex = newCaretIndex;
+        _preferEndOfLine = preferEndOfLine;
         _selectionAnchor = newCaretIndex;
         _cursorX = null;
+        if (caretChanged) SetSelectedStyleToStyleAtCaret();
         e.Pointer.Capture(this);
         ResetCaretBlink();
         e.Handled = true;
+    }
+
+    private double GetTotalFormattedHeight()
+    {
+        var height = 0.0;
+        foreach (var line in _formattedLines)
+        {
+            height += line.Height;
+        }
+        return  height;
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
