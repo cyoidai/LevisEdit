@@ -83,18 +83,11 @@ public class TextCanvas : Control
                 ? (style.LineSpacing, style.FontSize, style.TextAlignment)
                 : (1.0, 12.0, LevisEdit.Document.TextAlignment.Left);
             var startingHeight = startFontSize * initialSpacing;
-            Document.TextAlignment newTextAlignment;
-            if (_formattedLines.Count == 0)
-            {
-                newTextAlignment = LevisEdit.Document.TextAlignment.Left;
-            }
-            else
-            {
-                var previousLine = _formattedLines[_formattedLines.Count - 1];
-                newTextAlignment = IsBlankLine(previousLine)
+            var newTextAlignment = _formattedLines.Count == 0
+                ? alignment
+                : IsBlankLine(_formattedLines[^1])
                     ? alignment
                     : currentTextAlignment;
-            }
             var line = formatter.FormatLine(
                 source,
                 currentCharacterIndex,
@@ -104,8 +97,8 @@ public class TextCanvas : Control
 
             var lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
             var maxHeight = GetMaxSpacingForLine(currentCharacterIndex, lineEnd, lineSpacingChanges,
-                ref changeCursor ,startingHeight);
-            if (maxHeight > startingHeight + + 0.00000001)
+                ref changeCursor, startingHeight);
+            if (maxHeight > startingHeight + 0.00000001)
             {
                 line.Dispose();
                 line = formatter.FormatLine(
@@ -283,8 +276,8 @@ public class TextCanvas : Control
         if (!_isCursorVisible) return;
 
         var caretPen = new Pen(Brushes.Blue, 2.5);
-        Point top = new Point(caretX,  caretTop);
-        Point bottom = new Point(caretX, caretBottom);
+        var top = new Point(caretX,  caretTop);
+        var bottom = new Point(caretX, caretBottom);
 
         context.DrawLine(caretPen, top, bottom);
     }
@@ -451,7 +444,15 @@ public class TextCanvas : Control
     private void SetSelectedStyleToStyleAtCaret()
     {
         if (Document.IsEmpty) return;
-        var probe = Math.Max(0, _caretIndex - 1);
+        int probe;
+        if (_preferEndOfLine)
+        {
+            probe = Math.Max(0, _caretIndex - 1);
+        }
+        else
+        {
+            probe = Math.Max(0, _caretIndex + 1);
+        }
         probe = Math.Min(probe, Document.Length - 1);
         var slice = Document.Slice(probe, 1);
         if (slice.Count > 0)
