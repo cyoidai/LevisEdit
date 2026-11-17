@@ -17,7 +17,7 @@ public class LevisDocument
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _nextStyleId = 0;
     private StorageFormat _storageFormat;
-    private PageStyle _pageStyle = new();
+    private readonly PageStyle _pageStyle = new();
 
     /// <summary>
     /// Creates a new blank temporary Levis document.
@@ -195,6 +195,7 @@ public class LevisDocument
         _styleMap.Add(style.Id, style);
         _styleList.Add(style);
         style.PropertyChanged += OnStylePropertyChanged;
+        MarkDirty();
         StyleAdded?.Invoke(this, style);
     }
 
@@ -215,6 +216,7 @@ public class LevisDocument
         _words.RemoveStyle(style);
         _styleList.Remove(style);
         _styleMap.Remove(style.Id);
+        MarkDirty();
         StyleRemoved?.Invoke(this, style);
     }
 
