@@ -267,7 +267,9 @@ public static class SerializationTest
             Assert.That(actual.SpaceAbove, Is.EqualTo(expected.SpaceAbove));
             Assert.That(actual.SpaceBelow, Is.EqualTo(expected.SpaceBelow));
             Assert.That(actual.HighlightColor.ToArgb(), Is.EqualTo(expected.HighlightColor.ToArgb()));
+            Assert.That(actual.HighlightColor.IsEmpty, Is.EqualTo(expected.HighlightColor.IsEmpty));
             Assert.That(actual.TextColor.ToArgb(), Is.EqualTo(expected.TextColor.ToArgb()));
+            Assert.That(actual.TextColor.IsEmpty, Is.EqualTo(expected.TextColor.IsEmpty));
         });
     }
 

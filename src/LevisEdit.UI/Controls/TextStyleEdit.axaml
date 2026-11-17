@@ -2,13 +2,14 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LevisEdit.UI.Controls"
+    xmlns:conv="using:LevisEdit.UI.Converters"
     x:Class="LevisEdit.UI.Controls.TextStyleEdit"
     x:Name="m_root"
 >
     <StackPanel Spacing="8">
         <GroupBox Header="General">
             <Grid
-                RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
                 ColumnDefinitions="Auto,*"
                 RowSpacing="8"
                 ColumnSpacing="8"
@@ -35,8 +36,24 @@
                     Value="{Binding #m_root.TextStyle.FontSize}"
                     Minimum="0.0"
                 />
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="Alignment" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Color" />
                 <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <local:ColorPickerButton
+                        ToolTip.Tip="Text color"
+                        Glyph="{StaticResource mui_FormatColorTextRounded_Glyph}"
+                        DefaultLabel="Automatic"
+                        ShowDefaultSwatch="True"
+                        Color="{Binding #m_root.TextStyle.TextColor, Converter={x:Static conv:DrawingColorConverter.Instance}}"
+                    />
+                    <local:ColorPickerButton
+                        ToolTip.Tip="Highlight color"
+                        Glyph="{StaticResource mui_BorderColorRounded_Glyph}"
+                        DefaultLabel="None"
+                        DefaultBrush="Transparent"
+                    />
+                </StackPanel>
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Alignment" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <ToggleButton ToolTip.Tip="Align left" x:Name="m_alignLeft">
                         <PathIcon Data="{StaticResource mui_FormatAlignLeftRounded}" />
                     </ToggleButton>
@@ -50,8 +67,8 @@
                         <PathIcon Data="{StaticResource mui_FormatAlignJustifyRounded}" />
                     </ToggleButton>
                 </StackPanel>
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="Decorations" />
-                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Decorations" />
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <ToggleButton ToolTip.Tip="Bold" IsChecked="{Binding TextStyle.IsBold, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
                         <PathIcon Data="{StaticResource mui_FormatBoldRounded}" />
                     </ToggleButton>

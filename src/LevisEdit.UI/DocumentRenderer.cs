@@ -8,7 +8,7 @@ namespace LevisEdit.UI;
 public class DocumentRenderer
 {
     public static IBrush ToAvaloniaBrush(System.Drawing.Color color)
-        => new SolidColorBrush(Color.FromArgb(color.A, color.R, color.G, color.B));
+        => new SolidColorBrush(Utils.ToAvaloniaColor(color));
 
     public static TextBlock RenderText(string text, TextStyle style)
     {

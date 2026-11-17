@@ -63,13 +63,20 @@ public class LevisDocument
     {
         _words.Changed += (object? sender, EventArgs eventArgs) =>
         {
-            if (!_isDirty)
-            {
-                _isDirty = true;
-                IsDirtyChanged?.Invoke(this, _isDirty);
-            }
+            MarkDirty();
             ContentChanged?.Invoke(this, eventArgs);
         };
+        foreach (IStyle style in _styleList)
+            style.PropertyChanged += OnStylePropertyChanged;
+    }
+
+    private void MarkDirty()
+    {
+        if (!_isDirty)
+        {
+            _isDirty = true;
+            IsDirtyChanged?.Invoke(this, _isDirty);
+        }
     }
 
     /// <summary>
@@ -209,6 +216,7 @@ public class LevisDocument
 
     private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        MarkDirty();
         StyleModified?.Invoke(this, (IStyle)sender!);
     }
 
