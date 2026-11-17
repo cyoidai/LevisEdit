@@ -299,6 +299,28 @@ public class WordList : IEnumerable<IWord>
         return this;
     }
 
+    public List<TextSpan> Search(string searchString)
+    {
+        var instances = new List<TextSpan>();
+        for (var i = 0; i < Length; i++)
+        {
+            if(Text[i] != searchString[i]) continue;
+            var match = true;
+            for (var j = 1; j < searchString.Length; j++)
+            {
+                if (Text[i + j] != searchString[j])
+                {
+                    match = false;
+                    break;
+                }
+            }
+            if(!match) continue;
+            instances.Add(new TextSpan(i, searchString.Length));
+            i += searchString.Length;
+        }
+        return instances;
+    }
+
     /// <summary>
     /// Removes all references to a given style from all words and sets
     /// <see cref="IWord.Style"/> to null.
@@ -327,6 +349,18 @@ public class WordList : IEnumerable<IWord>
         if (Environment.CurrentManagedThreadId != _ownerThreadId)
             throw new InvalidOperationException(
                 "This object can only be accessed from its initializing thread.");
+    }
+
+    public bool CheckStyleExists(IStyle style)
+    {
+        foreach (var word in _words)
+        {
+            if (word.Style is not null && word.Style.Id == style.Id)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>
@@ -377,4 +411,17 @@ internal class WordPosition
         Offset = offset;
     }
     public override string ToString() => $"({Index},{Offset},\"{Node}\")";
+}
+
+public readonly struct TextSpan
+{
+    private int Index { get; }
+    private int Offset { get; }
+    public int EndIndex => Index + Offset;
+
+    public TextSpan(int index, int offset)
+    {
+        Index = index;
+        Offset = offset;
+    }
 }

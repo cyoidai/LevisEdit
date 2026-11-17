@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
@@ -12,6 +13,7 @@ namespace LevisEdit.Shell.UI.Controls;
 public partial class DocumentEditor : UserControl
 {
     public const double DEFAULT_ZOOM = 1.0;
+    public List<TextSpan> SearchInstances = new List<TextSpan>();
 
     public DocumentEditor()
     {
@@ -141,5 +143,10 @@ public partial class DocumentEditor : UserControl
     {
         get => GetValue(PageBackgroundColorProperty);
         private set => SetValue(PageBackgroundColorProperty, value);
+    }
+
+    public void Search(string text)
+    {
+        SearchInstances = Document.Words.Search(text);
     }
 }

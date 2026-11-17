@@ -16,7 +16,15 @@ public class LevisDocument
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _nextStyleId = 0;
-    public enum StorageFormat { Binary, JSON }
+    public int Length => _words.Length;
+    public bool IsEmpty => _words.IsEmpty;
+
+    public enum StorageFormat
+    {
+        Binary,
+        JSON
+    }
+
     private StorageFormat _storageFormat;
     private PageStyle _pageStyle = new();
 
@@ -68,6 +76,7 @@ public class LevisDocument
                 _isDirty = true;
                 IsDirtyChanged?.Invoke(this, _isDirty);
             }
+
             ContentChanged?.Invoke(this, eventArgs);
         };
     }
@@ -109,6 +118,7 @@ public class LevisDocument
     /// Gets the styles possessed by this document.
     /// </summary>
     public ObservableCollection<IStyle> Styles => _styleList;
+
     public WordList Words => _words;
 
     /// <summary>
@@ -147,6 +157,7 @@ public class LevisDocument
             }
         }
     }
+
     /// <summary>
     /// Gets the filename for this document on disk. This is simply an alias of
     /// calling <see cref="System.IO.Path.GetFileName(string)"/> on
@@ -188,6 +199,7 @@ public class LevisDocument
             _storageFormat = StorageFormat.Binary;
             DocumentJsonConverter.Write(this, binaryJson: true);
         }
+
         if (_isDirty)
         {
             _isDirty = false;
@@ -197,10 +209,12 @@ public class LevisDocument
 
     public event EventHandler<bool>? IsDirtyChanged;
     public event EventHandler<string>? PathChanged;
+
     /// <summary>
     /// This event is invoked whenever the content is the document is modified.
     /// </summary>
     public event EventHandler<EventArgs>? ContentChanged;
+
     /// <summary>
     /// This event is invoked whenever any property on a style is modified. The
     /// style that was modified is passed.
@@ -266,6 +280,7 @@ public class LevisDocument
         get => _words.Text;
         set => _words.Text = value;
     }
+
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
 
@@ -274,5 +289,43 @@ public class LevisDocument
         if (Environment.CurrentManagedThreadId != _ownerThreadId)
             throw new InvalidOperationException(
                 "This object can only be accessed from its initializing thread.");
+    }
+
+    public void SetStyleInUse(IStyle style)
+    {
+        if (style.IsInUse) return;
+
+        if (_styleList.Any(style2 => style.Id == style2.Id))
+        {
+            style.IsInUse = true;
+        }
+    }
+
+    public void Insert(int index, IWord word)
+    {
+        if (word.Style is not null && _styleList.All(style2 => word.Style.Id != style2.Id))
+            throw new ArgumentException("Style does not exist in style list.", nameof(word));
+        _words.Insert(index, word);
+        if (word.Style is not null)
+        {
+            SetStyleInUse(word.Style);
+        }
+    }
+    
+    public void Remove(int index) => Remove(index, 1);
+
+    public void Remove(int index, int length)
+    {
+        _words.Remove(index, length);
+    }
+
+    public List<IWord> Slice(int index, int length)
+    {
+        return _words.Slice(index, length);
+    }
+
+    public void CheckStyleNotInUse(IStyle style)
+    {
+        if (!_words.CheckStyleExists(style)) style.IsInUse = false;
     }
 }

@@ -67,7 +67,7 @@ public class TextCanvas : Control
 
         int currentCharacterIndex = 0;
 
-        int totalTextLength = Document.Words.Length;
+        int totalTextLength = Document.Length;
         while (currentCharacterIndex < totalTextLength)
         {
             TextLine line = formatter.FormatLine(
@@ -93,13 +93,11 @@ public class TextCanvas : Control
         
         if (totalTextLength > 0)
         {
-            bool endsWithNewline = false;
-            if (Document.Words.Length > 0)
+            var endsWithNewline = false;
+            if (Document.Length > 0)
             {
-                if (Document.Words.Text[Document.Words.Length - 1] is '\n')
-                {
-                    endsWithNewline = true;
-                }
+                var end = Document.Slice(Document.Length - 1, 1)[0];
+                if (end is TextWord { Text: "\n" }) endsWithNewline = true;
             }
 
             if (endsWithNewline)
@@ -148,7 +146,7 @@ public class TextCanvas : Control
             var isLastLine = lineIndex == _formattedLines.Count - 1;
             var lineTextEnd = lineStartTextIndex + line.Length;
             var lineFullEnd = lineTextEnd + line.NewLineLength;
-            bool lineOverlapsSelection = hasSelection && (
+            var lineOverlapsSelection = hasSelection && (
                 (selectionEnd > lineStartTextIndex && selectionStart < lineFullEnd) ||
                 (isLastLine && selectionEnd == lineFullEnd && selectionStart <= lineFullEnd)
             );
@@ -246,7 +244,7 @@ public class TextCanvas : Control
 
             if (i == _formattedLines.Count - 1 && docY > currentY + line.Baseline + 5)
             {
-                return Document.Words.Length;
+                return Document.Length;
             }
             
 
@@ -257,7 +255,7 @@ public class TextCanvas : Control
 
                 var hit = line.GetCharacterHitFromDistance(localX);
                 var newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
-                newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Words.Length);
+                newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Length);
                 return newCaretIndex;
             }
 
@@ -296,25 +294,21 @@ public class TextCanvas : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (e.Pointer.Captured != this) return;
-        int hitIndex = HitTestDocumentIndex(e.GetCurrentPoint(this).Position);
-        if (_caretIndex != hitIndex)
-        {
-            _caretIndex = hitIndex;
-            _cursorX = null;
-            SetSelectedStyleToStyleAtCaret();
-            ResetCaretBlink();
-        }
+        if (!ReferenceEquals(e.Pointer.Captured, this)) return;
+        var hitIndex = HitTestDocumentIndex(e.GetCurrentPoint(this).Position);
+        if (_caretIndex == hitIndex) return;
+        _caretIndex = hitIndex;
+        _cursorX = null;
+        SetSelectedStyleToStyleAtCaret();
+        ResetCaretBlink();
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (e.Pointer.Captured == this)
-        {
-            e.Pointer.Capture(null);
-            e.Handled = true;
-        }
+        if(!ReferenceEquals(e.Pointer.Captured, this)) return;
+        e.Pointer.Capture(null);
+        e.Handled = true;
     }
 
     private void ClearSelection()
@@ -324,10 +318,10 @@ public class TextCanvas : Control
 
     private void SetSelectedStyleToStyleAtCaret()
     {
-        if (Document.Words.IsEmpty) return;
-        int probe = Math.Max(0, _caretIndex - 1);
-        probe = Math.Min(probe, Document.Words.Length - 1);
-        List<IWord> slice = Document.Words.Slice(probe, 1);
+        if (Document.IsEmpty) return;
+        var probe = Math.Max(0, _caretIndex - 1);
+        probe = Math.Min(probe, Document.Length - 1);
+        var slice = Document.Slice(probe, 1);
         if (slice.Count > 0)
             SelectedStyle = slice[0].Style;
     }
@@ -343,7 +337,9 @@ public class TextCanvas : Control
     private bool InsertText(string text)
     {
         if (SelectedStyle is TextStyle or null)
-            Document.Words.Insert(_caretIndex, new TextWord(text, (TextStyle?)SelectedStyle));
+        {
+            Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)SelectedStyle));
+        }
         else
         {
             var dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
@@ -414,7 +410,7 @@ public class TextCanvas : Control
                     _cursorX = null;
                     goto handled;
                 case Key.Right:
-                    _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
+                    _caretIndex = Math.Min(Document.Length, _caretIndex + 1);
                     SetSelectedStyleToStyleAtCaret();
                     _cursorX = null;
                     goto handled;
@@ -435,7 +431,7 @@ public class TextCanvas : Control
                 _cursorX = null;
                 goto handled;
             case Key.Right:
-                _caretIndex = Math.Min(Document.Words.Length, _caretIndex + 1);
+                _caretIndex = Math.Min(Document.Length, _caretIndex + 1);
                 ClearSelection();
                 SetSelectedStyleToStyleAtCaret();
                 _cursorX = null;
@@ -489,20 +485,22 @@ public class TextCanvas : Control
         if (HasSelection)
         {
             var (start, end) = SelectionRange;
-            for (var i = end - 1; i >= start; i-- )
-            {
-                Document.Words.Remove(i);
-            }
+            Document.Remove(start, end - start);
             _caretIndex = start;
             ClearSelection();
             SetSelectedStyleToStyleAtCaret();
         }
         else if (_caretIndex > 0)
         {
-            Document.Words.Remove(_caretIndex - 1);
+            Document.Remove(_caretIndex - 1);
             --_caretIndex;
             ClearSelection();
             SetSelectedStyleToStyleAtCaret();
+        }
+
+        if (SelectedStyle is not null)
+        {
+            Document.CheckStyleNotInUse(SelectedStyle);
         }
     }
 
@@ -511,17 +509,14 @@ public class TextCanvas : Control
         if (HasSelection)
         {
             var (start, end) = SelectionRange;
-            for (var i = end - 1; i >= start; i-- )
-            {
-                Document.Words.Remove(i);
-            }
+            Document.Remove(start, end - start);
             _caretIndex = start;
             ClearSelection();
             SetSelectedStyleToStyleAtCaret();
         }
-        else if (_caretIndex < Document.Words.Length)
+        else if (_caretIndex < Document.Length)
         {
-            Document.Words.Remove(_caretIndex);
+            Document.Remove(_caretIndex);
             ClearSelection();
         }
     }
@@ -588,7 +583,7 @@ public class TextCanvas : Control
         var currentLineIndex = GetCurrentLineIndex();
         if (currentLineIndex == _formattedLines.Count - 1)
         {
-            _caretIndex = Document.Words.Length;
+            _caretIndex = Document.Length;
             if(!shiftPressed) ClearSelection();
             return;
         }
@@ -681,31 +676,38 @@ public class TextCanvas : Control
 
     public void Cut()
     {
-        // Copy();
-        // Document.Words.Remove(_caretIndex, _caretOffset);
+        if (!HasSelection) return;
+        var (start, end) = SelectionRange;
+        Copy();
+        Document.Remove(start, end - start);
+        _caretIndex = start;
+        ClearSelection();
+        SetSelectedStyleToStyleAtCaret();
     }
 
     public void Copy()
     {
-        // IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        // if (clipboard is null) return;
-        // List<IWord> words = Document.Words.Slice(_caretIndex, _selectOffset);
-        // string text = string.Empty;
-        // foreach (IWord word in words)
-        // {
-        //     if (word is TextWord textWord)
-        //         text += textWord.Text;
-        //     else
-        //         text += ' ';
-        // }
-        // clipboard.SetTextAsync(text);
+        if (!HasSelection) return;
+        var(start, end) = SelectionRange;
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null) return;
+        var words = Document.Slice(start, end-start);
+        var text = string.Empty;
+        foreach (var word in words)
+        {
+            if (word is TextWord textWord)
+                text += textWord.Text;
+            else
+                text += ' ';
+        }
+        clipboard.SetTextAsync(text);
     }
 
     public void Paste()
     {
-        IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-        string? text = clipboard.TryGetTextAsync().Result;
+        var text = clipboard.TryGetTextAsync().Result;
         if (text is not null)
             InsertText(text);
     }
@@ -746,7 +748,7 @@ public class TextCanvas : Control
         {
             newDocument.ContentChanged += OnDocumentContentChanged;
             newDocument.StyleModified += OnDocumentStyleModified;
-            _caretIndex = Math.Clamp(_caretIndex, 0, newDocument.Words.Length);
+            _caretIndex = Math.Clamp(_caretIndex, 0, newDocument.Length);
             ClearSelection();
         }
         _lastFormatWidth = -1;
