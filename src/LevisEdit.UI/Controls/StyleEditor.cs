@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using DynamicData;
 using DynamicData.Binding;
@@ -94,10 +95,10 @@ public partial class StyleEditor : DialogBase, IDisposable
         m_stylesList.SelectedItem = style;
     }
 
-    private void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
+    private async void DeleteStyle(object? sender, RoutedEventArgs eventArgs)
     {
         if (m_stylesList.SelectedItem is IStyle style && Document is not null)
-            ConfirmDeleteStyle(this, Document, style);
+            await ConfirmDeleteStyle(this, Document, style);
     }
 
     private void DuplicateStyle(object? sender, RoutedEventArgs eventArgs)
@@ -132,7 +133,7 @@ public partial class StyleEditor : DialogBase, IDisposable
     public async Task<bool> ImportStylesAsync(bool ignoreSameName)
     {
         if (Document is null) return false;
-        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
+        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json","*.style"] };
         Window owner = GetActiveWindow();
         IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
         {
@@ -174,21 +175,58 @@ public partial class StyleEditor : DialogBase, IDisposable
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
             _ = new StyleEditor() { Document = document, SelectedStyle = style }.ShowDialog(desktop.MainWindow);
     }
-
-    public static void ConfirmDeleteStyle(Window owner, LevisDocument document, IStyle style)
+    
+    private static TextDecorationCollection? GetDecorations(TextStyle style)
     {
-        MessageDialog dialog = MessageDialog.Warning($"""
-            Are you sure you want to delete "{style.Name}"? All elements
-            using this style will have their style reset.
-            """,
-            buttons: MessageDialog.StandardButton.Ok | MessageDialog.StandardButton.Cancel,
-            defaultButton: MessageDialog.StandardButton.Cancel);
-        Task<MessageDialog.StandardButton> task = dialog.ShowDialog<MessageDialog.StandardButton>(owner);
-        dialog.Closed += (_, _) =>
+        var decorations = new TextDecorationCollection();
+
+        if (style.IsUnderline)
+            decorations.Add(TextDecorations.Underline[0]);
+
+        if (style.IsStrikethrough)
+            decorations.Add(TextDecorations.Strikethrough[0]);
+
+        return decorations.Count > 0 ? decorations : null;
+    }
+    
+    public static async Task ConfirmDeleteStyle(
+        Window owner,
+        LevisDocument document,
+        IStyle style)
+    {
+        var wordsUsingStyle = document.Words
+            .Where(word => word.Style == style)
+            .ToList();
+
+        if (wordsUsingStyle.Count > 0)
         {
-            if (task.Result == MessageDialog.StandardButton.Ok)
-                document.RemoveStyle(style);
-        };
+            var selected = await StyleReplacer.Show(
+                owner,
+                "Select a replacement style:",
+                document.Styles.Where(s => s != style));
+            if (selected == null)
+                return;
+            foreach (IWord word in wordsUsingStyle)
+            {
+                word.Style = selected;
+            }
+        }
+        else
+        {
+            MessageDialog dialog = MessageDialog.Warning($"""
+                                                          Are you sure you want to delete "{style.Name}"?
+                                                          """,
+                buttons: MessageDialog.StandardButton.Ok |
+                         MessageDialog.StandardButton.Cancel,
+                defaultButton: MessageDialog.StandardButton.Cancel);
+
+            var result = await dialog.ShowDialog<MessageDialog.StandardButton>(owner);
+
+            if (result != MessageDialog.StandardButton.Ok)
+                return;
+        }
+        
+        document.RemoveStyle(style);
     }
 
     public LevisDocument? Document

@@ -31,7 +31,7 @@ public interface IWord
     public IWord Slice(int start, int length);
 }
 
-public class BaseWord<TStyle> : IWord
+public abstract class BaseWord<TStyle> : IWord
     where TStyle : IStyle
 {
     protected TStyle? _style;
@@ -40,6 +40,7 @@ public class BaseWord<TStyle> : IWord
     {
         _style = default;
     }
+
     public BaseWord(TStyle? style)
     {
         _style = style;
@@ -58,13 +59,6 @@ public class BaseWord<TStyle> : IWord
     }
     public virtual int Length => 1;
 
-    public virtual IWord Slice(int start)
-    {
-        throw new NotImplementedException();
-    }
-
-    public virtual IWord Slice(int start, int length)
-    {
-        throw new NotImplementedException();
-    }
+    public abstract IWord Slice(int start);
+    public abstract IWord Slice(int start, int length);
 }
