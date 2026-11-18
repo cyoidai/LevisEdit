@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using LevisEdit.Document;
 using LevisEdit.Shell.Core;
 using LevisEdit.Shell.UI.ViewModels;
+using LevisEdit.UI.Controls;
+using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.Shell.UI.Base;
 
@@ -179,6 +183,16 @@ public static class CommonActions
             await ErrorAsync(e);
         }
         return false;
+    }
+
+    public static void OpenStyleEditor()
+    {
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null) return;
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            if (desktop.MainWindow is not null)
+                _ = new StyleEditor() { Document = document }
+                    .ShowDialog(desktop.MainWindow);
     }
 
     public static async Task<MessageDialogViewModel.StandardButton?> NotImplementedAsync()

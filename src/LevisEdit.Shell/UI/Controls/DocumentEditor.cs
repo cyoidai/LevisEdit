@@ -66,7 +66,7 @@ public partial class DocumentEditor : UserControl
 
     public void Cut() => m_textCanvas.Cut();
     public void Copy() => m_textCanvas.Copy();
-    public void Paste() => m_textCanvas.Paste();
+    public void Paste() => _ = m_textCanvas.Paste();
 
     public void Find() {}
     public void Replace() {}

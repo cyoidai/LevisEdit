@@ -12,9 +12,12 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
-    public void Cut(object? sender, RoutedEventArgs e) => m_documentEditor.Cut();
-    public void Copy(object? sender, RoutedEventArgs e) => m_documentEditor.Copy();
-    public void Paste(object? sender, RoutedEventArgs e) => m_documentEditor.Paste();
+    private void OpenPageSetup(object? sender, RoutedEventArgs e) => _ = CommonActions.NotImplementedAsync();
+    private void OpenStyleEditor(object? sender, RoutedEventArgs e) => CommonActions.OpenStyleEditor();
+
+    private void Cut(object? sender, RoutedEventArgs e) => m_documentEditor.Cut();
+    private void Copy(object? sender, RoutedEventArgs e) => m_documentEditor.Copy();
+    private void Paste(object? sender, RoutedEventArgs e) => m_documentEditor.Paste();
 
     public void Find(object? sender, RoutedEventArgs e) => m_documentEditor.Find();
     public void Replace(object? sender, RoutedEventArgs e) => m_documentEditor.Replace();
@@ -38,7 +41,7 @@ public partial class MainWindow : Window
     }
 
     private bool canClose = false;
-    public void Close(object? o, RoutedEventArgs e) => Close();
+    private void Close(object? o, RoutedEventArgs e) => Close();
     public async Task RequestCloseAsync()
     {
         if (await CommonActions.CloseDocumentAsync())

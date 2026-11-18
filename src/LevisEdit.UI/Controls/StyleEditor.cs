@@ -3,10 +3,10 @@ using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
-using Avalonia.Styling;
 using DynamicData;
 using DynamicData.Binding;
 using LevisEdit.Document;
@@ -166,7 +166,7 @@ public partial class StyleEditor : DialogBase, IDisposable
             ObservableCollection<IStyle> importee;
             if (Path.GetExtension(file.Path.LocalPath)==".style")
             {
-                
+
                 importee = StyleJsonConverter.Read(file.Path.LocalPath);
             }
             else
@@ -187,7 +187,7 @@ public partial class StyleEditor : DialogBase, IDisposable
         return false;
     }
 
-    
+
     private async void SaveStyleFile(object? sender, RoutedEventArgs e)
     {
         await WriteStyleFile();
@@ -207,7 +207,7 @@ public partial class StyleEditor : DialogBase, IDisposable
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
             _ = new StyleEditor() { Document = document, SelectedStyle = style }.ShowDialog(desktop.MainWindow);
     }
-    
+
     private static TextDecorationCollection? GetDecorations(TextStyle style)
     {
         var decorations = new TextDecorationCollection();
@@ -220,7 +220,7 @@ public partial class StyleEditor : DialogBase, IDisposable
 
         return decorations.Count > 0 ? decorations : null;
     }
-    
+
     public static async Task ConfirmDeleteStyle(
         Window owner,
         LevisDocument document,
@@ -257,8 +257,19 @@ public partial class StyleEditor : DialogBase, IDisposable
             if (result != MessageDialog.StandardButton.Ok)
                 return;
         }
-        
         document.RemoveStyle(style);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            goto handled;
+        }
+        base.OnKeyDown(e);
+    handled:
+        e.Handled = true;
     }
 
     public LevisDocument? Document

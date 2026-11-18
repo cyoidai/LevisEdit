@@ -62,6 +62,9 @@
                     <MenuItem Header="Save _As..." Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
                     <MenuItem Header="Save As _Copy..." Command="{Binding SaveAsCopyCommand}" />
                     <Separator />
+                    <MenuItem Header="Page Setup..." Click="OpenPageSetup" />
+                    <MenuItem Header="Style Editor..." Click="OpenStyleEditor" />
+                    <Separator />
                     <MenuItem Header="_Close" Command="{Binding CloseCommand}" InputGesture="Ctrl+W" />
                     <Separator />
                     <MenuItem Header="_Exit" Click="Close" InputGesture="Alt+F4" />
