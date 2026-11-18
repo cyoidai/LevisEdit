@@ -6,10 +6,12 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using DynamicData;
 using DynamicData.Binding;
 using LevisEdit.Document;
 using LevisEdit.UI.Base;
+using IStyle = LevisEdit.Document.IStyle;
 
 namespace LevisEdit.UI.Controls;
 
@@ -121,6 +123,22 @@ public partial class StyleEditor : DialogBase, IDisposable
         return owner;
     }
 
+    public async Task<bool> WriteStyleFile()
+    {
+        var folders = await GetActiveWindow().StorageProvider.OpenFolderPickerAsync(
+            new FolderPickerOpenOptions
+            {
+                Title = "Select a Folder",
+                AllowMultiple = false
+            });
+
+        var path = folders.Count > 0 ? folders[0].Path.LocalPath : null;
+        if (path == null||Document == null)
+            return false;
+        StyleJsonConverter.Write(Document,path);
+        return true;
+    }
+
     /// <summary>
     /// Copies styles from a user-selected chosen document and adds them to
     /// the currently opened document.
@@ -145,8 +163,17 @@ public partial class StyleEditor : DialogBase, IDisposable
         if (files.Count >= 1)
         {
             IStorageFile file = files.First();
-                LevisDocument temp = DocumentJsonConverter.Read(file.Path.LocalPath);
-                foreach (IStyle style in temp.Styles)
+            ObservableCollection<IStyle> importee;
+            if (Path.GetExtension(file.Path.LocalPath)==".style")
+            {
+                
+                importee = StyleJsonConverter.Read(file.Path.LocalPath);
+            }
+            else
+            {
+                importee = DocumentJsonConverter.Read(file.Path.LocalPath).Styles;
+            }
+                foreach (IStyle style in importee)
                 {
                     if (Document.Styles.Any(s => s.Name == style.Name))
                     {
@@ -160,6 +187,11 @@ public partial class StyleEditor : DialogBase, IDisposable
         return false;
     }
 
+    
+    private async void SaveStyleFile(object? sender, RoutedEventArgs e)
+    {
+        await WriteStyleFile();
+    }
     private async void ImportStyles(object? sender, RoutedEventArgs e)
     {
         await ImportStylesAsync(ignoreSameName: false);

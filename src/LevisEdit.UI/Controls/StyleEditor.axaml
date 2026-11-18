@@ -46,6 +46,9 @@
                         <Button ToolTip.Tip="Duplicate style" Click="DuplicateStyle">
                             <PathIcon Data="{StaticResource mui_ContentCopyRounded}" />
                         </Button>
+                        <Button ToolTip.Tip="Save styles" Click="SaveStyleFile">
+                            <PathIcon Data="{StaticResource mui_InsertDriveFile}" />
+                        </Button>
                     </StackPanel>
                 </Grid>
                 <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
