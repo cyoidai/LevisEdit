@@ -268,6 +268,7 @@ public partial class StyleEditor : DialogBase, IDisposable
             goto handled;
         }
         base.OnKeyDown(e);
+        return;
     handled:
         e.Handled = true;
     }
