@@ -33,10 +33,7 @@
                             </SplitButton.Content>
                             <SplitButton.Flyout>
                                 <MenuFlyout>
-                                    <MenuItem Click="CreateTextStyle" Header="Text style" />
-                                    <Separator />
-                                    <MenuItem Click="ImportStyles" Header="Import All From File" />
-                                    <MenuItem Click="ImportUniqueStyles" Header="Import Unique From File" />
+                                    <MenuItem Header="Text style" Click="CreateTextStyle" />
                                 </MenuFlyout>
                             </SplitButton.Flyout>
                         </SplitButton>
@@ -46,8 +43,17 @@
                         <Button ToolTip.Tip="Duplicate style" Click="DuplicateStyle">
                             <PathIcon Data="{StaticResource mui_ContentCopyRounded}" />
                         </Button>
-                        <Button ToolTip.Tip="Save styles" Click="SaveStyleFile">
-                            <PathIcon Data="{StaticResource mui_InsertDriveFile}" />
+                        <Button ToolTip.Tip="More actions">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource mui_MoreVert}" />
+                            </Button.Content>
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="Import All Styles From File" Click="ImportStyles" />
+                                    <MenuItem Header="Import Unique Styles From File" Click="ImportUniqueStyles" />
+                                    <MenuItem Header="Export Styles to File" Click="SaveStyleFile" />
+                                </MenuFlyout>
+                            </Button.Flyout>
                         </Button>
                     </StackPanel>
                 </Grid>
