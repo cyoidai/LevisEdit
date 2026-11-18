@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using LevisEdit.Document;
+using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.UI.Controls;
 
@@ -20,6 +21,29 @@ public partial class TextStyleEdit : UserControl
     public static readonly StyledProperty<TextStyle> TextStyleProperty
         = AvaloniaProperty.Register<TextStyleEdit, TextStyle>(
             nameof(TextStyle), coerce: CoerceTextStyle);
+
+    private void OpenFontPicker(object? sender, RoutedEventArgs e)
+    {
+        _ = OpenFontPicker();
+    }
+
+    private async Task OpenFontPicker()
+    {
+        string[] selectedFonts = TextStyle.FontFamily.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        FontPicker dialog = new(selectedFonts);
+        Window? window = TopLevel.GetTopLevel(this) as Window;
+        if (window is not null)
+        {
+            bool success = await dialog.ShowDialog<bool>(window);
+            if (success)
+            {
+                if (dialog.SelectedFonts.Count == 0)
+                    TextStyle.FontFamily = "sans-serif";
+                else
+                    TextStyle.FontFamily = string.Join(", ", dialog.SelectedFonts);
+            }
+        }
+    }
 
     private void OnTextStyleChanged(TextStyleEdit control, AvaloniaPropertyChangedEventArgs eventArgs)
     {

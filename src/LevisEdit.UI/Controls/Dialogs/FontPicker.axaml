@@ -1,0 +1,84 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    xmlns:converters="using:LevisEdit.UI.Converters"
+    x:Class="LevisEdit.UI.Controls.Dialogs.FontPicker"
+    Width="400" Height="600"
+    Title="Font Picker"
+    x:Name="m_root"
+    xmlns:media="using:Avalonia.Media"
+>
+    <Window.Resources>
+        <converters:SafeFontFamilyConverter x:Key="SafeFontFamilyConverter" />
+    </Window.Resources>
+    <Border Margin="8">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
+            <GroupBox Grid.Row="0" Header="Selected fonts">
+                <ListBox Grid.Row="0" ItemsSource="{Binding #m_root.SelectedFonts}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding }" FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                                    <Button ToolTip.Tip="Move up" Click="MoveFontUp">
+                                        <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" Width="12" Height="12" />
+                                    </Button>
+                                    <Button ToolTip.Tip="Move down" Click="MoveFontDown">
+                                        <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" Width="12" Height="12" />
+                                    </Button>
+                                    <Button ToolTip.Tip="Remove" Click="DeselectFont">
+                                        <PathIcon Data="{StaticResource mui_Delete}" Width="12" Height="12" />
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </GroupBox>
+            <GroupBox Grid.Row="1" Header="Available fonts">
+                <Grid RowDefinitions="Auto,*" RowSpacing="4">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <TextBox Grid.Column="0" x:Name="m_filter" />
+                        <Button
+                            Grid.Column="1"
+                            Content="Add Manually"
+                            ToolTip.Tip="Manually add a font not shown below"
+                            Click="SelectFontManually"
+                        />
+                    </Grid>
+                    <ListBox
+                        Grid.Row="1"
+                        ItemsSource="{Binding #m_root.QueryResults}"
+                        x:Name="m_listBox"
+                    >
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        Text="{Binding }"
+                                        FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}"
+                                    />
+                                    <Button Grid.Column="1" ToolTip.Tip="Select font" Click="SelectFont">
+                                        <PathIcon Data="{StaticResource mui_AddRounded}" Height="12" Width="12" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </GroupBox>
+            <StackPanel
+                Grid.Row="2"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="4"
+            >
+                <Button Content="Ok" Click="Ok" />
+                <Button Content="Cancel" Click="Cancel" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
