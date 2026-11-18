@@ -14,33 +14,41 @@
         <converters:SafeFontFamilyConverter x:Key="SafeFontFamilyConverter" />
     </Window.Resources>
     <Border Margin="8">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4">
-            <GroupBox Grid.Row="0" Header="Selected fonts">
-                <ListBox Grid.Row="0" ItemsSource="{Binding #m_root.SelectedFonts}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Text="{Binding }" FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}" />
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
-                                    <Button ToolTip.Tip="Move up" Click="MoveFontUp">
-                                        <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" Width="12" Height="12" />
-                                    </Button>
-                                    <Button ToolTip.Tip="Move down" Click="MoveFontDown">
-                                        <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" Width="12" Height="12" />
-                                    </Button>
-                                    <Button ToolTip.Tip="Remove" Click="DeselectFont">
-                                        <PathIcon Data="{StaticResource mui_Delete}" Width="12" Height="12" />
-                                    </Button>
-                                </StackPanel>
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="4">
+            <GroupBox Grid.Row="1" Header="Selected fonts">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="The first selected font available on your system will be applied. Ones following will be used as fallback." TextWrapping="Wrap" />
+                    <ListBox ItemsSource="{Binding #m_root.SelectedFonts}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="8,4,8,4"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding }" FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                                        <Button ToolTip.Tip="Move up" Click="MoveFontUp">
+                                            <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" Width="12" Height="12" />
+                                        </Button>
+                                        <Button ToolTip.Tip="Move down" Click="MoveFontDown">
+                                            <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" Width="12" Height="12" />
+                                        </Button>
+                                        <Button ToolTip.Tip="Remove" Click="DeselectFont">
+                                            <PathIcon Data="{StaticResource mui_Delete}" Width="12" Height="12" />
+                                        </Button>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
             </GroupBox>
-            <GroupBox Grid.Row="1" Header="Available fonts">
+            <GroupBox Grid.Row="2" Header="Available fonts">
                 <Grid RowDefinitions="Auto,*" RowSpacing="4">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                        <TextBox Grid.Column="0" x:Name="m_filter" />
+                        <TextBox Grid.Column="0" x:Name="m_filter" PlaceholderText="Filter available fonts" />
                         <Button
                             Grid.Column="1"
                             Content="Add Manually"
@@ -53,6 +61,11 @@
                         ItemsSource="{Binding #m_root.QueryResults}"
                         x:Name="m_listBox"
                     >
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="8,4,8,4"/>
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid ColumnDefinitions="*,Auto">
@@ -60,6 +73,7 @@
                                         Grid.Column="0"
                                         Text="{Binding }"
                                         FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}"
+                                        VerticalAlignment="Center"
                                     />
                                     <Button Grid.Column="1" ToolTip.Tip="Select font" Click="SelectFont">
                                         <PathIcon Data="{StaticResource mui_AddRounded}" Height="12" Width="12" />
@@ -71,7 +85,7 @@
                 </Grid>
             </GroupBox>
             <StackPanel
-                Grid.Row="2"
+                Grid.Row="3"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="4"

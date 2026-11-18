@@ -4,6 +4,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using LevisEdit.UI.Base;
@@ -100,6 +101,19 @@ public partial class FontPicker : DialogBase
 
     private void Ok(object? sender, RoutedEventArgs e) => Close(true);
     private void Cancel(object? sender, RoutedEventArgs e) => Close(false);
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close(false);
+            goto handled;
+        }
+        base.OnKeyDown(e);
+        return;
+    handled:
+        e.Handled = true;
+    }
 
     public ObservableCollection<string> SelectedFonts
         => GetValue(SelectedFontsProperty);
