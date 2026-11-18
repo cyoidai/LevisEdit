@@ -383,10 +383,10 @@ public class TextCanvas : Control
             clampedX = Math.Clamp(rawPos.X, 0.0, Bounds.Width);
             clampedY = Math.Clamp(rawPos.Y, 0.0, formattedHeight);
         }
-        
+
 
         var mousePos = new  Point(clampedX, clampedY);
-        
+
         var newCaretIndex = HitTestDocumentIndex(mousePos);
         TryGetLineForIndex(newCaretIndex, _preferEndOfLine, out var newCaretSpan);
         var isLastLine = newCaretSpan.Index == _formattedLines.Count - 1;
@@ -514,7 +514,7 @@ public class TextCanvas : Control
                 _cursorX = null;
                 goto handled;
             case Key.V:
-                Paste();
+                _ = Paste();
                 _cursorX = null;
                 goto handled;
             }
@@ -925,10 +925,10 @@ public class TextCanvas : Control
     public void Copy()
     {
         if (!HasSelection) return;
-        var(start, end) = SelectionRange;
+        var (start, end) = SelectionRange;
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-        var words = Document.Slice(start, end-start);
+        var words = Document.Slice(start, end - start);
         var text = string.Empty;
         foreach (var word in words)
         {
@@ -940,11 +940,11 @@ public class TextCanvas : Control
         clipboard.SetTextAsync(text);
     }
 
-    public void Paste()
+    public async Task Paste()
     {
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-        var text = clipboard.TryGetTextAsync().Result;
+        string? text = await clipboard.TryGetTextAsync();
         if (text is not null)
             InsertText(text);
     }
