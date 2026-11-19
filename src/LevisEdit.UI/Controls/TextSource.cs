@@ -7,11 +7,10 @@ namespace LevisEdit.UI.Controls;
 
 public class TextSource : ITextSource
 {
-    private static readonly TextStyle _defaultStyle = new("default");
+    private readonly TextStyle _defaultStyle = new("default");
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
     private readonly ThemeVariant _themeVariant;
-    public readonly List<int> SpacingChanges = new List<int>(); 
     
 
     public TextSource(WordList wordList, ThemeVariant themeVariant)

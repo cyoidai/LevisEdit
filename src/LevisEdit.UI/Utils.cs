@@ -26,4 +26,19 @@ public static class Utils
                 return Avalonia.Media.TextAlignment.Left;
         }
     }
+
+    public static System.Drawing.Color InvertColor(System.Drawing.Color color)
+    {
+        return System.Drawing.Color.FromArgb(color.ToArgb() ^ 0xFFFFFF);
+    }
+
+    public static Avalonia.Media.Color InvertColor(Avalonia.Media.Color color)
+    {
+        return Avalonia.Media.Color.FromArgb(
+            color.A,
+            (byte) (255 - color.R),
+            (byte) (255 - color.G),
+            (byte) (255 - color.B)
+        );
+    }
 }
