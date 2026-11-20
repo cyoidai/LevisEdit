@@ -55,7 +55,7 @@ public class TextSource : ITextSource
                 }
                 else
                 {
-                    int segmentLength = nextNewline - offsetInWord;
+                    var segmentLength = nextNewline - offsetInWord;
                     textSegment = word.Text.Substring(offsetInWord, segmentLength);
                 }
 
@@ -78,26 +78,7 @@ public class TextSource : ITextSource
                     textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Underline});
                 }
 
-                Color color;
-                if (style.TextColor.IsEmpty)
-                {
-                    if (_themeVariant == ThemeVariant.Light)
-                    {
-                        color = Color.FromRgb(0, 0, 0);
-                    }
-                    else if (_themeVariant == ThemeVariant.Dark)
-                    {
-                        color = Color.FromRgb(255, 255, 255);
-                    }
-                    else
-                    {
-                        throw new InvalidOperationException("Invalid theme variant");
-                    }
-                }
-                else
-                {
-                    color = Utils.ToAvaloniaColor(style.TextColor);
-                }
+                var color = Utils.GetCorrectAvaloniaColor(style.TextColor, _themeVariant);
                 Color backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor);
                 var props = new GenericTextRunProperties(
                     typeface,

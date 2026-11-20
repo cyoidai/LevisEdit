@@ -1,37 +1,27 @@
 ﻿namespace LevisEdit.Document.Converters;
 
-public class PlaintextToLevisDocumentConverter
+public static class PlaintextToLevisDocumentConverter
 {
-    private readonly string _filePath;
-    private readonly LevisDocument _converted;
-    
-    public PlaintextToLevisDocumentConverter(string filePath)
+    public static LevisDocument ConvertFileToDocument(string filePath)
     {
-        var extension = Path.GetExtension(filePath);
-        if (extension != ".txt")
-        {
-            throw new ArgumentException($"File {filePath} is not a text file.");
-        }
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException(filePath);
+            throw new FileNotFoundException("The specified text file was not found.", filePath);
         }
-        _filePath = filePath;
-        _converted = new LevisDocument(true);
-    }
 
-    public LevisDocument ConvertFileToDocument()
-    {
+        var converted = new LevisDocument(true);
         var index = 0;
-        foreach (var line in File.ReadLines(_filePath) )
+
+        foreach (var line in File.ReadLines(filePath))
         {
-            var newLine = line;
-            newLine = newLine.Replace("\t", "    ");
-            _converted.Insert(index, new TextWord(newLine));
+            var newLine = line.Replace("\t", "    ");
+            converted.Insert(index, new TextWord(newLine));
             index += newLine.Length;
-            _converted.Insert(index, new TextWord("\n"));
+
+            converted.Insert(index, new TextWord("\n"));
             index++;
         }
-        return _converted;
+
+        return converted;
     }
 }

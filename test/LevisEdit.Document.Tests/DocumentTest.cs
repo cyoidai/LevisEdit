@@ -1,4 +1,5 @@
 using System.Drawing;
+using Microsoft.VisualBasic.CompilerServices;
 
 namespace LevisEdit.Document.Tests;
 
@@ -115,7 +116,7 @@ public static class DocumentTest
 
             bool? dirtyEvent = null;
             document.IsDirtyChanged += (_, isDirty) => dirtyEvent = isDirty;
-            ((TextStyle)document.Styles[0]).TextColor = Color.FromArgb(255, 18, 52, 86);
+            ((TextStyle)document.Styles[0]).TextColor = 
 
             Assert.That(document.IsDirty, Is.True);
             Assert.That(dirtyEvent, Is.True);

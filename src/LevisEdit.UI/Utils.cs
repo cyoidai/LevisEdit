@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.Styling;
 using LevisEdit.Document;
 
 namespace LevisEdit.UI;
@@ -40,5 +42,23 @@ public static class Utils
             (byte) (255 - color.G),
             (byte) (255 - color.B)
         );
+    }
+
+    public static Avalonia.Media.Color GetCorrectAvaloniaColor(TextStyle.LevisColor color, ThemeVariant themeVariant)
+    {
+        if (color.InvertOnDark && themeVariant == ThemeVariant.Dark)
+        {
+            return ToAvaloniaColor(InvertColor(color.Color));
+        }
+        return  ToAvaloniaColor(color.Color);
+    }
+
+    public static System.Drawing.Color GetCorrectDrawingColor(TextStyle.LevisColor color, ThemeVariant themeVariant)
+    {
+        if (color.InvertOnDark && themeVariant == ThemeVariant.Dark)
+        {
+            return InvertColor(color.Color);
+        }
+        return  color.Color;
     }
 }

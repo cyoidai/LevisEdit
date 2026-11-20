@@ -271,7 +271,7 @@ public class LevisDocument
 
     private void AddDefaultStyles()
     {
-        foreach (IStyle style in GetDefaultStyles())
+        foreach (var style in GetDefaultStyles())
             AddStyle(style);
     }
 
