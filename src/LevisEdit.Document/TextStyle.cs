@@ -30,7 +30,7 @@ public class TextStyle : BaseStyle
     private double _spaceAbove = 4.0;
     private double _spaceBelow = 4.0;
     private Color _highlightColor = Color.Empty;
-    private Color _textColor = Color.Empty;
+    private Color _textColor;
 
     public TextStyle()
         : base(string.Empty)
@@ -161,4 +161,13 @@ public class TextStyle : BaseStyle
     }
 
     public override TextStyle Copy() => new(this);
+    
+    public struct LevisColor(byte a, byte r, byte g, byte b, bool invertOnDark)
+    {
+        public byte A = a;
+        public byte R = r;
+        public byte G = g;
+        public byte B = b;
+        public bool InvertOnDark = invertOnDark;
+    }
 }
