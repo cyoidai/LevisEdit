@@ -225,7 +225,7 @@ public class LevisDocument
     /// this document, meaning, there exists at least one word whose style is
     /// the given style.
     /// </summary>
-    public void IsStyleInUse(IStyle style) => _words.IsStyleInUse(style);
+    public bool IsStyleInUse(IStyle style) => _words.IsStyleInUse(style);
 
     /// <summary>
     /// Returns a list containing pre-made styles.
@@ -271,7 +271,7 @@ public class LevisDocument
 
     private void AddDefaultStyles()
     {
-        foreach (var style in GetDefaultStyles())
+        foreach (IStyle style in GetDefaultStyles())
             AddStyle(style);
     }
 
@@ -305,20 +305,53 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Text"/>
     public override string ToString() => _words.Text;
 
-    /// <inheritdoc cref="WordList.Insert(int, IWord)"/>
-    public void Insert(int index, IWord word)
+    /// <inheritdoc cref="WordList.Add"/>
+    public LevisDocument Add(IWord word)
     {
-        if (word.Style is not null && _styleList.All(style => word.Style.Id != style.Id))
-            throw new ArgumentException("Cannot insert word: style was never added to this document", nameof(word));
+        VerifyThread();
+        ValidateWord(word);
+        _words.Add(word);
+        return this;
+    }
+
+    /// <inheritdoc cref="WordList.Insert(int, IWord)"/>
+    public LevisDocument Insert(int index, IWord word)
+    {
+        VerifyThread();
+        ValidateWord(word);
         _words.Insert(index, word);
+        return this;
     }
 
     /// <inheritdoc cref="WordList.Remove(int)"
-    public void Remove(int index) => Remove(index, 1);
+    public LevisDocument Remove(int index) => Remove(index, 1);
     /// <inheritdoc cref="WordList.Remove(int, int)"/>
-    public void Remove(int index, int length) => _words.Remove(index, length);
+    public LevisDocument Remove(int index, int length)
+    {
+        VerifyThread();
+        _words.Remove(index, length);
+        return this;
+    }
+
+    /// <inheritdoc cref="WordList.Replace(int, int, IWord)"/>
+    public LevisDocument Replace(int index, int length, IWord word)
+    {
+        VerifyThread();
+        ValidateWord(word);
+        _words.Replace(index, length, word);
+        return this;
+    }
+
     /// <inheritdoc cref="WordList.Slice(int, int)"/>
     public List<IWord> Slice(int index, int length) => _words.Slice(index, length);
+
+    private void ValidateWord(IWord word)
+    {
+        if (word.Style is not null)
+            if (!_styleMap.ContainsKey(word.Style.Id))
+                throw new ArgumentException("Cannot modify this document: style was never added to this document");
+        return;
+    }
 
 #endregion DOCUMENT_CONTENT
 
