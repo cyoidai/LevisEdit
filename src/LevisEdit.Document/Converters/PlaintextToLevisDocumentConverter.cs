@@ -2,26 +2,15 @@
 
 public static class PlaintextToLevisDocumentConverter
 {
-    public static LevisDocument ConvertFileToDocument(string filePath)
+    public static LevisDocument Read(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException("The specified text file was not found.", filePath);
-        }
-
-        var converted = new LevisDocument(true);
-        var index = 0;
-
+        var document = new LevisDocument(includeDefaultStyles: true);
         foreach (var line in File.ReadLines(filePath))
         {
             var newLine = line.Replace("\t", "    ");
-            converted.Insert(index, new TextWord(newLine));
-            index += newLine.Length;
-
-            converted.Insert(index, new TextWord("\n"));
-            index++;
+            document.Add(new TextWord(newLine));
+            document.Add(new TextWord("\n"));
         }
-
-        return converted;
+        return document;
     }
 }
