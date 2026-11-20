@@ -15,7 +15,7 @@ public class PlaintextToLevisDocumentConverter
         { 
             _filePath = filePath;
         }
-        _converted = new LevisDocument();
+        _converted = new LevisDocument(true);
     }
 
     public LevisDocument ConvertFileToDocument()
