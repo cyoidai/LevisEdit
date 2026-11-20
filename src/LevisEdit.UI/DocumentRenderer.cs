@@ -26,16 +26,14 @@ public class DocumentRenderer
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(left: 0, top: style.SpaceAbove, right: 0, bottom: style.SpaceBelow)
         };
-        UpdateForeground();
-        control.ActualThemeVariantChanged += (_, _) => UpdateForeground();
-        if (!style.HighlightColor.IsEmpty)
-            control.Background = ToAvaloniaBrush(style.HighlightColor);
+        SetColors();
+        control.ActualThemeVariantChanged += (_, _) => SetColors();
         return control;
-        
-        void UpdateForeground()
+
+        void SetColors()
         {
-            control.Foreground = ToAvaloniaBrush(
-                Utils.GetCorrectDrawingColor(style.TextColor, control.ActualThemeVariant));
+            control.Foreground = ToAvaloniaBrush(Utils.ToDrawingColor(style.TextColor, control.ActualThemeVariant));
+            control.Background = ToAvaloniaBrush(Utils.ToDrawingColor(style.HighlightColor, control.ActualThemeVariant));
         }
     }
 }

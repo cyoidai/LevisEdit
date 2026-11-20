@@ -29,11 +29,8 @@ public class TextStyle : BaseStyle
     private double _lineSpacing = 1.15;
     private double _spaceAbove = 4.0;
     private double _spaceBelow = 4.0;
-    private Color _highlightColor = Color.Empty;
-    private LevisColor _textColor = new LevisColor(
-        Color.FromArgb(255, 0, 0, 0),
-        true
-        );
+    private LevisColor _highlightColor = LevisColor.Empty;
+    private LevisColor _textColor = new(Color.Black, invertOnDark: true);
 
     public TextStyle()
         : base(string.Empty)
@@ -131,14 +128,14 @@ public class TextStyle : BaseStyle
         set => SetProperty(ref _isStrikethrough, value);
     }
 
-    [JsonConverter(typeof(ColorJsonConverter))]
-    public Color HighlightColor
+    [JsonConverter(typeof(LevisColorJsonConverter))]
+    public LevisColor HighlightColor
     {
         get => _highlightColor;
         set => SetProperty(ref _highlightColor, value);
     }
 
-    [JsonConverter(typeof(ColorJsonConverter))]
+    [JsonConverter(typeof(LevisColorJsonConverter))]
     public LevisColor TextColor
     {
         get => _textColor;
@@ -164,10 +161,4 @@ public class TextStyle : BaseStyle
     }
 
     public override TextStyle Copy() => new(this);
-    
-    public struct LevisColor(Color color, bool invertOnDark)
-    {
-        public Color Color = color;
-        public bool InvertOnDark = invertOnDark;
-    }
 }

@@ -11,7 +11,6 @@ public class TextSource : ITextSource
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
     private readonly ThemeVariant _themeVariant;
-    
 
     public TextSource(WordList wordList, ThemeVariant themeVariant)
     {
@@ -78,12 +77,12 @@ public class TextSource : ITextSource
                     textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Underline});
                 }
 
-                var color = Utils.GetCorrectAvaloniaColor(style.TextColor, _themeVariant);
-                Color backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor);
+                var foregroundColor = Utils.ToAvaloniaColor(style.TextColor, _themeVariant);
+                var backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor, _themeVariant);
                 var props = new GenericTextRunProperties(
                     typeface,
                     fontRenderingEmSize: style.FontSize,
-                    foregroundBrush: new SolidColorBrush(color),
+                    foregroundBrush: new SolidColorBrush(foregroundColor),
                     backgroundBrush: new SolidColorBrush(backgroundColor),
                     textDecorations: textDecorations
                 );
