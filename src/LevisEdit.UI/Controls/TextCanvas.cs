@@ -83,11 +83,9 @@ public class TextCanvas : Control
                 ? (style.LineSpacing, style.FontSize, style.TextAlignment)
                 : (1.0, 12.0, LevisEdit.Document.TextAlignment.Left);
             var startingHeight = startFontSize * initialSpacing;
-            var newTextAlignment = _formattedLines.Count == 0
+            var newTextAlignment = _formattedLines.Count == 0 || !(_formattedLines[^1].TextLineBreak?.IsSplit ?? false)
                 ? alignment
-                : IsBlankLine(_formattedLines[^1])
-                    ? alignment
-                    : currentTextAlignment;
+                : currentTextAlignment;
             var line = formatter.FormatLine(
                 source,
                 currentCharacterIndex,
