@@ -18,6 +18,7 @@ public partial class DocumentEditor : UserControl
     public DocumentEditor()
     {
         InitializeComponent();
+        SetCurrentValue(DocumentProperty, new LevisDocument());
         DocumentProperty.Changed.AddClassHandler<DocumentEditor>(OnDocumentChanged);
         SetPageBackgroundColor();
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
@@ -40,15 +41,12 @@ public partial class DocumentEditor : UserControl
     private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
     private void SetPageBackgroundColor()
     {
-        if (Document is not null)
-            if (!Document.PageStyle.Color.IsEmpty)
-            {
-                PageBackgroundColor = new SolidColorBrush(Utils.ToAvaloniaColor(Document.PageStyle.Color));
-                return;
-            }
-        PageBackgroundColor = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light
-            ? Brushes.White
-            : new SolidColorBrush(Color.Parse("#212121"));
+        if (!Document.PageStyle.Color.IsEmpty)
+            PageBackgroundColor = new SolidColorBrush(Utils.ToAvaloniaColor(Document.PageStyle.Color, ActualThemeVariant));
+        else
+            PageBackgroundColor = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light
+                ? Brushes.White
+                : new SolidColorBrush(Color.Parse("#212121"));
     }
 
     private void LayoutTransform_OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)

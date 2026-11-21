@@ -1,4 +1,3 @@
-using System.Drawing;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LevisEdit.Document.Converters;
@@ -7,17 +6,15 @@ namespace LevisEdit.Document;
 
 public class PageStyle : ObservableObject
 {
-    private Color m_color = Color.Empty;
+    private LevisColor m_color = LevisColor.Empty;
     private Margin m_margin = new(32.0);
 
-    [JsonConverter(typeof(ColorJsonConverter))]
-    public Color Color
+    public LevisColor Color
     {
         get => m_color;
         set => SetProperty(ref m_color, value);
     }
 
-    [JsonConverter(typeof(MarginJsonConverter))]
     public Margin Margin
     {
         get => m_margin;
@@ -25,6 +22,7 @@ public class PageStyle : ObservableObject
     }
 }
 
+[JsonConverter(typeof(MarginJsonConverter))]
 public readonly struct Margin
 {
     private readonly double m_top;

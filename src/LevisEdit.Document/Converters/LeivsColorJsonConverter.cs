@@ -28,14 +28,14 @@ public class LevisColorJsonConverter : JsonConverter<LevisColor>
                 string? propertyName = reader.GetString();
                 reader.Read();
                 if (propertyName == colorProperty)
-                    color = colorConverter.Read(ref reader, typeToConvert, options);
+                    color = colorConverter.Read(ref reader, typeof(Color), options);
                 else if (propertyName == invertWhenDarkProperty)
                     invertWhenDark = reader.GetBoolean();
                 else
                     reader.Skip();
             }
         }
-        throw new JsonException($"Failed to read {nameof(Margin)}: expected EndObject token");
+        throw new JsonException($"Failed to read {nameof(LevisColor)}: expected EndObject token");
     }
 
     public override void Write(Utf8JsonWriter writer, LevisColor value, JsonSerializerOptions options)

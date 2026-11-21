@@ -14,13 +14,17 @@ public class ColorJsonConverter : JsonConverter<Color>
 {
     public override Color Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        string? value = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
-        if (value is null)
+        if (reader.TokenType == JsonTokenType.Null)
             return Color.Empty;
-        if (value.Length != 9 || value[0] != '#'
-            || !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint argb))
-            throw new JsonException($"Invalid color: expected a string of the form \"#AARRGGBB\"");
-        return Color.FromArgb(unchecked((int)argb));
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            string value = reader.GetString()!;
+            if (value.Length != 9 || value[0] != '#'
+                || !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint argb))
+                throw new JsonException($"Invalid color: expected a string of the form \"#AARRGGBB\"");
+            return Color.FromArgb(unchecked((int)argb));
+        }
+        throw new JsonException($"Unable to deserialize {nameof(Color)}: expected either a string or null token, got ${reader.TokenType} instead");
     }
 
     public override void Write(Utf8JsonWriter writer, Color value, JsonSerializerOptions options)

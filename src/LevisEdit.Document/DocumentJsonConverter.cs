@@ -36,7 +36,7 @@ public static class DocumentJsonConverter
             json = MessagePackSerializer.ConvertToJson(File.ReadAllBytes(path));
         }
         JsonObject root = AsObject(JsonNode.Parse(json), "document root");
-        PageStyle pageStyle = JsonSerializer.Deserialize<PageStyle>(AsObject(GetRequired(root, "pageStyle"), "\"pageStyle\""))
+        PageStyle pageStyle = JsonSerializer.Deserialize<PageStyle>(AsObject(GetRequired(root, "pageStyle"), "\"pageStyle\""), options)
             ?? throw new InvalidDataException("Missing or invalid page style information");
         ObservableCollection<IStyle> styles = GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""), options);
         Dictionary<uint, IStyle> styleMap = new();
