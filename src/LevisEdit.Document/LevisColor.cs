@@ -1,4 +1,6 @@
 using System.Drawing;
+using System.Text.Json.Serialization;
+using LevisEdit.Document.Converters;
 
 namespace LevisEdit.Document;
 
@@ -7,6 +9,7 @@ namespace LevisEdit.Document;
 /// <see cref="System.Drawing.Color"/> that adds an additional flag for color
 /// inversion when a GUI requests rendering in dark theme.
 /// </summary>
+[JsonConverter(typeof(LevisColorJsonConverter))]
 public readonly struct LevisColor
 {
     private readonly Color m_color;
@@ -16,7 +19,7 @@ public readonly struct LevisColor
     /// Initializes an empty color that should not invert on dark theme.
     /// </summary>
     public LevisColor()
-        : this(Color.Empty, invertOnDark: false)
+        : this(Color.Empty, invertWhenDark: false)
     {}
 
     /// <summary>
@@ -24,13 +27,13 @@ public readonly struct LevisColor
     /// </summary>
     /// <param name="color"></param>
     public LevisColor(Color color)
-        : this(color, invertOnDark: false)
+        : this(color, invertWhenDark: false)
     {}
 
-    public LevisColor(Color color, bool invertOnDark)
+    public LevisColor(Color color, bool invertWhenDark)
     {
         m_color = color;
-        m_invertWhenDark = invertOnDark;
+        m_invertWhenDark = invertWhenDark;
     }
 
     public Color Color => m_color;
