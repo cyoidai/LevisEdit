@@ -1,6 +1,4 @@
 using System.Drawing;
-using System.Text.Json.Serialization;
-using LevisEdit.Document.Converters;
 
 namespace LevisEdit.Document;
 
@@ -29,8 +27,8 @@ public class TextStyle : BaseStyle
     private double _lineSpacing = 1.15;
     private double _spaceAbove = 4.0;
     private double _spaceBelow = 4.0;
+    private LevisColor _textColor = new(Color.Black, invertWhenDark: true);
     private LevisColor _highlightColor = LevisColor.Empty;
-    private LevisColor _textColor = new(Color.Black, invertOnDark: true);
 
     public TextStyle()
         : base(string.Empty)
@@ -49,15 +47,14 @@ public class TextStyle : BaseStyle
         IsBold = style.IsBold;
         IsItalic = style.IsItalic;
         IsUnderline = style.IsUnderline;
+        IsStrikethrough = style.IsStrikethrough;
         IsSubscript = style.IsSubscript;
         IsSuperscript = style.IsSuperscript;
-        IsStrikethrough = style.IsStrikethrough;
-        HighlightColor = style.HighlightColor;
-        TextColor = style.TextColor;
+        LineSpacing = style.LineSpacing;
         SpaceAbove = style.SpaceAbove;
         SpaceBelow = style.SpaceBelow;
+        TextColor = style.TextColor;
         HighlightColor = style.HighlightColor;
-        LineSpacing = style.LineSpacing;
     }
 
     public string FontFamily
@@ -128,14 +125,11 @@ public class TextStyle : BaseStyle
         set => SetProperty(ref _isStrikethrough, value);
     }
 
-    [JsonConverter(typeof(LevisColorJsonConverter))]
     public LevisColor HighlightColor
     {
         get => _highlightColor;
         set => SetProperty(ref _highlightColor, value);
     }
-
-    [JsonConverter(typeof(LevisColorJsonConverter))]
     public LevisColor TextColor
     {
         get => _textColor;
@@ -145,7 +139,7 @@ public class TextStyle : BaseStyle
     public double LineSpacing
     {
         get => _lineSpacing;
-        set => SetProperty(ref _lineSpacing, value);
+        set => SetProperty(ref _lineSpacing, Math.Max(1.0, value));
     }
 
     public double SpaceAbove
