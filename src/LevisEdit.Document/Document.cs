@@ -16,7 +16,6 @@ public class LevisDocument
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _nextStyleId = 0;
-    private StorageFormat _storageFormat;
     private readonly PageStyle _pageStyle = new();
 
     /// <summary>
@@ -28,7 +27,6 @@ public class LevisDocument
         _isTemporary = true;
         _path = $"/fake/path/Untitled.levis";
         _isDirty = true;
-        _storageFormat = StorageFormat.Binary;
         RegisterHandlers();
         if (includeDefaultStyles)
             AddDefaultStyles();
@@ -37,7 +35,6 @@ public class LevisDocument
     internal LevisDocument
     (
         string path,
-        StorageFormat storageFormat,
         PageStyle pageStyle,
         ObservableCollection<IStyle> styles,
         Dictionary<uint, IStyle> styleMap,
@@ -49,7 +46,6 @@ public class LevisDocument
         _isTemporary = false;
         _isDirty = false;
         _path = path;
-        _storageFormat = storageFormat;
         _pageStyle = pageStyle;
         _styleList = styles;
         _styleMap = styleMap;
@@ -120,16 +116,8 @@ public class LevisDocument
     public string FileName => System.IO.Path.GetFileName(_path);
 
     /// <summary>
-    /// Gets or sets the storage format to use when reading and writing to disk.
-    /// </summary>
-    public StorageFormat DiskStorageFormat
-    {
-        get => _storageFormat;
-        set => _storageFormat = value;
-    }
-
-    /// <summary>
-    /// Writes the current content of the document to <see cref="Path"/>.
+    /// Writes the current content of the document to <see cref="Path"/>. The
+    /// storage format used is assumed based on <see cref="Path"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Thrown if the document is marked temporary.
@@ -139,17 +127,18 @@ public class LevisDocument
         VerifyThread();
         if (_isTemporary)
             throw new InvalidOperationException("Cannot write a temporary document to disk");
-        // no is dirty check as should always save regardless
+        // we probably don't want an IsDirty check here as if the user requests
+        // a save, we should always save regardless of whether the document
+        // "thinks" its dirty or not
 
-        if (System.IO.Path.GetExtension(_path) == ".json")
+        switch (StorageFormatByPath(_path))
         {
-            _storageFormat = StorageFormat.JSON;
-            DocumentJsonConverter.Write(this, binaryJson: false);
-        }
-        else
-        {
-            _storageFormat = StorageFormat.Binary;
+        case StorageFormat.Binary:
             DocumentJsonConverter.Write(this, binaryJson: true);
+            break;
+        case StorageFormat.JSON:
+            DocumentJsonConverter.Write(this, binaryJson: false);
+            break;
         }
 
         if (_isDirty)
@@ -168,6 +157,13 @@ public class LevisDocument
         }
     }
 
+    public static StorageFormat StorageFormatByPath(string path)
+    {
+        if (System.IO.Path.GetExtension(path) == ".json")
+            return StorageFormat.JSON;
+        return StorageFormat.Binary;
+    }
+
 #endregion DISK_IO
 
 #region DOCUMENT_STYLES
@@ -179,7 +175,8 @@ public class LevisDocument
     public event EventHandler<IStyle>? StyleRemoved;
     /// <summary>
     /// This event is invoked whenever any property on a style is modified. The
-    /// style that was modified is passed.
+    /// style that was modified is passed. This does not include the document's
+    /// <see cref="PageStyle"/>.
     /// </summary>
     public event EventHandler<IStyle>? StyleModified;
 

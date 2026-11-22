@@ -23,16 +23,13 @@ public static class DocumentJsonConverter
     {
         if (options is null)
             options = s_defaultSerializationOptions;
-        LevisDocument.StorageFormat storageFormat;
         string json;
         if (Path.GetExtension(path) == ".json")
         {
-            storageFormat = LevisDocument.StorageFormat.JSON;
             json = File.ReadAllText(path);
         }
         else
         {
-            storageFormat = LevisDocument.StorageFormat.Binary;
             json = MessagePackSerializer.ConvertToJson(File.ReadAllBytes(path));
         }
         JsonObject root = AsObject(JsonNode.Parse(json), "document root");
@@ -49,7 +46,6 @@ public static class DocumentJsonConverter
         return new LevisDocument
         (
             path: path,
-            storageFormat: storageFormat,
             pageStyle: pageStyle,
             styles: styles,
             styleMap: styleMap,
@@ -72,15 +68,9 @@ public static class DocumentJsonConverter
         }.ToJsonString(options);
 
         if (binaryJson)
-        {
-            document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
             File.WriteAllBytes(document.Path, MessagePackSerializer.ConvertFromJson(json));
-        }
         else
-        {
-            document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
             File.WriteAllText(document.Path, json);
-        }
     }
 
     private static JsonArray JsonifyWords(LevisDocument document)

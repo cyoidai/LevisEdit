@@ -17,7 +17,7 @@ public class StyleJsonConverter
         RespectRequiredConstructorParameters = true,
         RespectNullableAnnotations = true
     };
-    
+
     private static ObservableCollection<IStyle> GetJsonStyles(JsonArray jsonStyles, JsonSerializerOptions options)
     {
         ObservableCollection<IStyle> styles = [];
@@ -28,20 +28,19 @@ public class StyleJsonConverter
         }
         return styles;
     }
-    
+
     public static ObservableCollection<IStyle> Read(string path, JsonSerializerOptions? options = null)
     {
         if (options is null)
             options = s_defaultSerializationOptions;
-        LevisDocument.StorageFormat storageFormat;
         string json;
         json = MessagePackSerializer.ConvertToJson(File.ReadAllBytes(path));
-        
+
         JsonObject root = AsObject(JsonNode.Parse(json), "document root");
-        
+
         return GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""), options);
     }
-    
+
     public static void Write(LevisDocument document, string path, JsonSerializerOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(document, nameof(document));
@@ -51,8 +50,8 @@ public class StyleJsonConverter
         {
             ["styles"] = JsonSerializer.SerializeToNode(document.Styles, options)
         }.ToJsonString(options);
-        
+
         File.WriteAllBytes(path+Path.GetFileNameWithoutExtension(document.FileName)+".style", MessagePackSerializer.ConvertFromJson(json));
-        
+
     }
 }

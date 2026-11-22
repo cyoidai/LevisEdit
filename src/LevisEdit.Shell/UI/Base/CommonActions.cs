@@ -139,13 +139,9 @@ public static class CommonActions
         else
         {
             string oldPath = document.Path;
-            LevisDocument.StorageFormat oldFormat = document.DiskStorageFormat;
             bool success = await WriteDocument(document, saveAs: true);
             if (success)
-            {
                 document.Path = oldPath;
-                document.DiskStorageFormat = oldFormat;
-            }
             return success;
         }
     }
@@ -168,10 +164,6 @@ public static class CommonActions
             if (file is null)
                 return false;
             document.Path = file.Path.LocalPath;
-            if (file.Path.LocalPath.EndsWith(".json"))
-                document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
-            else
-                document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
         }
         try
         {

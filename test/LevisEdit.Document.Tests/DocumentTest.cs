@@ -22,7 +22,6 @@ public static class DocumentTest
         try
         {
             LevisDocument document = new();
-            document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
             document.Path = path;
             document.Text = "hello world";
             document.Write();
@@ -40,7 +39,6 @@ public static class DocumentTest
         try
         {
             LevisDocument document = new();
-            document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
             document.Path = path;
             document.Text = "hello world";
             document.Write();
@@ -58,7 +56,6 @@ public static class DocumentTest
         try
         {
             LevisDocument document = new();
-            document.DiskStorageFormat = LevisDocument.StorageFormat.Binary;
             document.Path = path;
             document.Text = "hello world";
             document.Write();
@@ -79,7 +76,6 @@ public static class DocumentTest
         try
         {
             LevisDocument document = new();
-            document.DiskStorageFormat = LevisDocument.StorageFormat.JSON;
             document.Path = path;
             document.Text = "hello world";
             document.Write();
@@ -116,7 +112,7 @@ public static class DocumentTest
 
             bool? dirtyEvent = null;
             document.IsDirtyChanged += (_, isDirty) => dirtyEvent = isDirty;
-            ((TextStyle)document.Styles[0]).TextColor = 
+            ((TextStyle)document.Styles[0]).TextColor =
 
             Assert.That(document.IsDirty, Is.True);
             Assert.That(dirtyEvent, Is.True);
