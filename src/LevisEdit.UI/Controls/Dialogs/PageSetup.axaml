@@ -1,0 +1,65 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.Dialogs.PageSetup"
+    Width="400" Height="300"
+    Title="Page Setup"
+    x:Name="m_root"
+>
+    <Border Padding="8">
+        <Grid RowDefinitions="*,Auto" RowSpacing="8">
+            <ScrollViewer>
+                <StackPanel Grid.Row="0">
+                    <GroupBox Header="Margins">
+                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*,*">
+                            <Label Grid.Row="0" Grid.Column="0" Target="m_marginTop">Top</Label>
+                            <NumericUpDown
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                x:Name="m_marginTop"
+                                Minimum="0"
+                                ShowButtonSpinner="False"
+                            />
+                            <Label Grid.Row="0" Grid.Column="1" Target="m_marginBottom">Bottom</Label>
+                            <NumericUpDown
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                x:Name="m_marginBottom"
+                                Minimum="0"
+                                ShowButtonSpinner="False"
+                            />
+                            <Label Grid.Row="0" Grid.Column="2" Target="m_marginLeft">Left</Label>
+                            <NumericUpDown
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                x:Name="m_marginLeft"
+                                Minimum="0"
+                                ShowButtonSpinner="False"
+                            />
+                            <Label Grid.Row="0" Grid.Column="3" Target="m_marginRight">Right</Label>
+                            <NumericUpDown
+                                Grid.Row="1"
+                                Grid.Column="3"
+                                x:Name="m_marginRight"
+                                Minimum="0"
+                                ShowButtonSpinner="False"
+                            />
+                        </Grid>
+                    </GroupBox>
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel
+                Grid.Row="1"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8"
+            >
+                <Button Click="Ok">Ok</Button>
+                <Button Click="Apply">Apply</Button>
+                <Button Click="Close">Cancel</Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

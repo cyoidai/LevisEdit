@@ -185,13 +185,23 @@ public static class CommonActions
         return false;
     }
 
-    public static void OpenStyleEditor()
+    public static async Task OpenStyleEditorAsync()
     {
         LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
         if (document is null) return;
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             if (desktop.MainWindow is not null)
-                _ = new StyleEditor() { Document = document }
+                await new StyleEditor() { Document = document }
+                    .ShowDialog(desktop.MainWindow);
+    }
+
+    public static async Task OpenPageSetupAsync()
+    {
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null) return;
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            if (desktop.MainWindow is not null)
+                await new PageSetup() { Document = document }
                     .ShowDialog(desktop.MainWindow);
     }
 
