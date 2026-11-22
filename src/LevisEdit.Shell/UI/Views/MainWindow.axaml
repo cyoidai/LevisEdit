@@ -75,7 +75,7 @@
                     <MenuItem Header="Paste" Click="Paste" InputGesture="Ctrl+V" />
                     <Separator />
                     <MenuItem Header="Find" Click="Find" InputGesture="Ctrl+F" />
-                    <MenuItem Header="Replace" Click="Replace" InputGesture="Ctrl+Shift+F" />
+                    <MenuItem Header="Replace" Click="Replace" InputGesture="Ctrl+H" />
                 </MenuItem>
                 <MenuItem Header="_View">
                     <MenuItem

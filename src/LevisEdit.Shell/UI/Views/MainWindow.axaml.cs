@@ -16,8 +16,8 @@ public partial class MainWindow : Window
     private void Copy(object? sender, RoutedEventArgs e) => m_documentEditor.Copy();
     private void Paste(object? sender, RoutedEventArgs e) => m_documentEditor.Paste();
 
-    public void Find(object? sender, RoutedEventArgs e) => m_documentEditor.Find();
-    public void Replace(object? sender, RoutedEventArgs e) => m_documentEditor.Replace();
+    private void Find(object? sender, RoutedEventArgs e) => m_documentEditor.OpenFindPopup();
+    private void Replace(object? sender, RoutedEventArgs e) => m_documentEditor.OpenReplacePopup();
 
     private void ToggleToolbar(object? sender, RoutedEventArgs e) => m_documentEditor.ToggleToolbar();
 

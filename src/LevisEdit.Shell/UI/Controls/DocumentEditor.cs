@@ -7,13 +7,13 @@ using Avalonia.Input;
 using Avalonia.Media;
 using LevisEdit.Document;
 using LevisEdit.UI;
+using LevisEdit.UI.Controls;
 
 namespace LevisEdit.Shell.UI.Controls;
 
 public partial class DocumentEditor : UserControl
 {
     public const double DEFAULT_ZOOM = 1.0;
-    public List<TextSpan> SearchInstances = new List<TextSpan>();
 
     public DocumentEditor()
     {
@@ -23,6 +23,7 @@ public partial class DocumentEditor : UserControl
         SetPageBackgroundColor();
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
         m_pageBorder.PointerPressed += PageBorder_OnPointerPressed;
+        m_findPopup.GetObservable(FindPopup.FindTextProperty).Subscribe(Find);
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -37,6 +38,30 @@ public partial class DocumentEditor : UserControl
         = AvaloniaProperty.Register<DocumentEditor, bool>(nameof(IsToolbarVisible), true);
     public static readonly StyledProperty<IBrush> PageBackgroundColorProperty
         = AvaloniaProperty.Register<DocumentEditor, IBrush>(nameof(PageBackgroundColor));
+
+    public void Cut() => m_textCanvas.Cut();
+    public void Copy() => m_textCanvas.Copy();
+    public void Paste() => _ = m_textCanvas.Paste();
+
+    public void ZoomIn() => Zoom += 0.25;
+    public void ZoomOut() => Zoom -= 0.25;
+    public void ZoomReset() => Zoom = DEFAULT_ZOOM;
+
+    public void OpenFindPopup()
+    {
+        m_findPopup.IsOpen = true;
+        m_findPopup.FocusFindTextBox();
+    }
+
+    public void OpenReplacePopup()
+    {
+        OpenFindPopup();
+    }
+
+    private void Find(string query)
+    {
+        List<TextSpan> instances = Document.Search(query);
+    }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
     private void SetPageBackgroundColor()
@@ -62,23 +87,18 @@ public partial class DocumentEditor : UserControl
             base.OnPointerWheelChanged(e);
     }
 
-    public void Cut() => m_textCanvas.Cut();
-    public void Copy() => m_textCanvas.Copy();
-    public void Paste() => _ = m_textCanvas.Paste();
-
-    public void Find() {}
-    public void Replace() {}
-
-    public void ZoomIn() => Zoom += 0.25;
-    public void ZoomOut() => Zoom -= 0.25;
-    public void ZoomReset() => Zoom = DEFAULT_ZOOM;
-
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (e.KeyModifiers == KeyModifiers.Control)
         {
             switch (e.Key)
             {
+            case Key.F:
+                OpenFindPopup();
+                goto handled;
+            case Key.H:
+                OpenReplacePopup();
+                goto handled;
             case Key.OemPlus:
                 ZoomIn();
                 goto handled;
@@ -143,10 +163,5 @@ public partial class DocumentEditor : UserControl
     {
         get => GetValue(PageBackgroundColorProperty);
         private set => SetValue(PageBackgroundColorProperty, value);
-    }
-
-    public void Search(string text)
-    {
-        SearchInstances = Document.Words.Search(text);
     }
 }

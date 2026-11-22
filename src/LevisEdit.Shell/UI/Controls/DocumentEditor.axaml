@@ -26,6 +26,12 @@
                     SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
                 />
             </ScrollViewer.ContextMenu>
+            <ScrollViewer.LogicalChildren>
+                <controls:FindPopup
+                    x:Name="m_findPopup"
+                    Placement="TopEdgeAlignedRight"
+                />
+            </ScrollViewer.LogicalChildren>
             <LayoutTransformControl PointerWheelChanged="LayoutTransform_OnPointerWheelChanged">
                 <LayoutTransformControl.LayoutTransform>
                     <ScaleTransform

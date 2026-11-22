@@ -285,6 +285,12 @@ public class LevisDocument
 
 #region DOCUMENT_CONTENT
 
+    /// <summary>
+    /// Gets the underlying data structure that maintains the document's words.
+    /// While available, it's use should be discouraged in favor of the
+    /// higher-level methods on this class, as they provide additional input
+    /// validation.
+    /// </summary>
     public WordList Words => _words;
     /// <inheritdoc cref="WordList.Length"/>
     public int Length => _words.Length;
@@ -351,6 +357,11 @@ public class LevisDocument
             if (!_styleMap.ContainsKey(word.Style.Id))
                 throw new ArgumentException("Cannot modify this document: style was never added to this document");
         return;
+    }
+
+    public List<TextSpan> Search(string query)
+    {
+        return _words.Search(query);
     }
 
 #endregion DOCUMENT_CONTENT

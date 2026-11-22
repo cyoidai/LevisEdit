@@ -1,0 +1,27 @@
+<Popup
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.FindPopup"
+    x:Name="m_root"
+>
+    <Border
+        Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+        BoxShadow="0 4 6 -1 #20000000, 0 2 4 -2 #20000000"
+        CornerRadius="2"
+        Padding="4"
+    >
+        <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBox x:Name="m_findTextBox" Text="{Binding #m_root.FindText}" />
+            <Button Click="OnPreviousInstance">
+                <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" />
+            </Button>
+            <Button Click="OnNextInstance">
+                <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" />
+            </Button>
+            <Button Click="Close">
+                <PathIcon Data="{StaticResource mui_Close}" />
+            </Button>
+        </StackPanel>
+    </Border>
+</Popup>
