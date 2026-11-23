@@ -81,7 +81,7 @@
         </GroupBox>
         <GroupBox Header="Margins">
             <Grid
-                RowDefinitions="Auto,Auto,Auto"
+                RowDefinitions="Auto"
                 ColumnDefinitions="Auto,*"
                 RowSpacing="8"
                 ColumnSpacing="8"
@@ -94,22 +94,6 @@
                     Value="{Binding #m_root.TextStyle.LineSpacing}"
                     Minimum="0.0"
                     Increment="0.05"
-                />
-                <Label Grid.Row="1" Grid.Column="0" Target="m_spaceAbove">Space above</Label>
-                <NumericUpDown
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    x:Name="m_spaceAbove"
-                    Value="{Binding #m_root.TextStyle.SpaceAbove}"
-                    Minimum="0.0"
-                />
-                <Label Grid.Row="2" Grid.Column="0" Target="m_spaceBelow">Space below</Label>
-                <NumericUpDown
-                    Grid.Row="2"
-                    Grid.Column="1"
-                    x:Name="m_spaceBelow"
-                    Value="{Binding #m_root.TextStyle.SpaceBelow}"
-                    Minimum="0.0"
                 />
             </Grid>
         </GroupBox>
