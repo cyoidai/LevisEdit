@@ -125,17 +125,19 @@ public partial class StyleEditor : DialogBase, IDisposable
 
     public async Task<bool> WriteStyleFile()
     {
-        var folders = await GetActiveWindow().StorageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions
-            {
-                Title = "Select a Folder",
-                AllowMultiple = false
-            });
-
-        var path = folders.Count > 0 ? folders[0].Path.LocalPath : null;
-        if (path == null||Document == null)
+        var path = await GetActiveWindow().StorageProvider.SaveFilePickerAsync(
+                new FilePickerSaveOptions()
+                {
+                    Title = "Select a Folder",
+                    SuggestedFileName = Path.GetFileNameWithoutExtension(Document.FileName)+".style",
+                    DefaultExtension = ".style",
+                    ShowOverwritePrompt = true,  
+                }
+            );
+        
+        if (path is null)
             return false;
-        StyleJsonConverter.Write(Document,path);
+        StyleJsonConverter.Write(Document, path.Path.AbsolutePath);
         return true;
     }
 
