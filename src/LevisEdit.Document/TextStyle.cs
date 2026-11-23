@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Text.Json.Serialization;
 
 namespace LevisEdit.Document;
 
@@ -25,7 +26,7 @@ public class TextStyle : BaseStyle
     private bool _isSubscript = false;
     private bool _isSuperscript = false;
     private double _lineSpacing = 1.15;
-    private LevisColor _textColor = new(Color.Black, invertWhenDark: true);
+    private LevisColor _textColor = LevisColor.Empty;
     private LevisColor _highlightColor = LevisColor.Empty;
 
     public TextStyle()
@@ -127,11 +128,20 @@ public class TextStyle : BaseStyle
         set => SetProperty(ref _highlightColor, value);
     }
 
+    public static LevisColor AutomaticTextColor => new(Color.Black, invertWhenDark: true);
+
     public LevisColor TextColor
     {
         get => _textColor;
-        set => SetProperty(ref _textColor, value);
+        set
+        {
+            if (SetProperty(ref _textColor, value))
+                OnPropertyChanged(nameof(EffectiveTextColor));
+        }
     }
+
+    [JsonIgnore]
+    public LevisColor EffectiveTextColor => _textColor.IsEmpty ? AutomaticTextColor : _textColor;
 
     public double LineSpacing
     {

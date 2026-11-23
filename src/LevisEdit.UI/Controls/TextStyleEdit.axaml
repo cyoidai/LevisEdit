@@ -9,7 +9,7 @@
     <StackPanel Spacing="8">
         <GroupBox Header="General">
             <Grid
-                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                 ColumnDefinitions="Auto,*"
                 RowSpacing="8"
                 ColumnSpacing="8"
@@ -31,24 +31,34 @@
                     Value="{Binding #m_root.TextStyle.FontSize}"
                     Minimum="0.0"
                 />
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="Color" />
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Text Color" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="12">
                     <local:ColorPickerButton
+                        x:Name="m_textColor"
                         ToolTip.Tip="Text color"
-                        Glyph="{StaticResource mui_FormatColorTextRounded_Glyph}"
                         DefaultLabel="Automatic"
                         ShowDefaultSwatch="True"
-                        Color="{Binding #m_root.TextStyle.TextColor, Converter={x:Static conv:DrawingColorConverter.Instance}}"
+                        Color="{Binding #m_root.TextStyle.TextColor, Mode=OneWay, Converter={x:Static conv:LevisColorConverter.Instance}}"
                     />
+                    <CheckBox
+                        x:Name="m_textColorInvert"
+                        Content="Invert Color"
+                        ToolTip.Tip="Invert this color in dark mode"
+                        IsChecked="{Binding #m_root.TextStyle.EffectiveTextColor.InvertWhenDark, Mode=OneWay}"
+                        IsEnabled="{Binding #m_textColor.Color, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    />
+                </StackPanel>
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Highlight Color" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
                     <local:ColorPickerButton
                         ToolTip.Tip="Highlight color"
-                        Glyph="{StaticResource mui_BorderColorRounded_Glyph}"
                         DefaultLabel="None"
                         DefaultBrush="Transparent"
                     />
+                    <CheckBox Content="Invert Color" ToolTip.Tip="Invert this color in dark mode" />
                 </StackPanel>
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="Alignment" />
-                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Alignment" />
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <ToggleButton ToolTip.Tip="Align left" x:Name="m_alignLeft">
                         <PathIcon Data="{StaticResource mui_FormatAlignLeftRounded}" />
                     </ToggleButton>
@@ -62,8 +72,8 @@
                         <PathIcon Data="{StaticResource mui_FormatAlignJustifyRounded}" />
                     </ToggleButton>
                 </StackPanel>
-                <TextBlock Grid.Row="5" Grid.Column="0" Text="Decorations" />
-                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Decorations" />
+                <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <ToggleButton ToolTip.Tip="Bold" IsChecked="{Binding TextStyle.IsBold, RelativeSource={RelativeSource AncestorType={x:Type local:TextStyleEdit}}}">
                         <PathIcon Data="{StaticResource mui_FormatBoldRounded}" />
                     </ToggleButton>

@@ -2,6 +2,7 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -12,11 +13,12 @@ namespace LevisEdit.UI.Controls;
 
 public class ColorPickerButton : Button
 {
+    private const double SwatchSize = 24;
+    private const double SwatchPadding = 4;
+
     public static readonly StyledProperty<Color?> ColorProperty
         = AvaloniaProperty.Register<ColorPickerButton, Color?>(
             nameof(Color), defaultBindingMode: BindingMode.TwoWay);
-    public static readonly StyledProperty<Geometry?> GlyphProperty
-        = AvaloniaProperty.Register<ColorPickerButton, Geometry?>(nameof(Glyph));
     public static readonly StyledProperty<IBrush?> DefaultBrushProperty
         = AvaloniaProperty.Register<ColorPickerButton, IBrush?>(nameof(DefaultBrush));
     public static readonly StyledProperty<string> DefaultLabelProperty
@@ -26,15 +28,28 @@ public class ColorPickerButton : Button
     public static readonly StyledProperty<IColorPalette?> PaletteProperty
         = ColorPanel.PaletteProperty.AddOwner<ColorPickerButton>();
 
-    private readonly ColorBarIcon m_icon = new();
+    public event EventHandler<Color?>? ColorPicked;
+
+    private readonly Ellipse m_swatch;
     private readonly Button m_defaultButton;
     private readonly Border m_defaultSwatch;
     private IDisposable? m_defaultSwatchBinding;
+    private IDisposable? m_swatchFillBinding;
 
     public ColorPickerButton()
     {
-        m_icon[!ColorBarIcon.DataProperty] = this[!GlyphProperty];
-        Content = m_icon;
+        m_swatch = new Ellipse
+        {
+            Width = SwatchSize,
+            Height = SwatchSize,
+            StrokeThickness = 1,
+        };
+        m_swatch.Bind(Shape.StrokeProperty, m_swatch.GetResourceObservable("SystemControlForegroundBaseMediumLowBrush"));
+        Content = m_swatch;
+        Padding = new Thickness(SwatchPadding);
+        CornerRadius = new CornerRadius(SwatchSize / 2 + SwatchPadding);
+        Background = Brushes.Transparent;
+        BorderThickness = new Thickness(0);
 
         m_defaultSwatch = new Border
         {
@@ -76,7 +91,7 @@ public class ColorPickerButton : Button
         };
 
         UpdateDefaultSwatch();
-        UpdateBar();
+        UpdateSwatch();
     }
 
     protected override Type StyleKeyOverride => typeof(Button);
@@ -85,12 +100,6 @@ public class ColorPickerButton : Button
     {
         get => GetValue(ColorProperty);
         set => SetValue(ColorProperty, value);
-    }
-
-    public Geometry? Glyph
-    {
-        get => GetValue(GlyphProperty);
-        set => SetValue(GlyphProperty, value);
     }
 
     public IBrush? DefaultBrush
@@ -121,16 +130,25 @@ public class ColorPickerButton : Button
     {
         base.OnPropertyChanged(change);
         if (change.Property == ColorProperty)
-            UpdateBar();
+            UpdateSwatch();
         else if (change.Property == DefaultBrushProperty)
         {
             UpdateDefaultSwatch();
-            UpdateBar();
+            UpdateSwatch();
         }
     }
 
-    private void UpdateBar()
-        => m_icon.BarBrush = Color is { } color ? new ImmutableSolidColorBrush(color) : DefaultBrush;
+    private void UpdateSwatch()
+    {
+        m_swatchFillBinding?.Dispose();
+        m_swatchFillBinding = null;
+        if (Color is { } color)
+            m_swatch.Fill = new ImmutableSolidColorBrush(color);
+        else if (DefaultBrush is { } brush)
+            m_swatch.Fill = brush;
+        else
+            m_swatchFillBinding = m_swatch.Bind(Shape.FillProperty, this.GetObservable(ForegroundProperty));
+    }
 
     private void UpdateDefaultSwatch()
     {
@@ -147,11 +165,13 @@ public class ColorPickerButton : Button
     {
         SetCurrentValue(ColorProperty, null);
         Flyout?.Hide();
+        ColorPicked?.Invoke(this, null);
     }
 
     private void OnPaletteColorSelected(object? sender, ColorSelectedEventArgs eventArgs)
     {
         SetCurrentValue(ColorProperty, eventArgs.Color);
         Flyout?.Hide();
+        ColorPicked?.Invoke(this, eventArgs.Color);
     }
 }

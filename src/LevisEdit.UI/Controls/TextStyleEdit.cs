@@ -16,6 +16,8 @@ public partial class TextStyleEdit : UserControl
         m_alignCenter.Click += OnAlignCenterClick;
         m_alignRight.Click += OnAlignRightClick;
         m_alignJustify.Click += OnAlignJustifyClick;
+        m_textColor.ColorPicked += OnTextColorPicked;
+        m_textColorInvert.Click += OnTextColorInvertClick;
     }
 
     public static readonly StyledProperty<TextStyle> TextStyleProperty
@@ -103,6 +105,19 @@ public partial class TextStyleEdit : UserControl
         }
         else
             m_alignJustify.IsChecked = true;
+    }
+
+    private void OnTextColorPicked(object? sender, Avalonia.Media.Color? color)
+    {
+        bool invert = !TextStyle.TextColor.IsEmpty && (m_textColorInvert.IsChecked ?? false);
+        TextStyle.TextColor = color is { } picked
+            ? new LevisColor(Utils.ToDrawingColor(picked), invert)
+            : LevisColor.Empty;
+    }
+
+    private void OnTextColorInvertClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        TextStyle.TextColor = new LevisColor(TextStyle.TextColor.Color, m_textColorInvert.IsChecked ?? false);
     }
 
     public TextStyle TextStyle

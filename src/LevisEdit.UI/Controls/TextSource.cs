@@ -77,7 +77,7 @@ public class TextSource : ITextSource
                     textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Underline});
                 }
 
-                var foregroundColor = Utils.ToAvaloniaColor(style.TextColor, _themeVariant);
+                var foregroundColor = Utils.ToAvaloniaColor(style.EffectiveTextColor, _themeVariant);
                 var backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor, _themeVariant);
                 var props = new GenericTextRunProperties(
                     typeface,
