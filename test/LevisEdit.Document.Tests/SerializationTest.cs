@@ -23,8 +23,6 @@ public static class SerializationTest
                 IsUnderline = true,
                 IsStrikethrough = true,
                 IsSuperscript = true,
-                SpaceAbove = 0.0,
-                SpaceBelow = 10.0,
                 HighlightColor = Color.FromArgb(128, 255, 255, 0),
                 TextColor = Color.FromArgb(255, 18, 52, 86)
             };
@@ -190,7 +188,7 @@ public static class SerializationTest
     }
 
     private const string ValidStyle =
-        """{"$type":"text","fontSize":12,"isBold":false,"isItalic":false,"isUnderline":false,"fontFamily":"Arial","isSubscript":false,"isSuperscript":false,"isStrikethrough":false,"highlightColor":"#00FFFFFF","textColor":"#FF000000","spaceAbove":4,"spaceBelow":4,"id":0,"name":"S","isInUse":false}""";
+        """{"$type":"text","fontSize":12,"isBold":false,"isItalic":false,"isUnderline":false,"fontFamily":"Arial","isSubscript":false,"isSuperscript":false,"isStrikethrough":false,"highlightColor":"#00FFFFFF","textColor":"#FF000000","id":0,"name":"S","isInUse":false}""";
 
     private static readonly object[] InvalidDocuments =
     [
@@ -264,8 +262,6 @@ public static class SerializationTest
             Assert.That(actual.IsStrikethrough, Is.EqualTo(expected.IsStrikethrough));
             Assert.That(actual.IsSubscript, Is.EqualTo(expected.IsSubscript));
             Assert.That(actual.IsSuperscript, Is.EqualTo(expected.IsSuperscript));
-            Assert.That(actual.SpaceAbove, Is.EqualTo(expected.SpaceAbove));
-            Assert.That(actual.SpaceBelow, Is.EqualTo(expected.SpaceBelow));
             Assert.That(actual.HighlightColor.ToArgb(), Is.EqualTo(expected.HighlightColor.ToArgb()));
             Assert.That(actual.HighlightColor.IsEmpty, Is.EqualTo(expected.HighlightColor.IsEmpty));
             Assert.That(actual.TextColor.ToArgb(), Is.EqualTo(expected.TextColor.ToArgb()));

@@ -25,8 +25,6 @@ public class TextStyle : BaseStyle
     private bool _isSubscript = false;
     private bool _isSuperscript = false;
     private double _lineSpacing = 1.15;
-    private double _spaceAbove = 4.0;
-    private double _spaceBelow = 4.0;
     private LevisColor _textColor = new(Color.Black, invertWhenDark: true);
     private LevisColor _highlightColor = LevisColor.Empty;
 
@@ -51,8 +49,6 @@ public class TextStyle : BaseStyle
         IsSubscript = style.IsSubscript;
         IsSuperscript = style.IsSuperscript;
         LineSpacing = style.LineSpacing;
-        SpaceAbove = style.SpaceAbove;
-        SpaceBelow = style.SpaceBelow;
         TextColor = style.TextColor;
         HighlightColor = style.HighlightColor;
     }
@@ -130,6 +126,7 @@ public class TextStyle : BaseStyle
         get => _highlightColor;
         set => SetProperty(ref _highlightColor, value);
     }
+
     public LevisColor TextColor
     {
         get => _textColor;
@@ -140,18 +137,6 @@ public class TextStyle : BaseStyle
     {
         get => _lineSpacing;
         set => SetProperty(ref _lineSpacing, Math.Max(1.0, value));
-    }
-
-    public double SpaceAbove
-    {
-        get => _spaceAbove;
-        set => SetProperty(ref _spaceAbove, Math.Max(0.0, value));
-    }
-
-    public double SpaceBelow
-    {
-        get => _spaceBelow;
-        set => SetProperty(ref _spaceBelow, Math.Max(0.0, value));
     }
 
     public override TextStyle Copy() => new(this);

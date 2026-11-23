@@ -23,8 +23,7 @@ public class DocumentRenderer
             FontStyle = style.IsItalic
                 ? FontStyle.Italic
                 : FontStyle.Normal,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(left: 0, top: style.SpaceAbove, right: 0, bottom: style.SpaceBelow)
+            TextWrapping = TextWrapping.Wrap
         };
         SetColors();
         control.ActualThemeVariantChanged += (_, _) => SetColors();
