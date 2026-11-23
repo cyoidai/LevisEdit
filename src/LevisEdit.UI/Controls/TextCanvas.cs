@@ -31,6 +31,7 @@ public class TextCanvas : Control
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
+    private bool _isUpdatingSelectedStyle;
 
 
     public TextCanvas()
@@ -39,7 +40,6 @@ public class TextCanvas : Control
         Focusable = true;
         ActualThemeVariantChanged += OnThemeChanged;
         DocumentProperty.Changed.AddClassHandler<TextCanvas>(OnDocumentChanged);
-        SelectedStyleProperty.Changed.AddClassHandler<TextCanvas>(OnSelectedStyleChanged);
 
         _cursorBlinkTimer = new DispatcherTimer
         {
@@ -159,14 +159,16 @@ public class TextCanvas : Control
 
         _cachedSpacingChanges.Clear();
         var currentIndex = 0;
-        var currentLineSpacing = 0.0;
+        var currentLineHeight = 0.0;
         foreach (TextWord word in Document.Words)
         {
-            var newLineSpacing = word.Style?.LineSpacing ?? defaultSpacing;
-            if (Math.Abs(newLineSpacing - currentLineSpacing) > 0.00000001)
+            var newLineHeight = word.Style is { } style
+                ? style.LineSpacing * style.FontSize
+                : defaultSpacing * 12.0;
+            if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
             {
                 _cachedSpacingChanges.Add(currentIndex);
-                currentLineSpacing = newLineSpacing;
+                currentLineHeight = newLineHeight;
             }
 
             currentIndex += word.Length;
@@ -366,7 +368,7 @@ public class TextCanvas : Control
         double clampedX;
         double clampedY;
         var formattedHeight = GetTotalFormattedHeight();
-        if(rawPos.X > Bounds.Width) _preferEndOfLine = true;
+        var lookupPreferEndOfLine = _preferEndOfLine || rawPos.X > Bounds.Width;
         if (rawPos.Y < 0)
         {
             clampedX = 0.0;
@@ -386,7 +388,17 @@ public class TextCanvas : Control
         var mousePos = new  Point(clampedX, clampedY);
 
         var newCaretIndex = HitTestDocumentIndex(mousePos);
-        TryGetLineForIndex(newCaretIndex, _preferEndOfLine, out var newCaretSpan);
+        if (HasSelection && e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+        {
+            var (selectionStart, selectionEnd) = SelectionRange;
+            if (newCaretIndex >= selectionStart && newCaretIndex <= selectionEnd)
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+        var hadSelection = HasSelection;
+        TryGetLineForIndex(newCaretIndex, lookupPreferEndOfLine, out var newCaretSpan);
         var isLastLine = newCaretSpan.Index == _formattedLines.Count - 1;
         var isEmptyLine = IsBlankLine(newCaretSpan.Line);
         var preferEndOfLine = !isLastLine &&
@@ -398,7 +410,7 @@ public class TextCanvas : Control
         _preferEndOfLine = preferEndOfLine;
         _selectionAnchor = newCaretIndex;
         _cursorX = null;
-        if (caretChanged) SetSelectedStyleToStyleAtCaret();
+        if (caretChanged || hadSelection) UpdateSelectedStyleFromSelection();
         e.Pointer.Capture(this);
         ResetCaretBlink();
         e.Handled = true;
@@ -418,11 +430,13 @@ public class TextCanvas : Control
     {
         base.OnPointerMoved(e);
         if (!ReferenceEquals(e.Pointer.Captured, this)) return;
-        var hitIndex = HitTestDocumentIndex(e.GetCurrentPoint(this).Position);
+        var point = e.GetCurrentPoint(this);
+        if (!point.Properties.IsLeftButtonPressed) return;
+        var hitIndex = HitTestDocumentIndex(point.Position);
         if (_caretIndex == hitIndex) return;
         _caretIndex = hitIndex;
         _cursorX = null;
-        SetSelectedStyleToStyleAtCaret();
+        UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
     }
 
@@ -439,22 +453,47 @@ public class TextCanvas : Control
         _selectionAnchor = _caretIndex;
     }
 
-    private void SetSelectedStyleToStyleAtCaret()
+    private void UpdateSelectedStyleFromSelection()
     {
-        if (Document.IsEmpty) return;
-        int probe;
-        if (_preferEndOfLine)
+        IStyle? style;
+        if (HasSelection)
         {
-            probe = Math.Max(0, _caretIndex - 1);
+            style = GetSelectionStyle();
         }
         else
         {
-            probe = Math.Max(0, _caretIndex + 1);
+            if (Document.IsEmpty) return;
+            var probe = Math.Min(_caretIndex, Document.Length);
+            if (probe == Document.Length || (probe > 0 && (_preferEndOfLine || !IsLineBreakAt(probe - 1))))
+                probe = Math.Max(0, probe - 1);
+            var slice = Document.Slice(probe, 1);
+            if (slice.Count == 0) return;
+            style = slice[0].Style;
         }
-        probe = Math.Min(probe, Document.Length - 1);
-        var slice = Document.Slice(probe, 1);
-        if (slice.Count > 0)
-            SelectedStyle = slice[0].Style;
+
+        _isUpdatingSelectedStyle = true;
+        try
+        {
+            SelectedStyle = style;
+        }
+        finally
+        {
+            _isUpdatingSelectedStyle = false;
+        }
+    }
+
+    private bool IsLineBreakAt(int index)
+        => Document.Slice(index, 1) is [TextWord { Text: "\n" }];
+
+    private IStyle? GetSelectionStyle()
+    {
+        var (start, end) = SelectionRange;
+        var styles = Document.Slice(start, end - start)
+            .Select(word => word.Style)
+            .Distinct()
+            .Take(2)
+            .ToList();
+        return styles.Count == 1 ? styles[0] : null;
     }
 
     protected override void OnTextInput(TextInputEventArgs e)
@@ -467,9 +506,12 @@ public class TextCanvas : Control
 
     private bool InsertText(string text)
     {
-        if (SelectedStyle is TextStyle or null)
+        var style = SelectedStyle;
+        if (style is null && HasSelection)
+            style = Document.Slice(SelectionRange.start, 1)[0].Style;
+        if (style is TextStyle or null)
         {
-            Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)SelectedStyle));
+            Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)style));
         }
         else
         {
@@ -540,12 +582,12 @@ public class TextCanvas : Control
                     goto handled;
                 case Key.Left:
                     MoveLeft();
-                    SetSelectedStyleToStyleAtCaret();
+                    UpdateSelectedStyleFromSelection();
                     _cursorX = null;
                     goto handled;
                 case Key.Right:
                     MoveRight();
-                    SetSelectedStyleToStyleAtCaret();
+                    UpdateSelectedStyleFromSelection();
                     _cursorX = null;
                     goto handled;
                 case Key.Up:
@@ -561,13 +603,13 @@ public class TextCanvas : Control
             case Key.Left:
                 MoveLeft();
                 ClearSelection();
-                SetSelectedStyleToStyleAtCaret();
+                UpdateSelectedStyleFromSelection();
                 _cursorX = null;
                 goto handled;
             case Key.Right:
                 MoveRight();
                 ClearSelection();
-                SetSelectedStyleToStyleAtCaret();
+                UpdateSelectedStyleFromSelection();
                 _cursorX = null;
                 goto handled;
             case Key.Up:
@@ -622,14 +664,14 @@ public class TextCanvas : Control
             Document.Remove(start, end - start);
             _caretIndex = start;
             ClearSelection();
-            SetSelectedStyleToStyleAtCaret();
+            UpdateSelectedStyleFromSelection();
         }
         else if (_caretIndex > 0)
         {
             Document.Remove(_caretIndex - 1);
             --_caretIndex;
             ClearSelection();
-            SetSelectedStyleToStyleAtCaret();
+            UpdateSelectedStyleFromSelection();
         }
         _dirtySpacing = true;
         _preferEndOfLine = false;
@@ -643,7 +685,7 @@ public class TextCanvas : Control
             Document.Remove(start, end - start);
             _caretIndex = start;
             ClearSelection();
-            SetSelectedStyleToStyleAtCaret();
+            UpdateSelectedStyleFromSelection();
         }
         else if (_caretIndex < Document.Length)
         {
@@ -745,7 +787,7 @@ public class TextCanvas : Control
                            targetLine.NewLineLength == 0 &&
                            _caretIndex == maxLineIndex;
         if (!shiftPressed) ClearSelection();
-        SetSelectedStyleToStyleAtCaret();
+        UpdateSelectedStyleFromSelection();
     }
 
     private void OnHome(bool shiftPressed = false)
@@ -759,6 +801,7 @@ public class TextCanvas : Control
         _caretIndex = span.Start;
         if (!shiftPressed) ClearSelection();
         _preferEndOfLine = false;
+        UpdateSelectedStyleFromSelection();
     }
 
     private void OnEnd(bool shiftPressed = false)
@@ -774,6 +817,7 @@ public class TextCanvas : Control
         _caretIndex = span.TextEnd;
         if(!shiftPressed) ClearSelection();
         _preferEndOfLine = !isLastLine && !IsBlankLine(span.Line) && span.Line.NewLineLength == 0;
+        UpdateSelectedStyleFromSelection();
     }
 
     private void MoveToNextParagraph(bool shiftPressed = false)
@@ -785,6 +829,7 @@ public class TextCanvas : Control
         {
             _caretIndex = Document.Length;
             if(!shiftPressed) ClearSelection();
+            UpdateSelectedStyleFromSelection();
             return;
         }
         var targetLineIndex = _formattedLines.Count - 1;
@@ -801,8 +846,8 @@ public class TextCanvas : Control
             }
         }
         _caretIndex = GetIndexInLine(targetLineIndex, 0);
-        SetSelectedStyleToStyleAtCaret();
         if(!shiftPressed) ClearSelection();
+        UpdateSelectedStyleFromSelection();
     }
 
     private void MoveToPreviousParagraph(bool shiftPressed = false)
@@ -814,6 +859,7 @@ public class TextCanvas : Control
         {
             _caretIndex = 0;
             if(!shiftPressed) ClearSelection();
+            UpdateSelectedStyleFromSelection();
             return;
         }
         var targetLineIndex = 0;
@@ -830,8 +876,8 @@ public class TextCanvas : Control
             }
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
-        SetSelectedStyleToStyleAtCaret();
         if(!shiftPressed) ClearSelection();
+        UpdateSelectedStyleFromSelection();
     }
 
     private static bool IsBlankLine(TextLine line)
@@ -917,7 +963,7 @@ public class TextCanvas : Control
         Document.Remove(start, end - start);
         _caretIndex = start;
         ClearSelection();
-        SetSelectedStyleToStyleAtCaret();
+        UpdateSelectedStyleFromSelection();
     }
 
     public void Copy()
@@ -960,6 +1006,7 @@ public class TextCanvas : Control
 
     private void OnDocumentContentChanged(object? sender, EventArgs eventArgs)
     {
+        _dirtySpacing = true;
         _lastFormatWidth = -1;
         InvalidateMeasure();
         InvalidateVisual();
@@ -1003,10 +1050,27 @@ public class TextCanvas : Control
         InvalidateVisual();
     }
 
-    private void OnSelectedStyleChanged(TextCanvas control, AvaloniaPropertyChangedEventArgs eventArgs)
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
+        base.OnPropertyChanged(change);
+        if (change.Property == SelectedStyleProperty)
+            OnSelectedStyleChanged();
+    }
+
+    private void OnSelectedStyleChanged()
+    {
+        if (!_isUpdatingSelectedStyle && SelectedStyle is not null)
+            ApplyStyleToSelection(SelectedStyle);
         Focus();
         InvalidateMeasure();
+    }
+
+    public void ApplyStyleToSelection(IStyle? style)
+    {
+        if (!HasSelection) return;
+        var (start, end) = SelectionRange;
+        Document.ApplyStyle(start, end - start, style);
+        UpdateSelectedStyleFromSelection();
     }
 
     private void OnDocumentStyleAdded(object? sender, IStyle style)

@@ -30,7 +30,7 @@ public partial class DocumentEditor : UserControl
         = AvaloniaProperty.Register<DocumentEditor, LevisDocument>(
             nameof(Document), coerce: CoerceDocument);
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
-        = AvaloniaProperty.Register<DocumentEditor, IStyle?>(nameof(SelectedStyleProperty));
+        = AvaloniaProperty.Register<DocumentEditor, IStyle?>(nameof(SelectedStyle));
     public static readonly StyledProperty<double> ZoomProperty
         = AvaloniaProperty.Register<DocumentEditor, double>(
             nameof(Zoom), DEFAULT_ZOOM, coerce: CoerceZoom);

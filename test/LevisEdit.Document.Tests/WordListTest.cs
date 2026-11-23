@@ -390,6 +390,7 @@ public static class WordListTest
         IWord[] wordList = words.ToArray();
 
         Assert.That(words.Text, Is.EqualTo("lorem ipsum"));
+        Assert.That(words.Length, Is.EqualTo(11));
         Assert.That(words.Count, Is.EqualTo(2));
         Assert.That(((TextWord)wordList[0]).Text, Is.EqualTo("lorem "));
         Assert.That(wordList[0].Style, Is.EqualTo(myStyle1));
@@ -408,8 +409,29 @@ public static class WordListTest
         IWord[] wordList = words.ToArray();
 
         Assert.That(words.Text, Is.EqualTo("lorem ipsum"));
+        Assert.That(words.Length, Is.EqualTo(11));
         Assert.That(words.Count, Is.EqualTo(1));
         Assert.That(wordList[0].Style, Is.EqualTo(myStyle));
+    }
+
+    [Test]
+    public static void ApplyStyleMidWord()
+    {
+        TextStyle myStyle = new();
+        WordList words = new WordList()
+            .Add(new TextWord("lorem ipsum dolor"))
+            .ApplyStyle(6, 5, myStyle);
+        IWord[] wordList = words.ToArray();
+
+        Assert.That(words.Text, Is.EqualTo("lorem ipsum dolor"));
+        Assert.That(words.Length, Is.EqualTo(17));
+        Assert.That(words.Count, Is.EqualTo(3));
+        Assert.That(((TextWord)wordList[0]).Text, Is.EqualTo("lorem "));
+        Assert.That(wordList[0].Style, Is.Null);
+        Assert.That(((TextWord)wordList[1]).Text, Is.EqualTo("ipsum"));
+        Assert.That(wordList[1].Style, Is.EqualTo(myStyle));
+        Assert.That(((TextWord)wordList[2]).Text, Is.EqualTo(" dolor"));
+        Assert.That(wordList[2].Style, Is.Null);
     }
 
     [Test]
@@ -426,6 +448,7 @@ public static class WordListTest
         IWord[] wordList = words.ToArray();
 
         Assert.That(words.Text, Is.EqualTo("lorem ipsum dolor"));
+        Assert.That(words.Length, Is.EqualTo(17));
         Assert.That(words.Count, Is.EqualTo(1));
         Assert.That(wordList[0].Style, Is.Null);
     }

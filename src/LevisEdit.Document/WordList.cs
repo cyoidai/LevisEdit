@@ -264,7 +264,22 @@ public class WordList : IEnumerable<IWord>
         throw new IndexOutOfRangeException($"Cannot find a word at index {index}");
     }
 
+    /// <summary>
+    /// Removes the style from a selection of text, setting
+    /// <see cref="IWord.Style"/> to null.
+    /// </summary>
+    /// <param name="index">Index to start clearing at</param>
+    /// <param name="length">Length to clear</param>
+    /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList ClearStyle(int index, int length) => ApplyStyle(index, length, null);
+
+    /// <summary>
+    /// Sets the style of a selection of text.
+    /// </summary>
+    /// <param name="index">Index to start styling at</param>
+    /// <param name="length">Length to style</param>
+    /// <param name="style">The style to apply, or null to clear the style</param>
+    /// <returns>This instance, to allow for methods to be chained.</returns>
     public WordList ApplyStyle(int index, int length, IStyle? style)
     {
         VerifyThread();
@@ -294,7 +309,6 @@ public class WordList : IEnumerable<IWord>
         toMerge.Add(right);
         toMerge.Add(right?.Next);
         Merge(Trim(toMerge)!);
-        _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
         return this;
     }

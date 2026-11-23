@@ -345,15 +345,27 @@ public class LevisDocument
         return this;
     }
 
+    /// <inheritdoc cref="WordList.ApplyStyle(int, int, IStyle?)"/>
+    public LevisDocument ApplyStyle(int index, int length, IStyle? style)
+    {
+        VerifyThread();
+        ValidateStyle(style);
+        _words.ApplyStyle(index, length, style);
+        return this;
+    }
+
+    /// <inheritdoc cref="WordList.ClearStyle(int, int)"/>
+    public LevisDocument ClearStyle(int index, int length) => ApplyStyle(index, length, null);
+
     /// <inheritdoc cref="WordList.Slice(int, int)"/>
     public List<IWord> Slice(int index, int length) => _words.Slice(index, length);
 
-    private void ValidateWord(IWord word)
+    private void ValidateWord(IWord word) => ValidateStyle(word.Style);
+
+    private void ValidateStyle(IStyle? style)
     {
-        if (word.Style is not null)
-            if (!_styleMap.ContainsKey(word.Style.Id))
-                throw new ArgumentException("Cannot modify this document: style was never added to this document");
-        return;
+        if (style is not null && !_styleMap.ContainsKey(style.Id))
+            throw new ArgumentException("Cannot modify this document: style was never added to this document");
     }
 
     public List<TextSpan> Search(string query)
