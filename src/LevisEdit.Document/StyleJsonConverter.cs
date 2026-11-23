@@ -51,7 +51,7 @@ public class StyleJsonConverter
             ["styles"] = JsonSerializer.SerializeToNode(document.Styles, options)
         }.ToJsonString(options);
 
-        File.WriteAllBytes(path+Path.GetFileNameWithoutExtension(document.FileName)+".style", MessagePackSerializer.ConvertFromJson(json));
+        File.WriteAllBytes(path, MessagePackSerializer.ConvertFromJson(json));
 
     }
 }
