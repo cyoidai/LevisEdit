@@ -196,10 +196,22 @@ public partial class StyleGallery : UserControl
             IsExpanded = false;
     }
 
+    private static ListBoxItem? StyleItemFromSource(RoutedEventArgs eventArgs)
+        => (eventArgs.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+
     private void CollapseOnStyleTapped(object? sender, TappedEventArgs eventArgs)
     {
-        if ((eventArgs.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+        if (StyleItemFromSource(eventArgs) is not null)
             IsExpanded = false;
+    }
+
+    private void EditStyleOnDoubleTapped(object? sender, TappedEventArgs eventArgs)
+    {
+        if (StyleItemFromSource(eventArgs)?.DataContext is IStyle style)
+        {
+            eventArgs.Handled = true;
+            EditStyleRequested?.Invoke(this, style);
+        }
     }
 
     private void NewTextStyle(object? sender, RoutedEventArgs eventArgs)

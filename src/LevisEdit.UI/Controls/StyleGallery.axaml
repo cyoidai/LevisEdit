@@ -58,6 +58,7 @@
                 ItemsSource="{Binding Document.Styles, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
                 SelectedItem="{Binding SelectedStyle, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
                 Tapped="CollapseOnStyleTapped"
+                DoubleTapped="EditStyleOnDoubleTapped"
             >
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
