@@ -43,4 +43,6 @@ public class TextWord : BaseWord<TextStyle>
     public override int Length => _text.Length;
     /// <summary>Alias of <see cref="Text"/></summary>
     public override string ToString() => _text;
+    
+    public override TextWord Copy() => new(_text, _style);
 }

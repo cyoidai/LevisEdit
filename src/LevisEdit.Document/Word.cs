@@ -35,6 +35,7 @@ public interface IWord
     /// for debugging and testing purposes.
     /// </summary>
     public string? ToString();
+    public IWord Copy();
 }
 
 public abstract class BaseWord<TStyle> : IWord
@@ -67,4 +68,5 @@ public abstract class BaseWord<TStyle> : IWord
 
     public abstract IWord Slice(int start);
     public abstract IWord Slice(int start, int length);
+    public abstract IWord Copy();
 }
