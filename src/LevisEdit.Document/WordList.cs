@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Net;
 using System.Text;
 
 namespace LevisEdit.Document;
@@ -12,6 +13,8 @@ public class WordList : IEnumerable<IWord>
     private readonly LinkedList<IWord> _words = [];
     private int _length = 0;
     private readonly int _ownerThreadId;
+    private readonly Stack<IEvent> _undoStack = new Stack<IEvent>();
+    private readonly Stack<IEvent> _redoStack = new  Stack<IEvent>();
 
     public WordList()
     {
@@ -61,6 +64,8 @@ public class WordList : IEnumerable<IWord>
         _length += word.Length;
         Merge(Trim([left, center, right])!);
         Changed?.Invoke(this, EventArgs.Empty);
+        _undoStack.Push(new InsertEvent(word, index, this));
+        _redoStack.Clear();
         return this;
     }
 
@@ -97,9 +102,10 @@ public class WordList : IEnumerable<IWord>
         VerifyThread();
         if (length == 0) return this;
         ArgumentOutOfRangeException.ThrowIfNegative(length);
-
+        List<IWord> list = new List<IWord>();
         WordPosition start = PositionOf(index);
         LinkedListNode<IWord>? node = Split(start.Node, start.Offset);
+        list.Add(node.Value);
         LinkedListNode<IWord>? left = start.Node;
         LinkedListNode<IWord>? right = null;
         int lengthLeft = length;
@@ -108,6 +114,7 @@ public class WordList : IEnumerable<IWord>
             if (lengthLeft < node.Value.Length)
             {
                 right = Split(node, lengthLeft);
+                list.Add(node.Value);
                 _words.Remove(node);
                 break;
             }
@@ -115,11 +122,14 @@ public class WordList : IEnumerable<IWord>
             LinkedListNode<IWord> toRemove = node;
             node = node.Next;
             right = node;
+            list.Add(toRemove.Value);
             _words.Remove(toRemove);
         }
         Merge(Trim([left.Previous, left, right, right?.Next])!);
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
+        _undoStack.Push(new RemoveEvent(list, index, this));
+        _redoStack.Clear();
         return this;
     }
 
@@ -166,7 +176,7 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index value to split at</param>
     /// <returns>The newly-created node right of the input node.</returns>
     private LinkedListNode<IWord> Split(LinkedListNode<IWord> node, int index)
-    {
+    { 
         IWord left = node.Value[..index];
         IWord right = node.Value[index..];
         node.Value = left;
@@ -310,27 +320,45 @@ public class WordList : IEnumerable<IWord>
         toMerge.Add(right?.Next);
         Merge(Trim(toMerge)!);
         Changed?.Invoke(this, EventArgs.Empty);
+        _undoStack.Push(new ApplyEvent(index, length, style, this));
+        _redoStack.Clear();
         return this;
     }
 
     public List<TextSpan> Search(string searchString)
     {
         var instances = new List<TextSpan>();
+        if (searchString.Length == 0) return new List<TextSpan>();
+        var indexInString = 0;
         for (var i = 0; i < Length; i++)
         {
-            if(Text[i] != searchString[i]) continue;
-            var match = true;
-            for (var j = 1; j < searchString.Length; j++)
+            if (Slice(i, 1)[0] is TextWord slice)
             {
-                if (Text[i + j] != searchString[j])
+                if(!slice.Equals(new TextWord(searchString[indexInString].ToString(), slice.Style))) continue;
+            }
+            else
+            {
+                continue;
+            }
+            var match = true;
+            indexInString = 1;
+            for (var j = 1; j < searchString.Length && j < Length; j++)
+            {
+                if (Slice(i + j, 1)[0] is TextWord slice2)
+                {
+                    if(!slice2.Equals(new TextWord(searchString[indexInString].ToString(), slice.Style))) continue;
+                }
+                else
                 {
                     match = false;
                     break;
                 }
+                indexInString++;
             }
             if(!match) continue;
             instances.Add(new TextSpan(i, searchString.Length));
             i += searchString.Length;
+            indexInString = 0;
         }
         return instances;
     }
@@ -356,6 +384,21 @@ public class WordList : IEnumerable<IWord>
         _words.Clear();
         _length = 0;
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Undo()
+    {
+        if(_undoStack.Count == 0) return;
+        IEvent lastEvent = _undoStack.Pop();
+        lastEvent.Undo();
+        _redoStack.Push(lastEvent);
+    }
+
+    public void Redo()
+    {
+        if(_redoStack.Count == 0) return;
+        IEvent lastEvent = _redoStack.Pop();
+        lastEvent.Redo();
     }
 
     private void VerifyThread()
@@ -447,4 +490,90 @@ public readonly struct TextSpan
     }
 
     public override string ToString() => $"({Index}:{Offset})";
+}
+
+public interface IEvent
+{
+    public void Undo();
+    public void Redo();
+};
+
+internal class RemoveEvent : IEvent
+{
+    private List<IWord> Words { get; }
+    private int Index { get; }
+    private WordList List { get; }
+
+    internal RemoveEvent(List<IWord> words, int index, WordList list)
+    {
+        Words = words;
+        Index = index;
+        List = list;
+    }
+
+    public void Undo()
+    {
+        int index = Index;
+        foreach (IWord word in Words)
+        {
+            List.Insert(index, word);
+            index += word.Length;
+        }
+    }
+
+    public void Redo()
+    {
+        int length = Words.Sum(word => word.Length);
+        List.Remove(Index, length);
+    }
+}
+
+internal class InsertEvent : IEvent
+{
+    private IWord Word { get; }
+    private int Index { get; }
+    private WordList List { get; } 
+
+    internal InsertEvent(IWord word, int index, WordList list)
+    {
+        Word = word;
+        Index = index;
+        List =  list;
+    }
+
+    public void Undo()
+    {
+        List.Remove(Index);
+    }
+
+    public void Redo()
+    {
+        List.Insert(Index, Word);
+    }
+}
+
+internal class ApplyEvent : IEvent
+{
+    private int Index { get; }
+    private int Length { get; }
+    private IStyle? NewStyle { get; }
+    private WordList List { get; }
+
+    internal ApplyEvent(int index, int length, IStyle? newStyle, WordList list)
+    {
+        Index = index;
+        Length = length;
+        NewStyle = newStyle;
+        List =  list;
+    }
+
+    public void Undo()
+    {
+        
+    }
+
+    public void Redo()
+    {
+        List.ApplyStyle(Index, Length, NewStyle);
+    }
 }
