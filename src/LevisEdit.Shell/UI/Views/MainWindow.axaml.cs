@@ -12,6 +12,9 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    private void Undo(object? sender, RoutedEventArgs e) => m_documentEditor.Undo();
+    private void Redo(object? sender, RoutedEventArgs e) => m_documentEditor.Redo();
+
     private void Cut(object? sender, RoutedEventArgs e) => m_documentEditor.Cut();
     private void Copy(object? sender, RoutedEventArgs e) => m_documentEditor.Copy();
     private void Paste(object? sender, RoutedEventArgs e) => m_documentEditor.Paste();

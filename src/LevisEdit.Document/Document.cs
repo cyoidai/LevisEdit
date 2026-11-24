@@ -305,9 +305,6 @@ public class LevisDocument
         set => _words.Text = value;
     }
 
-    /// <inheritdoc cref="WordList.Text"/>
-    public override string ToString() => _words.Text;
-
     /// <inheritdoc cref="WordList.Add"/>
     public LevisDocument Add(IWord word)
     {
@@ -359,6 +356,23 @@ public class LevisDocument
 
     /// <inheritdoc cref="WordList.Slice(int, int)"/>
     public List<IWord> Slice(int index, int length) => _words.Slice(index, length);
+
+    /// <inheritdoc cref="WordList.Undo"/>
+    public LevisDocument Undo()
+    {
+        _words.Undo();
+        return this;
+    }
+
+    /// <inheritdoc cref="WordList.Redo"/>
+    public LevisDocument Redo()
+    {
+        _words.Redo();
+        return this;
+    }
+
+    /// <inheritdoc cref="WordList.Text"/>
+    public override string ToString() => _words.Text;
 
     private void ValidateWord(IWord word) => ValidateStyle(word.Style);
 

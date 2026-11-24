@@ -39,6 +39,9 @@ public partial class DocumentEditor : UserControl
     public static readonly StyledProperty<IBrush> PageBackgroundColorProperty
         = AvaloniaProperty.Register<DocumentEditor, IBrush>(nameof(PageBackgroundColor));
 
+    public void Undo() => Document.Undo();
+    public void Redo() => Document.Redo();
+
     public void Cut() => m_textCanvas.Cut();
     public void Copy() => m_textCanvas.Copy();
     public void Paste() => _ = m_textCanvas.Paste();
@@ -93,6 +96,12 @@ public partial class DocumentEditor : UserControl
         {
             switch (e.Key)
             {
+            case Key.Z:
+                Undo();
+                goto handled;
+            case Key.Y:
+                Redo();
+                goto handled;
             case Key.F:
                 OpenFindPopup();
                 goto handled;
@@ -104,6 +113,15 @@ public partial class DocumentEditor : UserControl
                 goto handled;
             case Key.OemMinus:
                 ZoomOut();
+                goto handled;
+            }
+        }
+        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) != 0)
+        {
+            switch (e.Key)
+            {
+            case Key.Z:
+                Redo();
                 goto handled;
             }
         }

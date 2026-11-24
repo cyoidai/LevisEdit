@@ -70,6 +70,9 @@
                     <MenuItem Header="_Exit" Click="Close" InputGesture="Alt+F4" />
                 </MenuItem>
                 <MenuItem Header="_Edit">
+                    <MenuItem Header="Undo" Click="Undo" InputGesture="Ctrl+Z" />
+                    <MenuItem Header="Redo" Click="Redo" InputGesture="Ctrl+Y" />
+                    <Separator />
                     <MenuItem Header="Cut" Click="Cut" InputGesture="Ctrl+X" />
                     <MenuItem Header="Copy" Click="Copy" InputGesture="Ctrl+C" />
                     <MenuItem Header="Paste" Click="Paste" InputGesture="Ctrl+V" />
