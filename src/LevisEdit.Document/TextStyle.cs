@@ -1,6 +1,3 @@
-using System.Drawing;
-using System.Text.Json.Serialization;
-
 namespace LevisEdit.Document;
 
 public enum TextAlignment
@@ -128,20 +125,12 @@ public class TextStyle : BaseStyle
         set => SetProperty(ref _highlightColor, value);
     }
 
-    public static LevisColor AutomaticTextColor => new(Color.Black, invertWhenDark: true);
 
     public LevisColor TextColor
     {
         get => _textColor;
-        set
-        {
-            if (SetProperty(ref _textColor, value))
-                OnPropertyChanged(nameof(EffectiveTextColor));
-        }
+        set => SetProperty(ref _textColor, value);
     }
-
-    [JsonIgnore]
-    public LevisColor EffectiveTextColor => _textColor.IsEmpty ? AutomaticTextColor : _textColor;
 
     public double LineSpacing
     {

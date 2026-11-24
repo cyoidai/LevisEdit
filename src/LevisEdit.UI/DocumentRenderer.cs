@@ -31,7 +31,8 @@ public class DocumentRenderer
 
         void SetColors()
         {
-            control.Foreground = ToAvaloniaBrush(Utils.ToDrawingColor(style.EffectiveTextColor, control.ActualThemeVariant));
+            if (!style.TextColor.IsEmpty)
+                control.Foreground = ToAvaloniaBrush(Utils.ToDrawingColor(style.TextColor, control.ActualThemeVariant));
             control.Background = ToAvaloniaBrush(Utils.ToDrawingColor(style.HighlightColor, control.ActualThemeVariant));
         }
     }

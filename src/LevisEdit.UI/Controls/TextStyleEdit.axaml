@@ -44,7 +44,7 @@
                         x:Name="m_textColorInvert"
                         Content="Invert Color"
                         ToolTip.Tip="Invert this color in dark mode"
-                        IsChecked="{Binding #m_root.TextStyle.EffectiveTextColor.InvertWhenDark, Mode=OneWay}"
+                        IsChecked="{Binding #m_root.TextStyle.TextColor.InvertWhenDark, Mode=OneWay}"
                         IsEnabled="{Binding #m_textColor.Color, Converter={x:Static ObjectConverters.IsNotNull}}"
                     />
                 </StackPanel>
