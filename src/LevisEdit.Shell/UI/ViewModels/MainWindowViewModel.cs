@@ -76,6 +76,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] public static async Task SaveAsCopy() => await CommonActions.SaveAsCopyAsync();
     [RelayCommand] public static async Task PageSetup() => await CommonActions.OpenPageSetupAsync();
     [RelayCommand] public static async Task StyleEditor() => await CommonActions.OpenStyleEditorAsync();
+    [RelayCommand] public static async Task DocumentDetails() => await CommonActions.OpenDocumentDetailsAsync();
     [RelayCommand] public static async Task Close() => await CommonActions.CloseDocumentAsync();
     [RelayCommand] public static async Task Options() => await CommonActions.NotImplementedAsync();
     [RelayCommand] public static async Task AboutLevisEdit() => await DialogService.ShowDialogAsync(new AboutLevisEditViewModel());

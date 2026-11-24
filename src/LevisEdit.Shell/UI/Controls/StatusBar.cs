@@ -1,13 +1,11 @@
 using System;
-using System.Text.RegularExpressions;
 using System.Timers;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using LevisEdit.Document;
-using LevisEdit.UI.Controls;
+using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.Shell.UI.Controls;
 
@@ -34,30 +32,27 @@ public partial class StatusBar : UserControl
     public static readonly StyledProperty<double> ZoomProperty
         = AvaloniaProperty.Register<StatusBar, double>(nameof(Zoom), 1.0);
     public static readonly StyledProperty<int> WordCountProperty
-        = AvaloniaProperty.Register<StatusBar, int>(nameof(WordCount));
+        = AvaloniaProperty.Register<StatusBar, int>(nameof(WordCount), 0);
 
     private void SetWordCount()
     {
         if (Document is null)
-        {
             WordCount = 0;
-            return;
-        }
-        int words = 0;
-        int index = 0;
-        const int bufferSize = 1024;
-        while (index < Document.Words.Length)
-        {
-            foreach (IWord word in Document.Words.Slice(index, bufferSize))
-                if (word is TextWord textWord)
-                    words += Regex.Matches(textWord.Text, @"\b\w+\b").Count;
-            index += Math.Min(bufferSize, Document.Words.Length);
-        }
-        WordCount = words;
+        else
+            WordCount = Document.WordCount;
     }
 
     private void OpenDocumentDetails(object? sender, RoutedEventArgs eventArgs)
-    {}
+    {
+        if (Document is null)
+            return;
+        Window? window = TopLevel.GetTopLevel(this) as Window;
+        if (window is not null)
+        {
+            DocumentDetails dialog = new(){ Document = Document };
+            dialog.ShowDialog(window);
+        }
+    }
 
     private void OnDocumentContentChanged(object? sender, EventArgs eventArgs)
     {

@@ -64,6 +64,7 @@
                     <Separator />
                     <MenuItem Header="Page Setup..." Command="{Binding PageSetupCommand}" />
                     <MenuItem Header="Style Editor..." Command="{Binding StyleEditorCommand}" />
+                    <MenuItem Header="Document Details..." Command="{Binding DocumentDetailsCommand}" />
                     <Separator />
                     <MenuItem Header="_Close" Command="{Binding CloseCommand}" InputGesture="Ctrl+W" />
                     <Separator />

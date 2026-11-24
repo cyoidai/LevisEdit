@@ -1,0 +1,27 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.Dialogs.DocumentDetails"
+    SizeToContent="WidthAndHeight"
+    Title="Document Details"
+    x:Name="m_root"
+>
+    <Border Padding="16">
+        <Grid
+            RowDefinitions="Auto,Auto,Auto,Auto"
+            ColumnDefinitions="Auto,Auto"
+            RowSpacing="4"
+            ColumnSpacing="8"
+        >
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="File name" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding #m_root.Document.FileName}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Path" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding #m_root.Document.Path}" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Words" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding #m_root.Document.WordCount}" />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Characters" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding #m_root.Document.Length}" />
+        </Grid>
+    </Border>
+</Window>

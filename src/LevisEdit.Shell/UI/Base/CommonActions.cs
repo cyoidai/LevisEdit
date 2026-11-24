@@ -197,6 +197,16 @@ public static class CommonActions
                     .ShowDialog(desktop.MainWindow);
     }
 
+    public static async Task OpenDocumentDetailsAsync()
+    {
+        LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
+        if (document is null) return;
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            if (desktop.MainWindow is not null)
+                await new DocumentDetails() { Document = document }
+                    .ShowDialog(desktop.MainWindow);
+    }
+
     public static async Task<MessageDialogViewModel.StandardButton?> NotImplementedAsync()
         => await ErrorAsync("Not implemented");
     public static async Task<MessageDialogViewModel.StandardButton?> ErrorAsync(Exception e)

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Text.RegularExpressions;
 
 namespace LevisEdit.Document;
 
@@ -389,6 +390,24 @@ public class LevisDocument
     public List<TextSpan> Search(string query)
     {
         return _words.Search(query);
+    }
+
+    public int WordCount
+    {
+        get
+        {
+            int words = 0;
+            int index = 0;
+            const int BUFFER_SIZE = 1024;
+            while (index < _words.Length)
+            {
+                foreach (IWord word in _words.Slice(index, BUFFER_SIZE))
+                    if (word is TextWord textWord)
+                        words += Regex.Matches(textWord.Text, @"\b\w+\b").Count;
+                index += Math.Min(BUFFER_SIZE, _words.Length);
+            }
+            return words;
+        }
     }
 
 #endregion DOCUMENT_CONTENT
