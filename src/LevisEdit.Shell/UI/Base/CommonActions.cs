@@ -41,7 +41,10 @@ public static class CommonActions
 
     public static async Task<bool> OpenDocumentAsync()
     {
-        FilePickerFileType levisDocumentType = new("Levis Document"){ Patterns = ["*.levis", "*.json"] };
+        FilePickerFileType levisDocumentType = new("Levis Document")
+        {
+            Patterns = ["*.levis", "*.json", "*.txt"]
+        };
         IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
         {
             Title = "Open Document",

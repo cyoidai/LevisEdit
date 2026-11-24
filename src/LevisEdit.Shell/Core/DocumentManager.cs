@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using LevisEdit.Document;
+using LevisEdit.Document.Converters;
 
 namespace LevisEdit.Shell.Core;
 
@@ -52,7 +53,10 @@ public class DocumentManager
             if (!m_document.IsTemporary && m_document.Path == fullPath)
                 return m_document;
         Close();
-        m_document = DocumentJsonConverter.Read(path);
+        if (path.EndsWith(".txt"))
+            m_document = PlaintextToLevisDocumentConverter.Read(path);
+        else
+            m_document = DocumentJsonConverter.Read(path);
         DocumentOpened?.Invoke(this, m_document);
         return m_document;
     }
