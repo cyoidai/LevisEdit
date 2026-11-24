@@ -61,6 +61,10 @@ public class LevisDocument
             MarkDirty();
             ContentChanged?.Invoke(this, eventArgs);
         };
+        _pageStyle.PropertyChanged += (object? sender, PropertyChangedEventArgs e) =>
+        {
+            MarkDirty();
+        };
         foreach (IStyle style in _styleList)
             style.PropertyChanged += OnStylePropertyChanged;
     }
