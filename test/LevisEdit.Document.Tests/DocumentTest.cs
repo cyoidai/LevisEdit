@@ -1,5 +1,4 @@
 using System.Drawing;
-using Microsoft.VisualBasic.CompilerServices;
 
 namespace LevisEdit.Document.Tests;
 
@@ -112,7 +111,7 @@ public static class DocumentTest
 
             bool? dirtyEvent = null;
             document.IsDirtyChanged += (_, isDirty) => dirtyEvent = isDirty;
-            ((TextStyle)document.Styles[0]).TextColor =
+            ((TextStyle)document.Styles[0]).TextColor = LevisColor.FromArgb(255, 18, 52, 86);
 
             Assert.That(document.IsDirty, Is.True);
             Assert.That(dirtyEvent, Is.True);
@@ -138,7 +137,7 @@ public static class DocumentTest
             IStyle? modified = null;
             loaded.StyleModified += (_, style) => modified = style;
             TextStyle style = (TextStyle)loaded.Styles[0];
-            style.TextColor = Color.FromArgb(255, 18, 52, 86);
+            style.TextColor = LevisColor.FromArgb(255, 18, 52, 86);
 
             Assert.That(modified, Is.SameAs(style));
             Assert.That(loaded.IsDirty, Is.True);
@@ -160,7 +159,7 @@ public static class DocumentTest
             document.Write();
 
             LevisDocument loaded = DocumentJsonConverter.Read(path);
-            ((TextStyle)loaded.Styles[0]).TextColor = Color.FromArgb(255, 18, 52, 86);
+            ((TextStyle)loaded.Styles[0]).TextColor = LevisColor.FromArgb(255, 18, 52, 86);
             loaded.Write();
 
             TextStyle colored = (TextStyle)DocumentJsonConverter.Read(path).Styles[0];
@@ -168,7 +167,7 @@ public static class DocumentTest
             Assert.That(colored.TextColor.ToArgb(), Is.EqualTo(Color.FromArgb(255, 18, 52, 86).ToArgb()));
 
             LevisDocument reloaded = DocumentJsonConverter.Read(path);
-            ((TextStyle)reloaded.Styles[0]).TextColor = Color.Empty;
+            ((TextStyle)reloaded.Styles[0]).TextColor = LevisColor.Empty;
             reloaded.Write();
 
             Assert.That(((TextStyle)DocumentJsonConverter.Read(path).Styles[0]).TextColor.IsEmpty, Is.True);

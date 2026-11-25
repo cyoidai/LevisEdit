@@ -39,11 +39,14 @@ public readonly struct LevisColor
     public Color Color => m_color;
     public bool InvertWhenDark => m_invertWhenDark;
     public bool IsEmpty => Color.IsEmpty;
+    public int ToArgb() => Color.ToArgb();
 
     /// <summary>
     /// Represents an empty color that should not invert on dark theme.
     /// </summary>
     public static LevisColor Empty => new();
+    public static LevisColor FromArgb(int alpha, int red, int green, int blue, bool invertWhenDark = false)
+        => new(Color.FromArgb(alpha, red, green, blue), invertWhenDark);
 
     public override string ToString()
         => $"({m_color},{nameof(InvertWhenDark)}: {m_invertWhenDark})";

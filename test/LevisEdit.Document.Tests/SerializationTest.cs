@@ -1,5 +1,3 @@
-using System.Drawing;
-
 namespace LevisEdit.Document.Tests;
 
 [TestFixture]
@@ -23,8 +21,8 @@ public static class SerializationTest
                 IsUnderline = true,
                 IsStrikethrough = true,
                 IsSuperscript = true,
-                HighlightColor = Color.FromArgb(128, 255, 255, 0),
-                TextColor = Color.FromArgb(255, 18, 52, 86)
+                HighlightColor = LevisColor.FromArgb(128, 255, 255, 0),
+                TextColor = LevisColor.FromArgb(255, 18, 52, 86)
             };
             document.AddStyle(custom);
             TextStyle title = (TextStyle)document.Styles.First(s => s.Name == "Title");
