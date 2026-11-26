@@ -18,6 +18,8 @@ public partial class TextStyleEdit : UserControl
         m_alignJustify.Click += OnAlignJustifyClick;
         m_textColor.ColorPicked += OnTextColorPicked;
         m_textColorInvert.Click += OnTextColorInvertClick;
+        m_highlightColor.ColorPicked += OnHighlightColorPicked;
+        m_highlightColorInvert.Click += OnHighlightColorInvertClick;
     }
 
     public static readonly StyledProperty<TextStyle> TextStyleProperty
@@ -118,6 +120,19 @@ public partial class TextStyleEdit : UserControl
     private void OnTextColorInvertClick(object? sender, RoutedEventArgs eventArgs)
     {
         TextStyle.TextColor = new LevisColor(TextStyle.TextColor.Color, m_textColorInvert.IsChecked ?? false);
+    }
+
+    private void OnHighlightColorPicked(object? sender, Avalonia.Media.Color? color)
+    {
+        bool invert = !TextStyle.HighlightColor.IsEmpty && (m_highlightColorInvert.IsChecked ?? false);
+        TextStyle.HighlightColor = color is { } picked
+            ? new LevisColor(Utils.ToDrawingColor(picked), invert)
+            : LevisColor.Empty;
+    }
+
+    private void OnHighlightColorInvertClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        TextStyle.HighlightColor = new LevisColor(TextStyle.HighlightColor.Color, m_highlightColorInvert.IsChecked ?? false);
     }
 
     public TextStyle TextStyle

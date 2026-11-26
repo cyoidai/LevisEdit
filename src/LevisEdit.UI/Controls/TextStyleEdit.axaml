@@ -51,11 +51,19 @@
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Highlight Color" />
                 <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
                     <local:ColorPickerButton
+                        x:Name="m_highlightColor"
                         ToolTip.Tip="Highlight color"
                         DefaultLabel="None"
                         DefaultBrush="Transparent"
+                        Color="{Binding #m_root.TextStyle.HighlightColor, Mode=OneWay, Converter={x:Static conv:LevisColorConverter.Instance}}"
                     />
-                    <CheckBox Content="Invert Color" ToolTip.Tip="Invert this color in dark mode" />
+                    <CheckBox
+                        x:Name="m_highlightColorInvert"
+                        Content="Invert Color"
+                        ToolTip.Tip="Invert this color in dark mode"
+                        IsChecked="{Binding #m_root.TextStyle.HighlightColor.InvertWhenDark, Mode=OneWay}"
+                        IsEnabled="{Binding #m_highlightColor.Color, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    />
                 </StackPanel>
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Alignment" />
                 <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="4">
