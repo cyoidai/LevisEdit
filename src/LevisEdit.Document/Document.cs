@@ -325,16 +325,18 @@ public class LevisDocument
         VerifyThread();
         ValidateWord(word);
         _words.Insert(index, word);
+        _words.InsertEventFactory(word, index);
         return this;
     }
 
-    /// <inheritdoc cref="WordList.Remove(int)"
+    /// <inheritdoc cref="WordList.Remove(int)"/>
     public LevisDocument Remove(int index) => Remove(index, 1);
     /// <inheritdoc cref="WordList.Remove(int, int)"/>
     public LevisDocument Remove(int index, int length)
     {
         VerifyThread();
         _words.Remove(index, length);
+        if(_words.LastRemovedWords.Count != 0) _words.RemoveEventFactory(index);
         return this;
     }
 
@@ -344,6 +346,7 @@ public class LevisDocument
         VerifyThread();
         ValidateWord(word);
         _words.Replace(index, length, word);
+        _words.ReplaceEventFactory(index, word);
         return this;
     }
 
@@ -353,6 +356,7 @@ public class LevisDocument
         VerifyThread();
         ValidateStyle(style);
         _words.ApplyStyle(index, length, style);
+        _words.ApplyEventFactory(index, length, style);
         return this;
     }
 

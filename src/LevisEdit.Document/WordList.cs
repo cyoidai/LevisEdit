@@ -10,6 +10,7 @@ namespace LevisEdit.Document;
 /// </summary>
 public class WordList : IEnumerable<IWord>
 {
+    public List<IWord> LastRemovedWords = new();
     private readonly LinkedList<IWord> _words = [];
     private int _length = 0;
     private readonly int _ownerThreadId;
@@ -45,8 +46,8 @@ public class WordList : IEnumerable<IWord>
     public WordList Insert(int index, IWord word)
     {
         VerifyThread();
-        if (index == _length)
-            return Add(word);
+        if (index == _length) return Add(word);
+
         WordPosition position = PositionOf(index);
         LinkedListNode<IWord>? left, center, right;
         if (position.Offset > 0)
@@ -64,8 +65,7 @@ public class WordList : IEnumerable<IWord>
         _length += word.Length;
         Merge(Trim([left, center, right])!);
         Changed?.Invoke(this, EventArgs.Empty);
-        _undoStack.Push(new InsertEvent(word, index, this));
-        _redoStack.Clear();
+
         return this;
     }
 
@@ -102,10 +102,9 @@ public class WordList : IEnumerable<IWord>
         VerifyThread();
         if (length == 0) return this;
         ArgumentOutOfRangeException.ThrowIfNegative(length);
-        List<IWord> list = new List<IWord>();
+        List<IWord> removedWords = new List<IWord>();
         WordPosition start = PositionOf(index);
         LinkedListNode<IWord>? node = Split(start.Node, start.Offset);
-        list.Add(node.Value);
         LinkedListNode<IWord>? left = start.Node;
         LinkedListNode<IWord>? right = null;
         int lengthLeft = length;
@@ -114,7 +113,7 @@ public class WordList : IEnumerable<IWord>
             if (lengthLeft < node.Value.Length)
             {
                 right = Split(node, lengthLeft);
-                list.Add(node.Value);
+                removedWords.Add(node.Value);
                 _words.Remove(node);
                 break;
             }
@@ -122,14 +121,13 @@ public class WordList : IEnumerable<IWord>
             LinkedListNode<IWord> toRemove = node;
             node = node.Next;
             right = node;
-            list.Add(toRemove.Value);
+            removedWords.Add(toRemove.Value);
             _words.Remove(toRemove);
         }
         Merge(Trim([left.Previous, left, right, right?.Next])!);
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
-        _undoStack.Push(new RemoveEvent(list, index, this));
-        _redoStack.Clear();
+        LastRemovedWords = removedWords;
         return this;
     }
 
@@ -230,7 +228,7 @@ public class WordList : IEnumerable<IWord>
     /// <summary>
     /// Removes nodes containing zero-width words.
     /// </summary>
-    /// <param name="nodes">Node sto trim</param>
+    /// <param name="nodes">Nodes to trim</param>
     /// <returns>Copy of the input list with trimmed nodes removed.</returns>
     private List<LinkedListNode<IWord>> Trim(List<LinkedListNode<IWord>?> nodes)
     {
@@ -320,8 +318,7 @@ public class WordList : IEnumerable<IWord>
         toMerge.Add(right?.Next);
         Merge(Trim(toMerge)!);
         Changed?.Invoke(this, EventArgs.Empty);
-        _undoStack.Push(new ApplyEvent(index, length, style, this));
-        _redoStack.Clear();
+
         return this;
     }
 
@@ -399,6 +396,35 @@ public class WordList : IEnumerable<IWord>
         if(_redoStack.Count == 0) return;
         IEvent lastEvent = _redoStack.Pop();
         lastEvent.Redo();
+    }
+
+    public void RemoveEventFactory(int index)
+    {
+        _undoStack.Push(new RemoveEvent(LastRemovedWords, index, this));
+        LastRemovedWords.Clear();
+        _redoStack.Clear();
+    }
+
+    public void InsertEventFactory(IWord word, int index)
+    {
+        _undoStack.Push(new InsertEvent(word, index, this));
+        _redoStack.Clear();
+    }
+
+    public void ApplyEventFactory(int index, int length, IStyle? newStyle)
+    {
+        IEvent newEvent = new ApplyEvent(index, length, newStyle, this);
+        _undoStack.Push(newEvent);
+        _redoStack.Clear();
+    }
+
+    public void ReplaceEventFactory(int index, IWord word)
+    {
+        RemoveEvent remove = new RemoveEvent(LastRemovedWords, index, this);
+        LastRemovedWords.Clear();
+        InsertEvent insert = new InsertEvent(word, index, this);
+        _undoStack.Push(new ReplaceEvent(insert, remove));
+        _redoStack.Clear();
     }
 
     private void VerifyThread()
@@ -543,7 +569,7 @@ internal class InsertEvent : IEvent
 
     public void Undo()
     {
-        List.Remove(Index);
+        List.Remove(Index, Word.Length);
     }
 
     public void Redo()
@@ -575,5 +601,29 @@ internal class ApplyEvent : IEvent
     public void Redo()
     {
         List.ApplyStyle(Index, Length, NewStyle);
+    }
+}
+
+internal class ReplaceEvent : IEvent
+{
+    private InsertEvent Insert { get; }
+    private RemoveEvent Remove { get; }
+
+    internal ReplaceEvent(InsertEvent insert, RemoveEvent remove)
+    {
+        Insert = insert;
+        Remove = remove;
+    }
+
+    public void Undo()
+    {
+        Insert.Undo();
+        Remove.Undo();
+    }
+
+    public void Redo()
+    {
+        Remove.Redo();
+        Insert.Redo();
     }
 }
