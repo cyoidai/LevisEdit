@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Layout;
 
 public class OverflowHidingPanel : Panel
 {

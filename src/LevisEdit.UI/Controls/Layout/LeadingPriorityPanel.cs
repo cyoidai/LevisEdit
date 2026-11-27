@@ -1,10 +1,8 @@
-using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Layout;
 
 public class LeadingPriorityPanel : Panel
 {

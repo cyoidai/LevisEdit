@@ -13,7 +13,7 @@ using LevisEdit.Document;
 using LevisEdit.UI.Base;
 using IStyle = LevisEdit.Document.IStyle;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Dialogs;
 
 public partial class StyleEditor : DialogBase, IDisposable
 {
@@ -131,10 +131,10 @@ public partial class StyleEditor : DialogBase, IDisposable
                     Title = "Select a Folder",
                     SuggestedFileName = Path.GetFileNameWithoutExtension(Document.FileName)+".style",
                     DefaultExtension = ".style",
-                    ShowOverwritePrompt = true,  
+                    ShowOverwritePrompt = true,
                 }
             );
-        
+
         if (path is null)
             return false;
         StyleJsonConverter.Write(Document, path.Path.AbsolutePath);

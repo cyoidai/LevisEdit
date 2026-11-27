@@ -1,10 +1,10 @@
 <Window
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:LevisEdit.UI.Controls"
-    x:Class="LevisEdit.UI.Controls.MessageDialog"
+    x:Class="LevisEdit.UI.Controls.Dialogs.MessageDialog"
     SizeToContent="WidthAndHeight"
     MinWidth="360"
+    x:Name="m_root"
 >
     <Border Margin="16">
         <Grid RowDefinitions="*,Auto" RowSpacing="16">
@@ -18,7 +18,7 @@
                 />
                 <ScrollViewer Grid.Column="1">
                     <TextBlock
-                        Text="{Binding Message, RelativeSource={RelativeSource AncestorType={x:Type local:MessageDialog}}}"
+                        Text="{Binding #m_root.Message}"
                         TextWrapping="WrapWithOverflow"
                     />
                 </ScrollViewer>

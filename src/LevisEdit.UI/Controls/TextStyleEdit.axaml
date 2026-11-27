@@ -2,7 +2,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LevisEdit.UI.Controls"
-    xmlns:conv="using:LevisEdit.UI.Converters"
+    xmlns:converters="using:LevisEdit.UI.Converters"
+    xmlns:input="using:LevisEdit.UI.Controls.Input"
     x:Class="LevisEdit.UI.Controls.TextStyleEdit"
     x:Name="m_root"
 >
@@ -33,12 +34,12 @@
                 />
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Text Color" />
                 <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-                    <local:ColorPickerButton
+                    <input:ColorPickerButton
                         x:Name="m_textColor"
                         ToolTip.Tip="Text color"
                         DefaultLabel="Automatic"
                         ShowDefaultSwatch="True"
-                        Color="{Binding #m_root.TextStyle.TextColor, Mode=OneWay, Converter={x:Static conv:LevisColorConverter.Instance}}"
+                        Color="{Binding #m_root.TextStyle.TextColor, Mode=OneWay, Converter={x:Static converters:LevisColorConverter.Instance}}"
                     />
                     <CheckBox
                         x:Name="m_textColorInvert"
@@ -50,12 +51,12 @@
                 </StackPanel>
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Highlight Color" />
                 <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-                    <local:ColorPickerButton
+                    <input:ColorPickerButton
                         x:Name="m_highlightColor"
                         ToolTip.Tip="Highlight color"
                         DefaultLabel="None"
                         DefaultBrush="Transparent"
-                        Color="{Binding #m_root.TextStyle.HighlightColor, Mode=OneWay, Converter={x:Static conv:LevisColorConverter.Instance}}"
+                        Color="{Binding #m_root.TextStyle.HighlightColor, Mode=OneWay, Converter={x:Static converters:LevisColorConverter.Instance}}"
                     />
                     <CheckBox
                         x:Name="m_highlightColorInvert"

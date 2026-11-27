@@ -1,15 +1,7 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 using LevisEdit.Document;
-using LevisEdit.UI.Base;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Dialogs;
 
 public partial class StyleReplacer : Window
 {
@@ -18,7 +10,7 @@ public partial class StyleReplacer : Window
         IEnumerable<IStyle> options)
     {
         InitializeComponent();
-        
+
         MessageText.Text = message;
         OptionsList.ItemsSource = options;
 

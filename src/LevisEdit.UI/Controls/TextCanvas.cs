@@ -9,6 +9,7 @@ using LevisEdit.Document;
 using IStyle = LevisEdit.Document.IStyle;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
+using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.UI.Controls;
 

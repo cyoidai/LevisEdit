@@ -3,7 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="LevisEdit.UI.Controls.StyleGallery"
     xmlns:local="using:LevisEdit.UI.Controls"
-    xmlns:doc="using:LevisEdit.Document"
+    xmlns:document="using:LevisEdit.Document"
+    xmlns:layout="using:LevisEdit.UI.Controls.Layout"
     ClipToBounds="False"
 >
     <UserControl.Resources>
@@ -62,7 +63,7 @@
             >
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <local:OverflowHidingPanel
+                        <layout:OverflowHidingPanel
                             IsWrapping="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
                             SelectedIndex="{Binding SelectedIndex, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
                             VisibleRow="{Binding VisibleRow, Mode=TwoWay, RelativeSource={RelativeSource AncestorType={x:Type local:StyleGallery}}}"
@@ -71,7 +72,7 @@
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="doc:IStyle">
+                    <DataTemplate x:DataType="document:IStyle">
                         <Border
                             Width="100"
                             CornerRadius="3"

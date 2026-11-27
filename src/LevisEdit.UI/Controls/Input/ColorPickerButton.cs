@@ -1,7 +1,5 @@
-using System;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Data;
 using Avalonia.Interactivity;
@@ -9,7 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Input;
 
 public class ColorPickerButton : Button
 {

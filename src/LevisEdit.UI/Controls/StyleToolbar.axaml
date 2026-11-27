@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="LevisEdit.UI.Controls.StyleToolbar"
     xmlns:local="using:LevisEdit.UI.Controls"
+    xmlns:layout="using:LevisEdit.UI.Controls.Layout"
     x:Name="m_root"
     ClipToBounds="False"
 >
@@ -16,7 +17,7 @@
         BoxShadow="0 1 3 0 #20000000"
     >
         <!-- The gallery keeps at least its compact width; the Style Editor and X are cut off first. -->
-        <local:LeadingPriorityPanel>
+        <layout:LeadingPriorityPanel>
             <local:StyleGallery
                 x:Name="m_styleGallery"
                 MinWidth="{Binding #m_styleGallery.CompactWidth}"
@@ -44,6 +45,6 @@
                     </Grid>
                 </Button>
             </DockPanel>
-        </local:LeadingPriorityPanel>
+        </layout:LeadingPriorityPanel>
     </Border>
 </UserControl>

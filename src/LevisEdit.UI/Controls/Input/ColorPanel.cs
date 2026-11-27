@@ -1,4 +1,3 @@
-using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,7 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Input;
 
 public class ColorSelectedEventArgs(RoutedEvent routedEvent, Color color) : RoutedEventArgs(routedEvent)
 {

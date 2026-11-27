@@ -4,7 +4,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using LevisEdit.UI.Base;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.UI.Controls.Dialogs;
 
 /// <summary>
 /// This class provides a shorthand interface for informing the user, asking

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using LevisEdit.Document;
+using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.UI.Controls;
 
