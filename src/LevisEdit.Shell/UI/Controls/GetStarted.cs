@@ -3,7 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace LevisEdit.UI.Controls;
+namespace LevisEdit.Shell.UI.Controls;
 
 public partial class GetStarted : UserControl
 {

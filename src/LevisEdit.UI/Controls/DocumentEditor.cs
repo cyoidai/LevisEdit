@@ -6,10 +6,8 @@ using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Media;
 using LevisEdit.Document;
-using LevisEdit.UI;
-using LevisEdit.UI.Controls;
 
-namespace LevisEdit.Shell.UI.Controls;
+namespace LevisEdit.UI.Controls;
 
 public partial class DocumentEditor : UserControl
 {

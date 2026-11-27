@@ -7,9 +7,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LevisEdit.Document;
-using LevisEdit.UI.Controls;
 
-namespace LevisEdit.Shell.UI.Controls;
+namespace LevisEdit.UI.Controls;
 
 public partial class DocumentEditorContextMenu : ContextMenu
 {

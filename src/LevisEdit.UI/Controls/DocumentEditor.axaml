@@ -1,13 +1,12 @@
 <UserControl
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:LevisEdit.Shell.UI.Controls"
-    x:Class="LevisEdit.Shell.UI.Controls.DocumentEditor"
-    xmlns:controls="using:LevisEdit.UI.Controls"
+    x:Class="LevisEdit.UI.Controls.DocumentEditor"
+    xmlns:local="using:LevisEdit.UI.Controls"
     x:Name="m_root"
 >
     <Grid RowDefinitions="Auto,*,Auto">
-        <controls:StyleToolbar
+        <local:StyleToolbar
             Grid.Row="0"
             ZIndex="1"
             IsVisible="{Binding #m_root.IsToolbarVisible, Mode=TwoWay}"
@@ -27,7 +26,7 @@
                 />
             </ScrollViewer.ContextMenu>
             <ScrollViewer.LogicalChildren>
-                <controls:FindPopup
+                <local:FindPopup
                     x:Name="m_findPopup"
                     Placement="TopEdgeAlignedRight"
                 />
@@ -49,7 +48,7 @@
                     Padding="{Binding #m_root.Document.PageStyle.Margin, Converter={x:Static local:DocumentEditor.PageMarginConverter}}"
                     Background="{Binding #m_root.PageBackgroundColor}"
                 >
-                    <controls:TextCanvas
+                    <local:TextCanvas
                         x:Name="m_textCanvas"
                         Document="{Binding #m_root.Document}"
                         SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"

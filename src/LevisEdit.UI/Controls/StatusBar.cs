@@ -1,4 +1,3 @@
-using System;
 using System.Timers;
 using Avalonia;
 using Avalonia.Controls;
@@ -7,17 +6,17 @@ using Avalonia.Threading;
 using LevisEdit.Document;
 using LevisEdit.UI.Controls.Dialogs;
 
-namespace LevisEdit.Shell.UI.Controls;
+namespace LevisEdit.UI.Controls;
 
 public partial class StatusBar : UserControl
 {
-    private readonly Timer m_wordCountDebounceTimer;
+    private readonly System.Timers.Timer m_wordCountDebounceTimer;
 
     public StatusBar()
     {
         InitializeComponent();
         DocumentProperty.Changed.AddClassHandler<StatusBar>(OnDocumentChanged);
-        m_wordCountDebounceTimer = new Timer(1000);
+        m_wordCountDebounceTimer = new System.Timers.Timer(1000);
         m_wordCountDebounceTimer.Elapsed += (object? s, ElapsedEventArgs e) =>
         {
             Dispatcher.UIThread.Post(() =>

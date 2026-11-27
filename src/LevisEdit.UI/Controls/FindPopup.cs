@@ -19,9 +19,9 @@ public partial class FindPopup : Popup
     public static readonly StyledProperty<string> ReplaceTextProperty
         = AvaloniaProperty.Register<FindPopup, string>(nameof(ReplaceText), string.Empty);
     public static readonly StyledProperty<ICommand?> PreviousInstanceProperty
-        = AvaloniaProperty.Register<GetStarted, ICommand?>(nameof(PreviousInstance));
+        = AvaloniaProperty.Register<FindPopup, ICommand?>(nameof(PreviousInstance));
     public static readonly StyledProperty<ICommand?> NextInstanceProperty
-        = AvaloniaProperty.Register<GetStarted, ICommand?>(nameof(NextInstance));
+        = AvaloniaProperty.Register<FindPopup, ICommand?>(nameof(NextInstance));
 
     private void FontTextBox_OnKeyDown(object? sender, KeyEventArgs e)
     {

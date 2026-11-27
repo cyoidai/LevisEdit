@@ -155,13 +155,13 @@
             </StackPanel>
         </Grid>
         <Grid Grid.Row="1">
-            <controls:GetStarted
+            <local:GetStarted
                 VerticalAlignment="Center"
                 NewDocument="{Binding NewCommand}"
                 OpenDocument="{Binding OpenCommand}"
                 IsVisible="{Binding IsWelcomeVisible}"
             />
-            <local:DocumentEditor
+            <controls:DocumentEditor
                 x:Name="m_documentEditor"
                 Document="{Binding Document}"
                 IsVisible="{Binding IsEditorVisible}"

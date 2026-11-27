@@ -1,14 +1,14 @@
 <ContextMenu
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="LevisEdit.Shell.UI.Controls.DocumentEditorContextMenu"
-    xmlns:controls="using:LevisEdit.UI.Controls"
-    xmlns:doc="using:LevisEdit.Document"
+    x:Class="LevisEdit.UI.Controls.DocumentEditorContextMenu"
+    xmlns:local="using:LevisEdit.UI.Controls"
+    xmlns:document="using:LevisEdit.Document"
     x:Name="m_root"
 >
     <ContextMenu.Resources>
         <Thickness x:Key="MenuInputGestureTextMargin">0</Thickness>
-        <DataTemplate x:Key="StyleBoxTemplate" x:DataType="doc:IStyle">
+        <DataTemplate x:Key="StyleBoxTemplate" x:DataType="document:IStyle">
             <Border
                 Width="180"
                 Height="32"
@@ -20,7 +20,7 @@
                 ClipToBounds="True"
             >
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <controls:StylePreview Style="{Binding }" />
+                    <local:StylePreview Style="{Binding }" />
                 </Viewbox>
             </Border>
         </DataTemplate>
