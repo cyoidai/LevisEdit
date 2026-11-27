@@ -32,6 +32,7 @@ public class TextCanvas : Control
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
+    public List<TextSpan> FoundInstances = new();
 
 
     public TextCanvas()
@@ -62,6 +63,11 @@ public class TextCanvas : Control
         = AvaloniaProperty.Register<TextCanvas, IStyle?>(
             nameof(SelectedStyle));
 
+    /// <summary>
+    /// Formats lines of text with TextLines created from
+    /// TextSource, is responsible for line spacing.
+    /// </summary>
+    /// <param name="formatWidth">Width on canvas that can be used for formatting</param>
     private void FormatLines(double formatWidth)
     {
         foreach (var line in _formattedLines) line.Dispose();

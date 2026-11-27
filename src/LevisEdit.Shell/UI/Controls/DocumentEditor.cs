@@ -64,6 +64,7 @@ public partial class DocumentEditor : UserControl
     private void Find(string query)
     {
         List<TextSpan> instances = Document.Search(query);
+        m_textCanvas.FoundInstances = instances;
     }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
