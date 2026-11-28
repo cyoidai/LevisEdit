@@ -470,4 +470,136 @@ public static class WordListTest
         Assert.That(words.Count, Is.EqualTo(1));
         Assert.That(wordList[0].Style, Is.Null);
     }
+
+    [Test]
+    public static void Undo_Add()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello"))
+            .Add(new TextWord("world"));
+
+        words.Undo();
+
+        Assert.That(words.Text, Is.EqualTo("hello"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(5));
+
+        words.Undo();
+
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Count, Is.EqualTo(0));
+        Assert.That(words.Length, Is.EqualTo(0));
+    }
+
+    [Test]
+    public static void Undo_Insert()
+    {
+        WordList words = new WordList()
+            .Insert(0, new TextWord("lorem"))
+            .Insert(5, new TextWord("dolor"))
+            .Insert(6, new TextWord("sit"));
+
+        words.Undo();
+
+        Assert.That(words.Text, Is.EqualTo("loremsit"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(8));
+
+        words.Undo();
+
+        Assert.That(words.Text, Is.EqualTo("lorem"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(5));
+    }
+
+    [Test]
+    public static void Undo_Remove()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello world"))
+            .Remove(5, 6)  // "hello"
+            .Remove(0, 5); // ""
+
+        words.Undo();
+
+        Assert.That(words.Text, Is.EqualTo("hello"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(5));
+
+        words.Undo();
+
+        Assert.That(words.Text, Is.EqualTo("hello world"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(11));
+    }
+
+    [Test]
+    public static void Redo_Add()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello"))
+            .Add(new TextWord("world"));
+
+        words.Undo();
+        words.Undo();
+
+        words.Redo();
+
+        Assert.That(words.Text, Is.EqualTo("hello"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(5));
+
+        words.Redo();
+
+        Assert.That(words.Text, Is.EqualTo("helloworld"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(10));
+    }
+
+    [Test]
+    public static void Redo_Insert()
+    {
+        WordList words = new WordList()
+            .Insert(0, new TextWord("world"))
+            .Insert(0, new TextWord("hello"));
+
+        words.Undo();
+        words.Undo();
+
+        words.Redo();
+
+        Assert.That(words.Text, Is.EqualTo("world"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(5));
+
+        words.Redo();
+
+        Assert.That(words.Text, Is.EqualTo("helloworld"));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(10));
+    }
+
+    [Test]
+    public static void Redo_Remove()
+    {
+        WordList words = new WordList()
+            .Add(new TextWord("hello world"))
+            .Remove(5, 5)
+            .Remove(0, 6);
+
+        words.Undo();
+        words.Undo();
+
+        words.Redo();
+
+        Assert.That(words.Text, Is.EqualTo("hello "));
+        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Length, Is.EqualTo(6));
+
+        words.Redo();
+
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Count, Is.EqualTo(0));
+        Assert.That(words.Length, Is.EqualTo(0));
+    }
 }

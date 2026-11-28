@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Net;
 using System.Text;
 
 namespace LevisEdit.Document;
@@ -174,7 +173,7 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index value to split at</param>
     /// <returns>The newly-created node right of the input node.</returns>
     private LinkedListNode<IWord> Split(LinkedListNode<IWord> node, int index)
-    { 
+    {
         IWord left = node.Value[..index];
         IWord right = node.Value[index..];
         node.Value = left;
@@ -379,12 +378,15 @@ public class WordList : IEnumerable<IWord>
     {
         VerifyThread();
         _words.Clear();
+        _undoStack.Clear();
+        _redoStack.Clear();
         _length = 0;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public void Undo()
     {
+        VerifyThread();
         if(_undoStack.Count == 0) return;
         IEvent lastEvent = _undoStack.Pop();
         lastEvent.Undo();
@@ -393,6 +395,7 @@ public class WordList : IEnumerable<IWord>
 
     public void Redo()
     {
+        VerifyThread();
         if(_redoStack.Count == 0) return;
         IEvent lastEvent = _redoStack.Pop();
         lastEvent.Redo();
@@ -449,7 +452,7 @@ public class WordList : IEnumerable<IWord>
     }
 
     /// <summary>
-    /// Shorthand for setting and getting only textual data from the document.
+    /// Shorthand for getting and setting only textual data from the document.
     /// This should only be used for testing and debugging since it relies on
     /// <see cref="IWord.ToString"/> which does not reflect actual textual
     /// content of a word.
@@ -471,6 +474,9 @@ public class WordList : IEnumerable<IWord>
                 Add(new TextWord(value));
         }
     }
+
+    /// <inheritdoc cref="Text"/>
+    public override string ToString() => Text;
 
     public event EventHandler<EventArgs>? Changed;
 
@@ -558,7 +564,7 @@ internal class InsertEvent : IEvent
 {
     private IWord Word { get; }
     private int Index { get; }
-    private WordList List { get; } 
+    private WordList List { get; }
 
     internal InsertEvent(IWord word, int index, WordList list)
     {
@@ -595,7 +601,7 @@ internal class ApplyEvent : IEvent
 
     public void Undo()
     {
-        
+
     }
 
     public void Redo()
