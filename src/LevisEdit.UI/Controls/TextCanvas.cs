@@ -518,6 +518,10 @@ public class TextCanvas : Control
             style = Document.Slice(SelectionRange.start, 1)[0].Style;
         if (style is TextStyle or null)
         {
+            if (HasSelection)
+            {
+                OnBackspace();
+            }
             Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)style));
         }
         else
@@ -528,10 +532,6 @@ public class TextCanvas : Control
                 _ = dialog.ShowDialog(desktop.MainWindow);
             }
             return false;
-        }
-        if (HasSelection)
-        {
-            OnBackspace();
         }
 
         _dirtySpacing = true;

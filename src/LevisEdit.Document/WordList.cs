@@ -399,11 +399,12 @@ public class WordList : IEnumerable<IWord>
         if(_redoStack.Count == 0) return;
         IEvent lastEvent = _redoStack.Pop();
         lastEvent.Redo();
+        _undoStack.Push(lastEvent);
     }
 
     public void RemoveEventFactory(int index)
     {
-        _undoStack.Push(new RemoveEvent(LastRemovedWords, index, this));
+        _undoStack.Push(new RemoveEvent(LastRemovedWords.ToList(), index, this));
         LastRemovedWords.Clear();
         _redoStack.Clear();
     }
@@ -423,7 +424,7 @@ public class WordList : IEnumerable<IWord>
 
     public void ReplaceEventFactory(int index, IWord word)
     {
-        RemoveEvent remove = new RemoveEvent(LastRemovedWords, index, this);
+        RemoveEvent remove = new RemoveEvent(LastRemovedWords.ToList(), index, this);
         LastRemovedWords.Clear();
         InsertEvent insert = new InsertEvent(word, index, this);
         _undoStack.Push(new ReplaceEvent(insert, remove));
