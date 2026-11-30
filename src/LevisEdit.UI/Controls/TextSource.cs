@@ -1,4 +1,5 @@
-﻿using Avalonia.Media;
+﻿using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using LevisEdit.Document;
@@ -95,5 +96,33 @@ public class TextSource : ITextSource
         }
 
         return new TextEndOfParagraph(1);
+    }
+}
+
+public sealed class ImageTextRun : DrawableTextRun
+{
+    private readonly IImage _image;
+    private readonly Rect _imageRect;
+
+    public ImageTextRun(IImage image, Size size, TextRunProperties properties, int length = 1)
+    {
+        _image = image;
+        Size = size;
+        Properties = properties;
+        Length = length;
+        _imageRect = new Rect(size);
+    }
+
+    public override int Length { get; }
+
+    public override Size Size { get; }
+
+    public override double Baseline => Size.Height;
+
+    public override TextRunProperties Properties { get; }
+
+    public override void Draw(DrawingContext drawingContext, Point origin)
+    {
+        drawingContext.DrawImage(_image, _imageRect.Translate(origin));
     }
 }
