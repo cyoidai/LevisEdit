@@ -536,15 +536,15 @@ public class TextCanvas : Control
     /// </summary>
     private void InsertWords(IReadOnlyList<IWord> words)
     {
+        if (HasSelection)
+        {
+            OnBackspace();
+        }
         var length = 0;
         foreach (var word in words)
         {
             Document.Insert(_caretIndex + length, word);
             length += word.Length;
-        }
-        if (HasSelection)
-        {
-            OnBackspace();
         }
 
         _dirtySpacing = true;
