@@ -576,6 +576,10 @@ public class TextCanvas : Control
                 _ = Paste();
                 _cursorX = null;
                 goto handled;
+            case Key.A:
+                SelectAll();
+                _cursorX = null;
+                goto handled;
             }
         }
         //Refactor to just make it so ClearSelection gets called if !shift
@@ -1034,6 +1038,15 @@ public class TextCanvas : Control
     }
 
     private record CopiedWords(string Text, List<IWord> Words);
+
+    public void SelectAll()
+    {
+        _selectionAnchor = 0;
+        _caretIndex = Document.Length;
+        _preferEndOfLine = false;
+        UpdateSelectedStyleFromSelection();
+        InvalidateVisual();
+    }
 
     private void ResetCaretBlink()
     {

@@ -43,6 +43,7 @@ public partial class DocumentEditor : UserControl
     public void Cut() => m_textCanvas.Cut();
     public void Copy() => m_textCanvas.Copy();
     public void Paste() => _ = m_textCanvas.Paste();
+    public void SelectAll() => m_textCanvas.SelectAll();
 
     public void ZoomIn() => Zoom += 0.25;
     public void ZoomOut() => Zoom -= 0.25;
