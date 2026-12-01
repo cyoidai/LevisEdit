@@ -134,7 +134,7 @@ public class LevisDocument
             throw new InvalidOperationException("Cannot write a temporary document to disk");
         // we probably don't want an IsDirty check here as if the user requests
         // a save, we should always save regardless of whether the document
-        // "thinks" its dirty or not
+        // "thinks" it's dirty or not
 
         switch (StorageFormatByPath(_path))
         {
@@ -319,44 +319,40 @@ public class LevisDocument
         return this;
     }
 
-    /// <inheritdoc cref="WordList.Insert(int, IWord)"/>
+    /// <inheritdoc cref="WordList.Insert(int, IWord, bool)"/>
     public LevisDocument Insert(int index, IWord word)
     {
         VerifyThread();
         ValidateWord(word);
-        _words.Insert(index, word);
-        _words.InsertEventFactory(word, index);
+        _words.Insert(index, word.Copy(), true);
         return this;
     }
 
     /// <inheritdoc cref="WordList.Remove(int)"/>
     public LevisDocument Remove(int index) => Remove(index, 1);
-    /// <inheritdoc cref="WordList.Remove(int, int)"/>
+    /// <inheritdoc cref="WordList.Remove(int, int, bool)"/>
     public LevisDocument Remove(int index, int length)
     {
         VerifyThread();
-        _words.Remove(index, length);
-        if(_words.LastRemovedWords.Count != 0) _words.RemoveEventFactory(index);
+        _words.Remove(index, length, true);
         return this;
     }
 
-    /// <inheritdoc cref="WordList.Replace(int, int, IWord)"/>
+    /// <inheritdoc cref="WordList.Replace(int, int, IWord, bool)"/>
     public LevisDocument Replace(int index, int length, IWord word)
     {
         VerifyThread();
         ValidateWord(word);
-        _words.Replace(index, length, word);
-        _words.ReplaceEventFactory(index, word);
+        _words.Replace(index, length, word, true);
         return this;
     }
 
-    /// <inheritdoc cref="WordList.ApplyStyle(int, int, IStyle?)"/>
+    /// <inheritdoc cref="WordList.ApplyStyle(int, int, IStyle?, bool)"/>
     public LevisDocument ApplyStyle(int index, int length, IStyle? style)
     {
         VerifyThread();
         ValidateStyle(style);
-        _words.ApplyStyle(index, length, style);
-        _words.ApplyEventFactory(index, length, style);
+        _words.ApplyStyle(index, length, style, true);
         return this;
     }
 
@@ -367,17 +363,15 @@ public class LevisDocument
     public List<IWord> Slice(int index, int length) => _words.Slice(index, length);
 
     /// <inheritdoc cref="WordList.Undo"/>
-    public LevisDocument Undo()
+    public IWordListEvent? Undo()
     {
-        _words.Undo();
-        return this;
+        return _words.Undo();
     }
 
     /// <inheritdoc cref="WordList.Redo"/>
-    public LevisDocument Redo()
+    public IWordListEvent? Redo()
     {
-        _words.Redo();
-        return this;
+        return _words.Redo();
     }
 
     /// <inheritdoc cref="WordList.Text"/>

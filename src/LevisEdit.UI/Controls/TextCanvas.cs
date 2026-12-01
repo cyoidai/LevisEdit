@@ -517,7 +517,15 @@ public class TextCanvas : Control
         var style = SelectedStyle;
         if (style is null && HasSelection)
             style = Document.Slice(SelectionRange.start, 1)[0].Style;
-        if (style is not (TextStyle or null))
+        if (style is TextStyle or null)
+        {
+            if (HasSelection)
+            {
+                OnBackspace();
+            }
+            Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)style));
+        }
+        else
         {
             var dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
@@ -526,10 +534,18 @@ public class TextCanvas : Control
             }
             return false;
         }
-        InsertWords([new TextWord(text, (TextStyle?)style)]);
+
+        _dirtySpacing = true;
+        _caretIndex += text.Length;
+        _preferEndOfLine = false;
+        _cursorX = null;
+        ClearSelection();
+        _lastFormatWidth = -1;
+        InvalidateMeasure();
+        ResetCaretBlink();
         return true;
     }
-
+    
     /// <summary>
     /// Inserts a list of words at the caret, with each word keeping its own
     /// style instead of taking <see cref="SelectedStyle"/>.
@@ -995,7 +1011,7 @@ public class TextCanvas : Control
         var (start, end) = SelectionRange;
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-        var words = Document.Slice(start, end - start).Select(word => word.Copy()).ToList();
+        var words = Document.Slice(start, end - start);
         var text = string.Empty;
         foreach (var word in words)
         {
@@ -1021,6 +1037,38 @@ public class TextCanvas : Control
         }
         else
             InsertText(text);
+    }
+
+    public void Undo()
+    {
+        IWordListEvent? lastEvent = Document.Undo();
+        if (lastEvent is InsertWordListEvent insertEvent)
+        {
+            if (insertEvent.index == 0)
+            {
+                _caretIndex = 0;
+            }else if (insertEvent.index == Document.Length)
+            {
+                _caretIndex = Document.Length;
+            }
+            else
+            {
+                _caretIndex--;
+            }
+            ClearSelection();
+        }else if (lastEvent is RemoveWordListEvent removeEvent)
+        {
+            _caretIndex = removeEvent.index + 1;
+            _caretIndex = Math.Clamp(_caretIndex, 0, Document.Length);
+            ClearSelection();
+        }
+    }
+
+    public void Redo()
+    {
+        Document.Redo();
+        _caretIndex = Math.Min(_caretIndex, Document.Length);
+        ClearSelection();
     }
 
     /// <summary>

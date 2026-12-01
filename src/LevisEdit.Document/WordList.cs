@@ -13,8 +13,8 @@ public class WordList : IEnumerable<IWord>
     private readonly LinkedList<IWord> _words = [];
     private int _length = 0;
     private readonly int _ownerThreadId;
-    private readonly Stack<IEvent> _undoStack = new Stack<IEvent>();
-    private readonly Stack<IEvent> _redoStack = new  Stack<IEvent>();
+    private readonly Stack<IWordListEvent> _undoStack = new Stack<IWordListEvent>();
+    private readonly Stack<IWordListEvent> _redoStack = new  Stack<IWordListEvent>();
 
     public WordList()
     {
@@ -25,14 +25,17 @@ public class WordList : IEnumerable<IWord>
     /// Appends a word to the end of the structure.
     /// </summary>
     /// <param name="word">The word to add.</param>
+    /// <param name="undoEvent">Whether the Event should be added to the undo stack.</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList Add(IWord word)
+    public WordList Add(IWord word, bool undoEvent = false)
     {
+        IWord wordCopy = word.Copy();
         VerifyThread();
         LinkedListNode<IWord> last = _words.AddLast(word);
         Merge(Trim([last.Previous, last])!);
         _length += word.Length;
         Changed?.Invoke(this, EventArgs.Empty);
+        AddEventFactory(wordCopy, undoEvent);
         return this;
     }
 
@@ -41,11 +44,13 @@ public class WordList : IEnumerable<IWord>
     /// </summary>
     /// <param name="index">Index to insert the word at</param>
     /// <param name="word">The word to insert</param>
+    /// <param name="undoEvent">Whether the Event is added to the undo stack</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList Insert(int index, IWord word)
+    public WordList Insert(int index, IWord word, bool undoEvent = false)
     {
+        IWord wordCopy = word.Copy();
         VerifyThread();
-        if (index == _length) return Add(word);
+        if (index == _length) return Add(word, undoEvent);
 
         WordPosition position = PositionOf(index);
         LinkedListNode<IWord>? left, center, right;
@@ -64,7 +69,7 @@ public class WordList : IEnumerable<IWord>
         _length += word.Length;
         Merge(Trim([left, center, right])!);
         Changed?.Invoke(this, EventArgs.Empty);
-
+        InsertEventFactory(wordCopy, index, undoEvent);
         return this;
     }
 
@@ -74,12 +79,14 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index to start removal at</param>
     /// <param name="length">Length to remove</param>
     /// <param name="word">The word to insert after deletion</param>
+    /// <param name="undoEvent">Whether the event is added to the undo stack</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList Replace(int index, int length, IWord word)
+    public WordList Replace(int index, int length, IWord word, bool undoEvent = false)
     {
         VerifyThread();
-        Remove(index, length);
-        Insert(index, word);
+        Remove(index, length, false);
+        Insert(index, word.Copy(), false);
+        ReplaceEventFactory(index, word, undoEvent);
         return this;
     }
 
@@ -88,15 +95,16 @@ public class WordList : IEnumerable<IWord>
     /// </summary>
     /// <param name="index">The index of the character to remove</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList Remove(int index) => Remove(index, 1);
+    public WordList Remove(int index) => Remove(index, 1, true);
 
     /// <summary>
     /// Removes a selection of text.
     /// </summary>
     /// <param name="index">Index to start removal at</param>
     /// <param name="length">Length to remove</param>
+    /// <param name="undoEvent">Whether an Event should be added to the undo stack</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList Remove(int index, int length)
+    public WordList Remove(int index, int length, bool undoEvent = false)
     {
         VerifyThread();
         if (length == 0) return this;
@@ -127,6 +135,7 @@ public class WordList : IEnumerable<IWord>
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
         LastRemovedWords = removedWords;
+        RemoveEventFactory(index, undoEvent);
         return this;
     }
 
@@ -278,7 +287,7 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index to start clearing at</param>
     /// <param name="length">Length to clear</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList ClearStyle(int index, int length) => ApplyStyle(index, length, null);
+    public WordList ClearStyle(int index, int length) => ApplyStyle(index, length, null, false);
 
     /// <summary>
     /// Sets the style of a selection of text.
@@ -286,8 +295,9 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index to start styling at</param>
     /// <param name="length">Length to style</param>
     /// <param name="style">The style to apply, or null to clear the style</param>
+    /// <param name="undoEvent">Whether the Event should be added to the undo stack</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList ApplyStyle(int index, int length, IStyle? style)
+    public WordList ApplyStyle(int index, int length, IStyle? style, bool undoEvent = false)
     {
         VerifyThread();
         if (length == 0) return this;
@@ -384,50 +394,69 @@ public class WordList : IEnumerable<IWord>
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public void Undo()
+    public IWordListEvent? Undo()
     {
         VerifyThread();
-        if(_undoStack.Count == 0) return;
-        IEvent lastEvent = _undoStack.Pop();
-        lastEvent.Undo();
-        _redoStack.Push(lastEvent);
+        if(_undoStack.Count == 0) return null;
+        IWordListEvent lastWordListEvent = _undoStack.Pop();
+        lastWordListEvent.Undo();
+        _redoStack.Push(lastWordListEvent);
+        return lastWordListEvent;
     }
 
-    public void Redo()
+    public IWordListEvent? Redo()
     {
         VerifyThread();
-        if(_redoStack.Count == 0) return;
-        IEvent lastEvent = _redoStack.Pop();
-        lastEvent.Redo();
-        _undoStack.Push(lastEvent);
+        if(_redoStack.Count == 0) return null;
+        IWordListEvent lastWordListEvent = _redoStack.Pop();
+        lastWordListEvent.Redo();
+        _undoStack.Push(lastWordListEvent);
+        return lastWordListEvent;
     }
 
-    public void RemoveEventFactory(int index)
+    private void RemoveEventFactory(int index, bool undoEvent)
     {
-        _undoStack.Push(new RemoveEvent(LastRemovedWords.ToList(), index, this));
+        IWordListEvent remove = new RemoveWordListEvent(LastRemovedWords.ToList(), index, this);
+        if (undoEvent)
+        {
+            _undoStack.Push(remove);
+            _redoStack.Clear();
+        }
         LastRemovedWords.Clear();
+    }
+
+    private void InsertEventFactory(IWord word, int index, bool undoEvent)
+    {
+        IWordListEvent insert = new InsertWordListEvent(word, index, this);
+        if (!undoEvent) return;
+        _undoStack.Push(insert);
         _redoStack.Clear();
     }
 
-    public void InsertEventFactory(IWord word, int index)
+    private void ApplyEventFactory(int index, int length, IStyle? newStyle, bool undoEvent)
     {
-        _undoStack.Push(new InsertEvent(word, index, this));
+        IWordListEvent apply = new ApplyWordListEvent(index, length, newStyle, this);
+        if (!undoEvent) return;
+        _undoStack.Push(apply);
         _redoStack.Clear();
     }
 
-    public void ApplyEventFactory(int index, int length, IStyle? newStyle)
+    private void ReplaceEventFactory(int index, IWord word, bool undoEvent)
     {
-        IEvent newEvent = new ApplyEvent(index, length, newStyle, this);
-        _undoStack.Push(newEvent);
-        _redoStack.Clear();
-    }
-
-    public void ReplaceEventFactory(int index, IWord word)
-    {
-        RemoveEvent remove = new RemoveEvent(LastRemovedWords.ToList(), index, this);
+        RemoveWordListEvent removeWordList = new RemoveWordListEvent(LastRemovedWords.ToList(), index, this);
         LastRemovedWords.Clear();
-        InsertEvent insert = new InsertEvent(word, index, this);
-        _undoStack.Push(new ReplaceEvent(insert, remove));
+        InsertWordListEvent insertWordList = new InsertWordListEvent(word, index, this);
+        IWordListEvent replace = new ReplaceWordListEvent(insertWordList, removeWordList);
+        if (!undoEvent) return;
+        _undoStack.Push(replace);
+        _redoStack.Clear();
+    }
+
+    private void AddEventFactory(IWord word, bool undoEvent)
+    {
+        AddWordListEvent add = new AddWordListEvent(word, this);
+        if (!undoEvent) return;
+        _undoStack.Push(add);
         _redoStack.Clear();
     }
 
@@ -525,23 +554,28 @@ public readonly struct TextSpan
     public override string ToString() => $"({Index}:{Offset})";
 }
 
-public interface IEvent
+public interface IWordListEvent
 {
-    public void Undo();
-    public void Redo();
+    internal void Undo();
+    internal void Redo();
 };
 
-internal class RemoveEvent : IEvent
+public class RemoveWordListEvent : IWordListEvent
 {
     private List<IWord> Words { get; }
     private int Index { get; }
     private WordList List { get; }
 
-    internal RemoveEvent(List<IWord> words, int index, WordList list)
+    internal RemoveWordListEvent(List<IWord> words, int index, WordList list)
     {
         Words = words;
         Index = index;
         List = list;
+    }
+
+    public int index
+    {
+        get => Index;
     }
 
     public void Undo()
@@ -549,7 +583,7 @@ internal class RemoveEvent : IEvent
         int index = Index;
         foreach (IWord word in Words)
         {
-            List.Insert(index, word);
+            List.Insert(index, word.Copy());
             index += word.Length;
         }
     }
@@ -561,17 +595,22 @@ internal class RemoveEvent : IEvent
     }
 }
 
-internal class InsertEvent : IEvent
+public class InsertWordListEvent : IWordListEvent
 {
     private IWord Word { get; }
     private int Index { get; }
     private WordList List { get; }
 
-    internal InsertEvent(IWord word, int index, WordList list)
+    internal InsertWordListEvent(IWord word, int index, WordList list)
     {
         Word = word;
         Index = index;
         List =  list;
+    }
+
+    public int index
+    {
+        get => Index;
     }
 
     public void Undo()
@@ -581,18 +620,18 @@ internal class InsertEvent : IEvent
 
     public void Redo()
     {
-        List.Insert(Index, Word);
+        List.Insert(Index, Word.Copy());
     }
 }
 
-internal class ApplyEvent : IEvent
+public class ApplyWordListEvent : IWordListEvent
 {
     private int Index { get; }
     private int Length { get; }
     private IStyle? NewStyle { get; }
     private WordList List { get; }
 
-    internal ApplyEvent(int index, int length, IStyle? newStyle, WordList list)
+    internal ApplyWordListEvent(int index, int length, IStyle? newStyle, WordList list)
     {
         Index = index;
         Length = length;
@@ -611,26 +650,49 @@ internal class ApplyEvent : IEvent
     }
 }
 
-internal class ReplaceEvent : IEvent
+public class ReplaceWordListEvent : IWordListEvent
 {
-    private InsertEvent Insert { get; }
-    private RemoveEvent Remove { get; }
+    private InsertWordListEvent InsertWordListEvent { get; }
+    private RemoveWordListEvent RemoveWordListEvent { get; }
 
-    internal ReplaceEvent(InsertEvent insert, RemoveEvent remove)
+    internal ReplaceWordListEvent(InsertWordListEvent insertWordListEvent, RemoveWordListEvent removeWordListEvent)
     {
-        Insert = insert;
-        Remove = remove;
+        InsertWordListEvent = insertWordListEvent;
+        RemoveWordListEvent = removeWordListEvent;
     }
 
     public void Undo()
     {
-        Insert.Undo();
-        Remove.Undo();
+        InsertWordListEvent.Undo();
+        RemoveWordListEvent.Undo();
     }
 
     public void Redo()
     {
-        Remove.Redo();
-        Insert.Redo();
+        RemoveWordListEvent.Redo();
+        InsertWordListEvent.Redo();
+    }
+}
+
+public class AddWordListEvent : IWordListEvent
+{
+    private IWord Word { get; }
+    private int Length { get; }
+    private WordList List { get; }
+
+    internal AddWordListEvent(IWord word, WordList list)
+    {
+        Word = word;
+        Length = Word.Length;
+        List = list;
+    }
+    public void Undo()
+    {
+        List.Remove(List.Length - Length, Length);
+    }
+
+    public void Redo()
+    {
+        List.Add(Word);
     }
 }
