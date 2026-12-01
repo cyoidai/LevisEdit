@@ -27,7 +27,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Left" Text="{Binding }" FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}" VerticalAlignment="Center" />
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding }" FontFamily="{Binding Converter={StaticResource SafeFontFamilyConverter}}" VerticalAlignment="Center" />
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
                                         <Button ToolTip.Tip="Move up" Click="MoveFontUp">
                                             <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" Width="12" Height="12" />
@@ -72,7 +72,7 @@
                                     <TextBlock
                                         Grid.Column="0"
                                         Text="{Binding }"
-                                        FontFamily="{Binding , Converter={StaticResource SafeFontFamilyConverter}}"
+                                        FontFamily="{Binding Converter={StaticResource SafeFontFamilyConverter}}"
                                         VerticalAlignment="Center"
                                     />
                                     <Button Grid.Column="1" ToolTip.Tip="Select font" Click="SelectFont">

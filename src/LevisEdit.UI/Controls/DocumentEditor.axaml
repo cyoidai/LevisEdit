@@ -13,7 +13,9 @@
             Document="{Binding #m_root.Document}"
             SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
         />
+
         <ScrollViewer
+            x:Name="m_scrollViewer"
             Grid.Row="1"
             Background="Transparent"
             VerticalScrollBarVisibility="Auto"
@@ -25,12 +27,6 @@
                     SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
                 />
             </ScrollViewer.ContextMenu>
-            <ScrollViewer.LogicalChildren>
-                <local:FindPopup
-                    x:Name="m_findPopup"
-                    Placement="TopEdgeAlignedRight"
-                />
-            </ScrollViewer.LogicalChildren>
             <LayoutTransformControl PointerWheelChanged="LayoutTransform_OnPointerWheelChanged">
                 <LayoutTransformControl.LayoutTransform>
                     <ScaleTransform
@@ -56,6 +52,14 @@
                 </Border>
             </LayoutTransformControl>
         </ScrollViewer>
+
+        <local:FindPopup
+            x:Name="m_findPopup"
+            Grid.Row="1"
+            PlacementTarget="{Binding #m_scrollViewer}"
+            Placement="TopEdgeAlignedRight"
+        />
+
         <local:StatusBar
             Grid.Row="2"
             x:Name="m_statusBar"
