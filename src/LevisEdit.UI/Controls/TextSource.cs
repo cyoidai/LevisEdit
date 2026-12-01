@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using LevisEdit.Document;
@@ -12,6 +13,11 @@ public class TextSource : ITextSource
     private readonly WordList _wordList;
     private readonly int _fullStringLength;
     private readonly ThemeVariant _themeVariant;
+    private readonly GenericTextRunProperties _imageProps = new(
+        typeface: new Typeface(FontFamily.Default),
+        fontRenderingEmSize: 14.0,
+        textDecorations: null,
+        foregroundBrush: Brushes.Black);
 
     public TextSource(WordList wordList, ThemeVariant themeVariant)
     {
@@ -27,72 +33,96 @@ public class TextSource : ITextSource
             return new TextEndOfParagraph(1);
         }
         var currentIndex = 0;
-        foreach (TextWord word in _wordList)
+        foreach (IWord word in _wordList)
         {
-            var wordEnd = currentIndex + word.Length;
-            if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
+            if (word is TextWord textWord)
             {
-                var offsetInWord = textSourceCharacterIndex - currentIndex;
+                var wordEnd = currentIndex + textWord.Length;
+                if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
+                {
+                    var offsetInWord = textSourceCharacterIndex - currentIndex;
 
-                if (word.Text[offsetInWord] == '\n')
-                {
-                    return new TextEndOfLine(1);
-                }
-                if (word.Text[offsetInWord] == '\r')
-                {
-                    if (offsetInWord + 1 < word.Text.Length && word.Text[offsetInWord + 1] == '\n')
+                    if (textWord.Text[offsetInWord] == '\n')
                     {
-                        return new TextEndOfLine(2);
+                        return new TextEndOfLine(1);
                     }
-                    return new TextEndOfLine(1);
-                }
-                var nextNewline = word.Text.IndexOfAny(new[] { '\n', '\r' }, offsetInWord);
-                string textSegment;
 
-                if (nextNewline == -1)
+                    if (textWord.Text[offsetInWord] == '\r')
+                    {
+                        if (offsetInWord + 1 < textWord.Text.Length && textWord.Text[offsetInWord + 1] == '\n')
+                        {
+                            return new TextEndOfLine(2);
+                        }
+
+                        return new TextEndOfLine(1);
+                    }
+
+                    var nextNewline = textWord.Text.IndexOfAny(new[] { '\n', '\r' }, offsetInWord);
+                    string textSegment;
+
+                    if (nextNewline == -1)
+                    {
+                        textSegment = textWord.Text.Substring(offsetInWord);
+                    }
+                    else
+                    {
+                        var segmentLength = nextNewline - offsetInWord;
+                        textSegment = textWord.Text.Substring(offsetInWord, segmentLength);
+                    }
+
+                    TextStyle style = textWord.Style ?? _defaultStyle;
+                    Typeface typeface = new
+                    (
+                        fontFamilyName: style.FontFamily,
+                        style: style.IsItalic ? FontStyle.Italic : FontStyle.Normal,
+                        weight: style.IsBold ? FontWeight.Bold : FontWeight.Normal
+                    );
+
+                    TextDecorationCollection textDecorations = new TextDecorationCollection();
+                    if (style.IsStrikethrough)
+                    {
+                        textDecorations.Add(new TextDecoration { Location = TextDecorationLocation.Strikethrough });
+                    }
+
+                    if (style.IsUnderline)
+                    {
+                        textDecorations.Add(new TextDecoration { Location = TextDecorationLocation.Underline });
+                    }
+
+                    var foregroundColor = style.TextColor.IsEmpty
+                        ? (_themeVariant == ThemeVariant.Dark ? Colors.White : Colors.Black)
+                        : Utils.ToAvaloniaColor(style.TextColor, _themeVariant);
+                    var backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor, _themeVariant);
+                    var props = new GenericTextRunProperties(
+                        typeface,
+                        fontRenderingEmSize: style.FontSize,
+                        foregroundBrush: new SolidColorBrush(foregroundColor),
+                        backgroundBrush: new SolidColorBrush(backgroundColor),
+                        textDecorations: textDecorations
+                    );
+
+                    return new TextCharacters(textSegment, props);
+                }
+
+                currentIndex = wordEnd;
+            }else if (word is ImageWord imageWord)
+            {
+                if(String.IsNullOrEmpty(imageWord.ImagePath) || String.IsNullOrWhiteSpace(imageWord.ImagePath))
                 {
-                    textSegment = word.Text.Substring(offsetInWord);
+                    return new EmptyImageTextRun(_imageProps, 0);
                 }
-                else
-                {
-                    var segmentLength = nextNewline - offsetInWord;
-                    textSegment = word.Text.Substring(offsetInWord, segmentLength);
-                }
-
-                TextStyle style = word.Style ?? _defaultStyle;
-                Typeface typeface = new
-                (
-                    fontFamilyName: style.FontFamily,
-                    style: style.IsItalic ? FontStyle.Italic : FontStyle.Normal,
-                    weight: style.IsBold ? FontWeight.Bold : FontWeight.Normal
-                );
-
-                TextDecorationCollection textDecorations = new TextDecorationCollection();
-                if (style.IsStrikethrough)
-                {
-                    textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Strikethrough});
-                }
-
-                if (style.IsUnderline)
-                {
-                    textDecorations.Add(new TextDecoration{Location = TextDecorationLocation.Underline});
-                }
-
-                var foregroundColor = style.TextColor.IsEmpty
-                    ? (_themeVariant == ThemeVariant.Dark ? Colors.White : Colors.Black)
-                    : Utils.ToAvaloniaColor(style.TextColor, _themeVariant);
-                var backgroundColor = Utils.ToAvaloniaColor(style.HighlightColor, _themeVariant);
-                var props = new GenericTextRunProperties(
-                    typeface,
-                    fontRenderingEmSize: style.FontSize,
-                    foregroundBrush: new SolidColorBrush(foregroundColor),
-                    backgroundBrush: new SolidColorBrush(backgroundColor),
-                    textDecorations: textDecorations
-                );
-
-                return new TextCharacters(textSegment, props);
+                //We need to know how we store files so we can resolve a full path here
+                using var stream = new FileStream(imageWord.ImagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var (width, height) = imageWord.Style is not null
+                        ? (imageWord.Style.Width, imageWord.Style.Height)
+                        : (5, 5);
+                Size imageSize = new Size(width, height);
+                return new ImageTextRun(new Bitmap(stream), imageSize,_imageProps);
             }
-            currentIndex = wordEnd;
+            else
+            {
+                throw new NotImplementedException();
+            }
         }
 
         return new TextEndOfParagraph(1);
@@ -124,5 +154,26 @@ public sealed class ImageTextRun : DrawableTextRun
     public override void Draw(DrawingContext drawingContext, Point origin)
     {
         drawingContext.DrawImage(_image, _imageRect.Translate(origin));
+    }
+}
+
+public sealed class EmptyImageTextRun : DrawableTextRun
+{
+    public EmptyImageTextRun(TextRunProperties properties, int length = 1)
+    {
+        Properties = properties;
+        Length = length;
+    }
+
+    public override int Length { get; }
+
+    public override Size Size => default;
+
+    public override double Baseline => 0;
+
+    public override TextRunProperties Properties { get; }
+
+    public override void Draw(DrawingContext drawingContext, Point origin)
+    {
     }
 }

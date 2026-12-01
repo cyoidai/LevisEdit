@@ -29,10 +29,9 @@ public class ImageWord : BaseWord<ImageStyle>
 
     public override IWord Slice(int start, int length)
     {
+        if(length is 1) return new ImageWord(_imagePath, _style);
         throw new NotImplementedException();
     }
-    
-    
 
     public override ImageWord Copy() => new(_imagePath, _style);
 }
