@@ -385,8 +385,8 @@ public static class WordListTest
         TextStyle myStyle2 = new();
         WordList words = new WordList()
             .Add(new TextWord("lorem ipsum"))
-            .ApplyStyle(0, 6, myStyle1)
-            .ApplyStyle(6, 5, myStyle2);
+            .ApplyStyle(0, 6, myStyle1, false)
+            .ApplyStyle(6, 5, myStyle2, false);
         IWord[] wordList = words.ToArray();
 
         Assert.That(words.Text, Is.EqualTo("lorem ipsum"));
@@ -404,8 +404,8 @@ public static class WordListTest
         TextStyle myStyle = new();
         WordList words = new WordList()
             .Add(new TextWord("lorem ipsum"))
-            .ApplyStyle(0, 6, myStyle)
-            .ApplyStyle(6, 5, myStyle);
+            .ApplyStyle(0, 6, myStyle, false)
+            .ApplyStyle(6, 5, myStyle, false);
         IWord[] wordList = words.ToArray();
 
         Assert.That(words.Text, Is.EqualTo("lorem ipsum"));
@@ -420,7 +420,7 @@ public static class WordListTest
         TextStyle myStyle = new();
         WordList words = new WordList()
             .Add(new TextWord("lorem ipsum dolor"))
-            .ApplyStyle(6, 5, myStyle);
+            .ApplyStyle(6, 5, myStyle, false);
         IWord[] wordList = words.ToArray();
 
         Assert.That(words.Text, Is.EqualTo("lorem ipsum dolor"));
@@ -475,8 +475,8 @@ public static class WordListTest
     public static void Undo_Add()
     {
         WordList words = new WordList()
-            .Add(new TextWord("hello"))
-            .Add(new TextWord("world"));
+            .Add(new TextWord("hello"), true)
+            .Add(new TextWord("world"), true);
 
         words.Undo();
 
@@ -495,15 +495,15 @@ public static class WordListTest
     public static void Undo_Insert()
     {
         WordList words = new WordList()
-            .Insert(0, new TextWord("lorem"))
-            .Insert(5, new TextWord("dolor"))
-            .Insert(6, new TextWord("sit"));
+            .Insert(0, new TextWord("lorem"), true)
+            .Insert(5, new TextWord("dolor"), true)
+            .Insert(6, new TextWord("sit"), true);
 
         words.Undo();
 
-        Assert.That(words.Text, Is.EqualTo("loremsit"));
+        Assert.That(words.Text, Is.EqualTo("loremdolor"));
         Assert.That(words.Count, Is.EqualTo(1));
-        Assert.That(words.Length, Is.EqualTo(8));
+        Assert.That(words.Length, Is.EqualTo(10));
 
         words.Undo();
 
@@ -516,9 +516,9 @@ public static class WordListTest
     public static void Undo_Remove()
     {
         WordList words = new WordList()
-            .Add(new TextWord("hello world"))
-            .Remove(5, 6)  // "hello"
-            .Remove(0, 5); // ""
+            .Add(new TextWord("hello world"), true)
+            .Remove(5, 6, true)  // "hello"
+            .Remove(0, 5, true); // ""
 
         words.Undo();
 
@@ -537,8 +537,8 @@ public static class WordListTest
     public static void Redo_Add()
     {
         WordList words = new WordList()
-            .Add(new TextWord("hello"))
-            .Add(new TextWord("world"));
+            .Add(new TextWord("hello"), true)
+            .Add(new TextWord("world"), true);
 
         words.Undo();
         words.Undo();
@@ -560,8 +560,8 @@ public static class WordListTest
     public static void Redo_Insert()
     {
         WordList words = new WordList()
-            .Insert(0, new TextWord("world"))
-            .Insert(0, new TextWord("hello"));
+            .Insert(0, new TextWord("world"), true)
+            .Insert(0, new TextWord("hello"), true);
 
         words.Undo();
         words.Undo();
@@ -583,16 +583,17 @@ public static class WordListTest
     public static void Redo_Remove()
     {
         WordList words = new WordList()
-            .Add(new TextWord("hello world"))
-            .Remove(5, 5)
-            .Remove(0, 6);
+            .Add(new TextWord("hello world"), true)
+            .Remove(5, 5, true)
+            .Remove(0, 6, true);
 
         words.Undo();
         words.Undo();
 
         words.Redo();
 
-        Assert.That(words.Text, Is.EqualTo("hello "));
+        // ReSharper disable once StringLiteralTypo
+        Assert.That(words.Text, Is.EqualTo("hellod"));
         Assert.That(words.Count, Is.EqualTo(1));
         Assert.That(words.Length, Is.EqualTo(6));
 
