@@ -77,6 +77,7 @@
                     <MenuItem Header="Cut" Click="Cut" InputGesture="Ctrl+X" />
                     <MenuItem Header="Copy" Click="Copy" InputGesture="Ctrl+C" />
                     <MenuItem Header="Paste" Click="Paste" InputGesture="Ctrl+V" />
+                    <MenuItem Header="Select All" Click="SelectAll" InputGesture="Ctrl+A" />
                     <Separator />
                     <MenuItem Header="Find" Click="Find" InputGesture="Ctrl+F" />
                     <MenuItem Header="Replace" Click="Replace" InputGesture="Ctrl+H" />

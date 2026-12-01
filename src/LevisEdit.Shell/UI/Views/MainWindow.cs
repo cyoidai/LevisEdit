@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private void Cut(object? sender, RoutedEventArgs e) => m_documentEditor.Cut();
     private void Copy(object? sender, RoutedEventArgs e) => m_documentEditor.Copy();
     private void Paste(object? sender, RoutedEventArgs e) => m_documentEditor.Paste();
+    private void SelectAll(object? sender, RoutedEventArgs e) => m_documentEditor.SelectAll();
 
     private void Find(object? sender, RoutedEventArgs e) => m_documentEditor.OpenFindPopup();
     private void Replace(object? sender, RoutedEventArgs e) => m_documentEditor.OpenReplacePopup();

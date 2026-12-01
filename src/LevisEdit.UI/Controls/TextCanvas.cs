@@ -33,6 +33,7 @@ public class TextCanvas : Control
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
+    private CopiedWords? _copiedWords;
     public List<TextSpan> FoundInstances = new();
 
 
@@ -232,6 +233,7 @@ public class TextCanvas : Control
                 (selectionEnd > lineStartTextIndex && selectionStart < lineFullEnd) ||
                 (isLastLine && selectionEnd == lineFullEnd && selectionStart <= lineFullEnd)
             );
+            line.Draw(context, new Point(0, currentY));
             if (lineOverlapsSelection)
             {
                 var overlapStart = Math.Max(lineStartTextIndex, selectionStart);
@@ -252,7 +254,6 @@ public class TextCanvas : Control
                     context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
                 }
             }
-            line.Draw(context, new Point(0, currentY));
 
             var isEmpty = IsBlankLine(line);
             var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
@@ -516,15 +517,7 @@ public class TextCanvas : Control
         var style = SelectedStyle;
         if (style is null && HasSelection)
             style = Document.Slice(SelectionRange.start, 1)[0].Style;
-        if (style is TextStyle or null)
-        {
-            if (HasSelection)
-            {
-                OnBackspace();
-            }
-            Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)style));
-        }
-        else
+        if (style is not (TextStyle or null))
         {
             var dialog = MessageDialog.Warning("Attempting to put non-text style onto text.");
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
@@ -533,16 +526,35 @@ public class TextCanvas : Control
             }
             return false;
         }
+        InsertWords([new TextWord(text, (TextStyle?)style)]);
+        return true;
+    }
+
+    /// <summary>
+    /// Inserts a list of words at the caret, with each word keeping its own
+    /// style instead of taking <see cref="SelectedStyle"/>.
+    /// </summary>
+    private void InsertWords(IReadOnlyList<IWord> words)
+    {
+        if (HasSelection)
+        {
+            OnBackspace();
+        }
+        var length = 0;
+        foreach (var word in words)
+        {
+            Document.Insert(_caretIndex + length, word);
+            length += word.Length;
+        }
 
         _dirtySpacing = true;
-        _caretIndex += text.Length;
+        _caretIndex += length;
         _preferEndOfLine = false;
         _cursorX = null;
         ClearSelection();
         _lastFormatWidth = -1;
         InvalidateMeasure();
         ResetCaretBlink();
-        return true;
     }
 
 
@@ -562,6 +574,10 @@ public class TextCanvas : Control
                 goto handled;
             case Key.V:
                 _ = Paste();
+                _cursorX = null;
+                goto handled;
+            case Key.A:
+                SelectAll();
                 _cursorX = null;
                 goto handled;
             }
@@ -979,7 +995,7 @@ public class TextCanvas : Control
         var (start, end) = SelectionRange;
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-        var words = Document.Slice(start, end - start);
+        var words = Document.Slice(start, end - start).Select(word => word.Copy()).ToList();
         var text = string.Empty;
         foreach (var word in words)
         {
@@ -988,6 +1004,7 @@ public class TextCanvas : Control
             else
                 text += ' ';
         }
+        _copiedWords = new CopiedWords(text, words);
         clipboard.SetTextAsync(text);
     }
 
@@ -996,8 +1013,39 @@ public class TextCanvas : Control
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
         string? text = await clipboard.TryGetTextAsync();
-        if (text is not null)
+        if (text is null) return;
+        if (GetCopiedWords(text) is { } words)
+        {
+            InsertWords(words);
+            UpdateSelectedStyleFromSelection();
+        }
+        else
             InsertText(text);
+    }
+
+    /// <summary>
+    /// Returns fresh copies of the words from the last <see cref="Copy"/>, or
+    /// null if the clipboard no longer holds that copy's text or any of its
+    /// styles don't belong to this document (paste as plain text instead).
+    /// </summary>
+    private List<IWord>? GetCopiedWords(string clipboardText)
+    {
+        if (_copiedWords is not { } copied || copied.Text != clipboardText)
+            return null;
+        if (!copied.Words.All(word => word.Style is null || Document.Styles.Contains(word.Style)))
+            return null;
+        return copied.Words.Select(word => word.Copy()).ToList();
+    }
+
+    private record CopiedWords(string Text, List<IWord> Words);
+
+    public void SelectAll()
+    {
+        _selectionAnchor = 0;
+        _caretIndex = Document.Length;
+        _preferEndOfLine = false;
+        UpdateSelectedStyleFromSelection();
+        InvalidateVisual();
     }
 
     private void ResetCaretBlink()
