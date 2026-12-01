@@ -10,6 +10,8 @@ using IStyle = LevisEdit.Document.IStyle;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using LevisEdit.UI.Controls.Dialogs;
+using Avalonia.Media.Imaging;
+using System.IO.Compression;
 
 namespace LevisEdit.UI.Controls;
 
@@ -545,7 +547,7 @@ public class TextCanvas : Control
         ResetCaretBlink();
         return true;
     }
-    
+
     /// <summary>
     /// Inserts a list of words at the caret, with each word keeping its own
     /// style instead of taking <see cref="SelectedStyle"/>.
@@ -1029,14 +1031,29 @@ public class TextCanvas : Control
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
         string? text = await clipboard.TryGetTextAsync();
-        if (text is null) return;
-        if (GetCopiedWords(text) is { } words)
+        if (text is not null)
         {
-            InsertWords(words);
-            UpdateSelectedStyleFromSelection();
+            if (GetCopiedWords(text) is { } words)
+            {
+                InsertWords(words);
+                UpdateSelectedStyleFromSelection();
+            }
+            else
+                InsertText(text);
+            return;
         }
-        else
-            InsertText(text);
+        Bitmap? bitmap = await clipboard.TryGetBitmapAsync();
+        if (bitmap is not null)
+        {
+            using MemoryStream stream = new();
+            bitmap.Save(stream, new PngBitmapEncoderOptions()
+            {
+                CompressionLevel = CompressionLevel.Optimal
+            });
+            TemporaryImageWord image = new(stream.ToArray(), "image/png");
+            Document.Insert(_caretIndex, image);
+            return;
+        }
     }
 
     public void Undo()
