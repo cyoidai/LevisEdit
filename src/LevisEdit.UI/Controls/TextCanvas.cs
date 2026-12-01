@@ -233,6 +233,7 @@ public class TextCanvas : Control
                 (selectionEnd > lineStartTextIndex && selectionStart < lineFullEnd) ||
                 (isLastLine && selectionEnd == lineFullEnd && selectionStart <= lineFullEnd)
             );
+            line.Draw(context, new Point(0, currentY));
             if (lineOverlapsSelection)
             {
                 var overlapStart = Math.Max(lineStartTextIndex, selectionStart);
@@ -253,7 +254,6 @@ public class TextCanvas : Control
                     context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
                 }
             }
-            line.Draw(context, new Point(0, currentY));
 
             var isEmpty = IsBlankLine(line);
             var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
