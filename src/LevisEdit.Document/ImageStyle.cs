@@ -2,10 +2,10 @@
 
 public class ImageStyle : BaseStyle
 {
-    private double _height;
-    private double _width;
-    private double _outlineWidth;
-    private LevisColor _outlineColor;
+    private double _height = 5;
+    private double _width = 5;
+    private double _outlineWidth = 0;
+    private LevisColor _outlineColor = new LevisColor();
 
     public ImageStyle()
         : base(string.Empty)

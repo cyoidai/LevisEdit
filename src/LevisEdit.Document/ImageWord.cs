@@ -2,7 +2,7 @@
 
 public class ImageWord : BaseWord<ImageStyle>
 {
-    private string _image;
+    private string _imagePath;
 
     public ImageWord()
         : this(string.Empty, null)
@@ -10,15 +10,21 @@ public class ImageWord : BaseWord<ImageStyle>
     public ImageWord(string text)
         : this(text, null)
     {}
-    public ImageWord(string text, ImageStyle? style)
+    public ImageWord(string imagePath, ImageStyle? style)
         : base(style)
     {
-        _image = text;
+        _imagePath = imagePath;
+    }
+
+    public string ImagePath
+    {
+        get => _imagePath;
+        set => _imagePath = value;
     }
 
     public override IWord Slice(int start)
     {
-        return new ImageWord(_image, _style);
+        return new ImageWord(_imagePath, _style);
     }
 
     public override IWord Slice(int start, int length)
@@ -28,5 +34,5 @@ public class ImageWord : BaseWord<ImageStyle>
     
     
 
-    public override ImageWord Copy() => new(_image, _style);
+    public override ImageWord Copy() => new(_imagePath, _style);
 }
