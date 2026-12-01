@@ -37,8 +37,8 @@ public partial class DocumentEditor : UserControl
     public static readonly StyledProperty<IBrush> PageBackgroundColorProperty
         = AvaloniaProperty.Register<DocumentEditor, IBrush>(nameof(PageBackgroundColor));
 
-    public void Undo() => Document.Undo();
-    public void Redo() => Document.Redo();
+    public void Undo() => m_textCanvas.Undo();
+    public void Redo() => m_textCanvas.Redo();
 
     public void Cut() => m_textCanvas.Cut();
     public void Copy() => m_textCanvas.Copy();
