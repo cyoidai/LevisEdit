@@ -25,6 +25,10 @@
             </Border>
         </DataTemplate>
     </ContextMenu.Resources>
+    <MenuItem x:Name="m_cutItem" Header="Cu_t" Click="Cut" />
+    <MenuItem x:Name="m_copyItem" Header="_Copy" Click="Copy" />
+    <MenuItem Header="_Paste" Click="Paste" />
+    <Separator />
     <MenuItem
         x:Name="m_styleDropdown"
         HeaderTemplate="{StaticResource StyleBoxTemplate}"

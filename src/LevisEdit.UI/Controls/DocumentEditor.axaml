@@ -25,6 +25,7 @@
                 <local:DocumentEditorContextMenu
                     Document="{Binding #m_root.Document}"
                     SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
+                    TextCanvas="{Binding #m_textCanvas}"
                 />
             </ScrollViewer.ContextMenu>
             <LayoutTransformControl PointerWheelChanged="LayoutTransform_OnPointerWheelChanged">

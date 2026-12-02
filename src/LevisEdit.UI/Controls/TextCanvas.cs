@@ -29,7 +29,7 @@ public class TextCanvas : Control
         _selectionAnchor <= _caretIndex
             ? (_selectionAnchor, _caretIndex)
             : (_caretIndex, _selectionAnchor);
-    private bool HasSelection => _selectionAnchor != _caretIndex;
+    public bool HasSelection => _selectionAnchor != _caretIndex;
     private readonly IBrush _selectionBrush =
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
     private readonly List<int> _cachedSpacingChanges = new();
@@ -584,7 +584,6 @@ public class TextCanvas : Control
             {
             case Key.X:
                 Cut();
-                _cursorX = null;
                 goto handled;
             case Key.C:
                 Copy();
@@ -592,7 +591,6 @@ public class TextCanvas : Control
                 goto handled;
             case Key.V:
                 _ = Paste();
-                _cursorX = null;
                 goto handled;
             case Key.A:
                 SelectAll();
@@ -999,12 +997,10 @@ public class TextCanvas : Control
     public void Cut()
     {
         if (!HasSelection) return;
-        var (start, end) = SelectionRange;
         Copy();
-        Document.Remove(start, end - start);
-        _caretIndex = start;
-        ClearSelection();
-        UpdateSelectedStyleFromSelection();
+        OnBackspace();
+        _cursorX = null;
+        ResetCaretBlink();
     }
 
     public void Copy()

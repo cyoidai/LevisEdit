@@ -25,6 +25,8 @@ public partial class DocumentEditorContextMenu : ContextMenu
         = AvaloniaProperty.Register<DocumentEditorContextMenu, LevisDocument?>(nameof(Document));
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
         = AvaloniaProperty.Register<DocumentEditorContextMenu, IStyle?>(nameof(SelectedStyle));
+    public static readonly StyledProperty<TextCanvas?> TextCanvasProperty
+        = AvaloniaProperty.Register<DocumentEditorContextMenu, TextCanvas?>(nameof(TextCanvas));
 
     public LevisDocument? Document
     {
@@ -38,13 +40,27 @@ public partial class DocumentEditorContextMenu : ContextMenu
         set => SetValue(SelectedStyleProperty, value);
     }
 
+    public TextCanvas? TextCanvas
+    {
+        get => GetValue(TextCanvasProperty);
+        set => SetValue(TextCanvasProperty, value);
+    }
+
     private void UpdateItems()
     {
+        bool hasSelection = TextCanvas is { HasSelection: true };
+        m_cutItem.IsEnabled = hasSelection;
+        m_copyItem.IsEnabled = hasSelection;
+
         bool hasStyles = Document is { Styles.Count: > 0 };
         m_styleDropdown.IsVisible = hasStyles;
         m_styleSeparator.IsVisible = hasStyles;
         m_styleDropdown.Header = SelectedStyle ?? m_placeholderStyle;
     }
+
+    private void Cut(object? sender, RoutedEventArgs eventArgs) => TextCanvas?.Cut();
+    private void Copy(object? sender, RoutedEventArgs eventArgs) => TextCanvas?.Copy();
+    private void Paste(object? sender, RoutedEventArgs eventArgs) => _ = TextCanvas?.Paste();
 
     private void SelectStyle(object? sender, RoutedEventArgs eventArgs)
     {
