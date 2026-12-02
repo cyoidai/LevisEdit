@@ -523,8 +523,9 @@ public class TextCanvas : Control
         {
             if (HasSelection)
             {
-                Document.Replace(SelectionRange.start, SelectionRange.end - SelectionRange.start, 
-                    new TextWord(text, (TextStyle?)style));
+                var (start, end) = SelectionRange;
+                Document.Replace(start, end - start, new TextWord(text, (TextStyle?)style));
+                _caretIndex = start;
             }
             else
             {
