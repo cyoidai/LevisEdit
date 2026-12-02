@@ -1034,14 +1034,8 @@ public class TextCanvas : Control
     {
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-<<<<<<< Updated upstream
-        string? text = await clipboard.TryGetTextAsync();
-        if (text is not null)
-=======
         var text = await clipboard.TryGetTextAsync();
-        if (text is null) return;
-        if (GetCopiedWords(text) is { } words)
->>>>>>> Stashed changes
+        if (text is not null)
         {
             if (GetCopiedWords(text) is { } words)
             {
@@ -1052,7 +1046,7 @@ public class TextCanvas : Control
                 InsertText(text);
             return;
         }
-        Bitmap? bitmap = await clipboard.TryGetBitmapAsync();
+        var bitmap = await clipboard.TryGetBitmapAsync();
         if (bitmap is not null)
         {
             using MemoryStream stream = new();
@@ -1062,7 +1056,6 @@ public class TextCanvas : Control
             });
             TemporaryImageWord image = new(stream.ToArray(), "image/png");
             Document.Insert(_caretIndex, image);
-            return;
         }
     }
 
