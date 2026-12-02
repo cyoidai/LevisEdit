@@ -252,7 +252,7 @@ public class TextCanvas : Control
                 }
                 if (selectionEnd > lineTextEnd || (line.Length == 0 && selectionEnd >= lineStartTextIndex))
                 {
-                    double newlineX = line.WidthIncludingTrailingWhitespace;
+                    var newlineX = line.WidthIncludingTrailingWhitespace;
                     context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
                 }
             }
@@ -294,7 +294,7 @@ public class TextCanvas : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        double formatWidth = availableSize.Width;
+        var formatWidth = availableSize.Width;
         if (double.IsInfinity(formatWidth) || formatWidth <= 1)
         {
             formatWidth = Bounds.Width > 1 ? Bounds.Width : 720;
@@ -307,7 +307,7 @@ public class TextCanvas : Control
         }
 
         double totalHeight = 0;
-        foreach (TextLine line in _formattedLines)
+        foreach (var line in _formattedLines)
         {
             totalHeight += line.Height;
         }
@@ -523,9 +523,13 @@ public class TextCanvas : Control
         {
             if (HasSelection)
             {
-                OnBackspace();
+                Document.Replace(SelectionRange.start, SelectionRange.end - SelectionRange.start, 
+                    new TextWord(text, (TextStyle?)style));
             }
-            Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)style));
+            else
+            {
+                Document.Insert(_caretIndex, new TextWord(text, (TextStyle?)style));
+            }
         }
         else
         {
@@ -1026,7 +1030,7 @@ public class TextCanvas : Control
     {
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null) return;
-        string? text = await clipboard.TryGetTextAsync();
+        var text = await clipboard.TryGetTextAsync();
         if (text is not null)
         {
             if (GetCopiedWords(text) is { } words)
@@ -1038,7 +1042,7 @@ public class TextCanvas : Control
                 InsertText(text);
             return;
         }
-        Bitmap? bitmap = await clipboard.TryGetBitmapAsync();
+        var bitmap = await clipboard.TryGetBitmapAsync();
         if (bitmap is not null)
         {
             using MemoryStream stream = new();
@@ -1048,40 +1052,29 @@ public class TextCanvas : Control
             });
             TemporaryImageWord image = new(stream.ToArray(), "image/png");
             Document.Insert(_caretIndex, image);
-            return;
         }
     }
 
     public void Undo()
     {
-        IWordListEvent? lastEvent = Document.Undo();
-        if (lastEvent is InsertWordListEvent insertEvent)
-        {
-            if (insertEvent.index == 0)
-            {
-                _caretIndex = 0;
-            }else if (insertEvent.index == Document.Length)
-            {
-                _caretIndex = Document.Length;
-            }
-            else
-            {
-                _caretIndex--;
-            }
-            ClearSelection();
-        }else if (lastEvent is RemoveWordListEvent removeEvent)
-        {
-            _caretIndex = removeEvent.index + 1;
-            _caretIndex = Math.Clamp(_caretIndex, 0, Document.Length);
-            ClearSelection();
-        }
+        var lastEvent = Document.Undo();
+        if(lastEvent is null) return;
+        UndoRedoCursorReset(lastEvent, EditAction.Undo);
     }
 
     public void Redo()
     {
-        Document.Redo();
-        _caretIndex = Math.Min(_caretIndex, Document.Length);
+        var lastEvent = Document.Redo();
+        if(lastEvent is null) return;
+        UndoRedoCursorReset(lastEvent, EditAction.Redo);
+    }
+
+    private void UndoRedoCursorReset(IWordListEvent lastEvent, EditAction action)
+    {
+        var targetIndex = lastEvent.Index + lastEvent.GetCaretOffset(action);
+        _caretIndex = Math.Clamp(targetIndex, 0, Document.Length);
         ClearSelection();
+        UpdateSelectedStyleFromSelection();
     }
 
     /// <summary>

@@ -84,8 +84,8 @@ public class WordList : IEnumerable<IWord>
     public WordList Replace(int index, int length, IWord word, bool undoEvent = false)
     {
         VerifyThread();
-        Remove(index, length, false);
-        Insert(index, word.Copy(), false);
+        Remove(index, length, false, true);
+        Insert(index, word.Copy());
         ReplaceEventFactory(index, word, undoEvent);
         return this;
     }
@@ -103,8 +103,9 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index to start removal at</param>
     /// <param name="length">Length to remove</param>
     /// <param name="undoEvent">Whether an Event should be added to the undo stack</param>
+    /// <param name="replaceEvent">Whether this is being called as a replace event</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList Remove(int index, int length, bool undoEvent = false)
+    public WordList Remove(int index, int length, bool undoEvent = false, bool replaceEvent = false)
     {
         VerifyThread();
         if (length == 0) return this;
@@ -135,7 +136,7 @@ public class WordList : IEnumerable<IWord>
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
         LastRemovedWords = removedWords;
-        RemoveEventFactory(index, undoEvent);
+        if(!replaceEvent)RemoveEventFactory(index, undoEvent);
         return this;
     }
 
@@ -287,7 +288,7 @@ public class WordList : IEnumerable<IWord>
     /// <param name="index">Index to start clearing at</param>
     /// <param name="length">Length to clear</param>
     /// <returns>This instance, to allow for methods to be chained.</returns>
-    public WordList ClearStyle(int index, int length) => ApplyStyle(index, length, null, false);
+    public WordList ClearStyle(int index, int length) => ApplyStyle(index, length, null);
 
     /// <summary>
     /// Sets the style of a selection of text.
@@ -554,90 +555,104 @@ public readonly struct TextSpan
     public override string ToString() => $"({Index}:{Offset})";
 }
 
+public enum EditAction
+{
+    Undo,
+    Redo
+}
+
 public interface IWordListEvent
 {
     internal void Undo();
     internal void Redo();
+    int Index { get; }
+    int Length  { get; }
+    int GetCaretOffset(EditAction action);
+
 };
 
 public class RemoveWordListEvent : IWordListEvent
 {
-    private List<IWord> Words { get; }
-    private int Index { get; }
-    private WordList List { get; }
+    private List<IWord> _words { get; }
+    private int _index { get; }
+    private WordList _list { get; }
 
     internal RemoveWordListEvent(List<IWord> words, int index, WordList list)
     {
-        Words = words;
-        Index = index;
-        List = list;
+        _words = words;
+        _index = index;
+        _list = list;
     }
 
-    public int index
-    {
-        get => Index;
-    }
+    public int Index => _index;
+    public int Length => _words.Sum(word => word.Length);
+
+    public int GetCaretOffset(EditAction action) =>
+        action == EditAction.Undo ? Length : 0;
 
     public void Undo()
     {
-        int index = Index;
-        foreach (IWord word in Words)
+        int index = _index;
+        foreach (IWord word in _words)
         {
-            List.Insert(index, word.Copy());
+            _list.Insert(index, word.Copy());
             index += word.Length;
         }
     }
 
     public void Redo()
     {
-        int length = Words.Sum(word => word.Length);
-        List.Remove(Index, length);
+        _list.Remove(_index, Length);
     }
 }
 
 public class InsertWordListEvent : IWordListEvent
 {
-    private IWord Word { get; }
-    private int Index { get; }
-    private WordList List { get; }
+    private IWord _word { get; }
+    private int _index { get; }
+    private WordList _list { get; }
 
     internal InsertWordListEvent(IWord word, int index, WordList list)
     {
-        Word = word;
-        Index = index;
-        List =  list;
+        _word = word;
+        _index = index;
+        _list =  list;
     }
 
-    public int index
-    {
-        get => Index;
-    }
+    public int Index => _index;
+    public int Length => _word.Length;
+    public int GetCaretOffset(EditAction action) =>
+        action == EditAction.Redo ? Length : 0;
 
     public void Undo()
     {
-        List.Remove(Index, Word.Length);
+        _list.Remove(_index, _word.Length);
     }
 
     public void Redo()
     {
-        List.Insert(Index, Word.Copy());
+        _list.Insert(_index, _word.Copy());
     }
 }
 
 public class ApplyWordListEvent : IWordListEvent
 {
-    private int Index { get; }
-    private int Length { get; }
-    private IStyle? NewStyle { get; }
-    private WordList List { get; }
+    private int _index { get; }
+    private int _length { get; }
+    private IStyle? _newStyle { get; }
+    private WordList _list { get; }
 
     internal ApplyWordListEvent(int index, int length, IStyle? newStyle, WordList list)
     {
-        Index = index;
-        Length = length;
-        NewStyle = newStyle;
-        List =  list;
+        _index = index;
+        _length = length;
+        _newStyle = newStyle;
+        _list =  list;
     }
+    
+    public int Index => _index;
+    public int  Length => _length;
+    public int GetCaretOffset(EditAction action) => _index + _length;
 
     public void Undo()
     {
@@ -646,20 +661,27 @@ public class ApplyWordListEvent : IWordListEvent
 
     public void Redo()
     {
-        List.ApplyStyle(Index, Length, NewStyle);
+        _list.ApplyStyle(_index, _length, _newStyle);
     }
 }
 
 public class ReplaceWordListEvent : IWordListEvent
 {
-    private InsertWordListEvent InsertWordListEvent { get; }
     private RemoveWordListEvent RemoveWordListEvent { get; }
+    private InsertWordListEvent InsertWordListEvent { get; }
 
     internal ReplaceWordListEvent(InsertWordListEvent insertWordListEvent, RemoveWordListEvent removeWordListEvent)
     {
-        InsertWordListEvent = insertWordListEvent;
         RemoveWordListEvent = removeWordListEvent;
+        InsertWordListEvent = insertWordListEvent;
     }
+    
+    public int Index  => InsertWordListEvent.Index;
+    public int Length => InsertWordListEvent.Length;
+    public int GetCaretOffset(EditAction action) =>
+        action == EditAction.Redo
+            ? InsertWordListEvent.Length
+            : RemoveWordListEvent.Length;
 
     public void Undo()
     {
@@ -676,23 +698,30 @@ public class ReplaceWordListEvent : IWordListEvent
 
 public class AddWordListEvent : IWordListEvent
 {
-    private IWord Word { get; }
-    private int Length { get; }
-    private WordList List { get; }
+    private IWord _word { get; }
+    private int _length { get; }
+    private WordList _list { get; }
 
     internal AddWordListEvent(IWord word, WordList list)
     {
-        Word = word;
-        Length = Word.Length;
-        List = list;
+        _word = word;
+        _length = _word.Length;
+        _list = list;
     }
+
+    public int Index => _list.Length;
+    public int Length => _length;
+    public int GetCaretOffset(EditAction action) => 
+        action ==  EditAction.Redo ? Length : 0;
+
+
     public void Undo()
     {
-        List.Remove(List.Length - Length, Length);
+        _list.Remove(_list.Length - _length, _length);
     }
 
     public void Redo()
     {
-        List.Add(Word);
+        _list.Add(_word);
     }
 }
