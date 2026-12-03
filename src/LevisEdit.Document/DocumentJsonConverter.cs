@@ -19,10 +19,18 @@ public static class DocumentJsonConverter
 
     public static LevisDocument Read(string path, JsonSerializerOptions? options = null)
     {
-        if (options is null)
-            options = s_defaultSerializationOptions;
-        string json = File.ReadAllText(path);
-        JsonObject root = AsObject(JsonNode.Parse(json), "document root");
+        using FileStream fs = File.OpenRead(path);
+        LevisDocument document = Read(fs, options);
+        document.Path = path;
+        document.IsDirty = false;
+        return document;
+    }
+
+    public static LevisDocument Read(Stream stream, JsonSerializerOptions? options = null)
+    {
+        if (options is null) options = s_defaultSerializationOptions;
+
+        JsonObject root = AsObject(JsonNode.Parse(stream), "document root");
         PageStyle pageStyle = JsonSerializer.Deserialize<PageStyle>(AsObject(GetRequired(root, "pageStyle"), "\"pageStyle\""), options)
             ?? throw new InvalidDataException("Missing or invalid page style information");
         ObservableCollection<IStyle> styles = GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""), options);
@@ -35,7 +43,6 @@ public static class DocumentJsonConverter
         WordList words = GetJsonWords(AsArray(GetRequired(root, "words"), "\"words\""), styleMap);
         return new LevisDocument
         (
-            path: path,
             pageStyle: pageStyle,
             styles: styles,
             styleMap: styleMap,
@@ -46,8 +53,14 @@ public static class DocumentJsonConverter
 
     public static void Write(LevisDocument document, JsonSerializerOptions? options = null)
     {
-        ArgumentNullException.ThrowIfNull(document, nameof(document));
         if (document.IsTemporary) throw new InvalidOperationException("Cannot write a temporary document to disk");
+        using FileStream fs = File.Create(document.Path);
+        using StreamWriter writer = new(fs);
+        Write(document, writer, options);
+    }
+
+    public static void Write(LevisDocument document, StreamWriter writer, JsonSerializerOptions? options = null)
+    {
         if (options is null) options = s_defaultSerializationOptions;
 
         string json = new JsonObject()
@@ -56,7 +69,7 @@ public static class DocumentJsonConverter
             ["styles"] = JsonSerializer.SerializeToNode(document.Styles, options),
             ["words"] = JsonifyWords(document)
         }.ToJsonString(options);
-        File.WriteAllText(document.Path, json);
+        writer.Write(json);
     }
 
     private static JsonArray JsonifyWords(LevisDocument document)
