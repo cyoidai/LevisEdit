@@ -606,124 +606,131 @@ public class TextCanvas : Control
         ResetCaretBlink();
     }
 
+    private void Handled(KeyEventArgs e)
+    {
+        e.Handled = true;
+        if(e.KeyModifiers != KeyModifiers.Shift && !(e.Key == Key.A && e.KeyModifiers == KeyModifiers.Control)) ClearSelection();
+        UpdateSelectedStyleFromSelection();
+        ResetCaretBlink();
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.KeyModifiers == KeyModifiers.Control)
+        switch (e.Key, e.KeyModifiers)
         {
-            switch (e.Key)
-            {
-            case Key.X:
+            case (Key.X, KeyModifiers.Control):
                 Cut();
-                goto handled;
-            case Key.C:
+                Handled(e);
+                break;
+            case (Key.C, KeyModifiers.Control):
                 Copy();
                 _cursorX = null;
-                goto handled;
-            case Key.V:
+                Handled(e); 
+                break;
+            case (Key.V, KeyModifiers.Control):
                 _ = Paste();
-                goto handled;
-            case Key.A:
+                Handled(e); 
+                break;
+            case (Key.A, KeyModifiers.Control):
                 SelectAll();
                 _cursorX = null;
-                goto handled;
-            }
-        }
-        //Refactor to just make it so ClearSelection gets called if !shift
-        if (e.KeyModifiers == KeyModifiers.Shift)
-        {
-            switch (e.Key)
-            {
-                case Key.Home:
-                    OnHome(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.End:
-                    OnEnd(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.PageUp:
-                    MoveToPreviousParagraph(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.PageDown:
-                    MoveToNextParagraph(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.Left:
-                    MoveLeft();
-                    UpdateSelectedStyleFromSelection();
-                    _cursorX = null;
-                    goto handled;
-                case Key.Right:
-                    MoveRight();
-                    UpdateSelectedStyleFromSelection();
-                    _cursorX = null;
-                    goto handled;
-                case Key.Up:
-                    OnCursorMoveVertical(-1, true);
-                    goto handled;
-                case Key.Down:
-                    OnCursorMoveVertical(1, true);
-                    goto  handled;
-            }
-        }
-        switch (e.Key)
-        {
-            case Key.Left:
-                MoveLeft();
-                ClearSelection();
-                UpdateSelectedStyleFromSelection();
-                _cursorX = null;
-                goto handled;
-            case Key.Right:
-                MoveRight();
-                ClearSelection();
-                UpdateSelectedStyleFromSelection();
-                _cursorX = null;
-                goto handled;
-            case Key.Up:
-                OnCursorMoveVertical(-1);
-                goto handled;
-            case Key.Down:
-                OnCursorMoveVertical(1);
-                goto  handled;
-            case Key.Back:
-                OnBackspace();
-                _cursorX = null;
-                goto handled;
-            case Key.Delete:
-                OnDelete();
-                _cursorX = null;
-                goto handled;
-            case Key.Enter:
-                InsertText("\n");
-                goto handled;
-            case Key.Tab:
-                InsertText("    ");
-                goto handled;
-            case Key.Home:
+                Handled(e); 
+                break;
+            case (Key.Home, KeyModifiers.Shift):
                 OnHome();
                 _cursorX = null;
-                goto handled;
-            case Key.End:
+                Handled(e); 
+                break;
+            case (Key.End, KeyModifiers.Shift):
                 OnEnd();
                 _cursorX = null;
-                goto handled;
-            case Key.PageUp:
+                Handled(e); 
+                break;
+            case (Key.PageUp, KeyModifiers.Shift):
                 MoveToPreviousParagraph();
                 _cursorX = null;
-                goto handled;
-            case Key.PageDown:
+                Handled(e); 
+                break;
+            case (Key.PageDown, KeyModifiers.Shift):
                 MoveToNextParagraph();
                 _cursorX = null;
-                goto handled;
+                Handled(e); 
+                break;
+            case (Key.Left, KeyModifiers.Shift):
+                MoveLeft();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.Right, KeyModifiers.Shift):
+                MoveRight();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.Up, KeyModifiers.Shift):
+                OnCursorMoveVertical(-1);
+                Handled(e); 
+                break;
+            case (Key.Down, KeyModifiers.Shift):
+                OnCursorMoveVertical(1);
+                Handled(e); 
+                break;
+            case (Key.Left, _):
+                MoveLeft();
+                _cursorX = null;
+                Handled(e); break;
+            case (Key.Right, _):
+                MoveRight();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.Up, _):
+                OnCursorMoveVertical(-1);
+                Handled(e); 
+                break;
+            case (Key.Down, _):
+                OnCursorMoveVertical(1);
+                Handled(e); 
+                break;
+            case (Key.Back, _):
+                OnBackspace();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.Delete, _):
+                OnDelete();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.Enter, _):
+                InsertText("\n");
+                Handled(e); 
+                break;
+            case (Key.Tab, _):
+                InsertText("    ");
+                Handled(e); 
+                break;
+            case (Key.Home, _):
+                OnHome();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.End, _):
+                OnEnd();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.PageUp, _):
+                MoveToPreviousParagraph();
+                _cursorX = null;
+                Handled(e); 
+                break;
+            case (Key.PageDown, _):
+                MoveToNextParagraph();
+                _cursorX = null;
+                Handled(e); 
+                break;
         }
         base.OnKeyDown(e);
-        return;
-    handled:
-        e.Handled = true;
-        ResetCaretBlink();
     }
 
     private void OnBackspace()
@@ -733,15 +740,11 @@ public class TextCanvas : Control
             var (start, end) = SelectionRange;
             Document.Remove(start, end - start);
             _caretIndex = start;
-            ClearSelection();
-            UpdateSelectedStyleFromSelection();
         }
         else if (_caretIndex > 0)
         {
             Document.Remove(_caretIndex - 1);
             --_caretIndex;
-            ClearSelection();
-            UpdateSelectedStyleFromSelection();
         }
         _dirtySpacing = true;
         _preferEndOfLine = false;
@@ -754,13 +757,10 @@ public class TextCanvas : Control
             var (start, end) = SelectionRange;
             Document.Remove(start, end - start);
             _caretIndex = start;
-            ClearSelection();
-            UpdateSelectedStyleFromSelection();
         }
         else if (_caretIndex < Document.Length)
         {
             Document.Remove(_caretIndex);
-            ClearSelection();
         }
         _dirtySpacing = true;
         _preferEndOfLine = false;
@@ -832,7 +832,7 @@ public class TextCanvas : Control
         }
     }
 
-    private void OnCursorMoveVertical(int direction, bool shiftPressed = false) // 1 for down, -1 for up
+    private void OnCursorMoveVertical(int direction) // 1 for down, -1 for up
     {
         if (_formattedLines.Count == 0) return;
         if (!TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var currentSpan)) return;
@@ -856,11 +856,9 @@ public class TextCanvas : Control
                            !isEmptyTargetLine &&
                            targetLine.NewLineLength == 0 &&
                            _caretIndex == maxLineIndex;
-        if (!shiftPressed) ClearSelection();
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void OnHome(bool shiftPressed = false)
+    private void OnHome()
     {
         if (_formattedLines.Count == 0)
             return;
@@ -869,12 +867,10 @@ public class TextCanvas : Control
             return;
 
         _caretIndex = span.Start;
-        if (!shiftPressed) ClearSelection();
         _preferEndOfLine = false;
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void OnEnd(bool shiftPressed = false)
+    private void OnEnd()
     {
         if (_formattedLines.Count == 0)
             return;
@@ -885,12 +881,10 @@ public class TextCanvas : Control
         var isLastLine = span.Index == _formattedLines.Count - 1;
 
         _caretIndex = span.TextEnd;
-        if(!shiftPressed) ClearSelection();
         _preferEndOfLine = !isLastLine && !IsBlankLine(span.Line) && span.Line.NewLineLength == 0;
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void MoveToNextParagraph(bool shiftPressed = false)
+    private void MoveToNextParagraph()
     {
         if (_formattedLines.Count == 0) return;
 
@@ -898,8 +892,6 @@ public class TextCanvas : Control
         if (currentLineIndex == _formattedLines.Count - 1)
         {
             _caretIndex = Document.Length;
-            if(!shiftPressed) ClearSelection();
-            UpdateSelectedStyleFromSelection();
             return;
         }
         var targetLineIndex = _formattedLines.Count - 1;
@@ -916,11 +908,9 @@ public class TextCanvas : Control
             }
         }
         _caretIndex = GetIndexInLine(targetLineIndex, 0);
-        if(!shiftPressed) ClearSelection();
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void MoveToPreviousParagraph(bool shiftPressed = false)
+    private void MoveToPreviousParagraph()
     {
         if (_formattedLines.Count == 0) return;
 
@@ -928,8 +918,6 @@ public class TextCanvas : Control
         if (currentLineIndex == 0)
         {
             _caretIndex = 0;
-            if(!shiftPressed) ClearSelection();
-            UpdateSelectedStyleFromSelection();
             return;
         }
         var targetLineIndex = 0;
@@ -946,8 +934,6 @@ public class TextCanvas : Control
             }
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
-        if(!shiftPressed) ClearSelection();
-        UpdateSelectedStyleFromSelection();
     }
 
     private static bool IsBlankLine(TextLine line)
@@ -1031,7 +1017,6 @@ public class TextCanvas : Control
         Copy();
         OnBackspace();
         _cursorX = null;
-        ResetCaretBlink();
     }
 
     public void Copy()
@@ -1063,7 +1048,6 @@ public class TextCanvas : Control
             if (GetCopiedWords(text) is { } words)
             {
                 InsertWords(words);
-                UpdateSelectedStyleFromSelection();
             }
             else
                 InsertText(text);
@@ -1125,8 +1109,6 @@ public class TextCanvas : Control
         _selectionAnchor = 0;
         _caretIndex = Document.Length;
         _preferEndOfLine = false;
-        UpdateSelectedStyleFromSelection();
-        InvalidateVisual();
     }
 
     private void ResetCaretBlink()
