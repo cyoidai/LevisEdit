@@ -9,7 +9,6 @@ using Avalonia.Platform.Storage;
 using LevisEdit.Document;
 using LevisEdit.Shell.Core;
 using LevisEdit.Shell.UI.ViewModels;
-using LevisEdit.UI.Controls;
 using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.Shell.UI.Base;
@@ -43,7 +42,7 @@ public static class CommonActions
     {
         FilePickerFileType levisDocumentType = new("Levis Document")
         {
-            Patterns = ["*.levis", "*.json", "*.txt"]
+            Patterns = ["*.levis", "*.txt"]
         };
         IReadOnlyList<IStorageFile> files = await DialogService.OpenFilePickerAsync(new FilePickerOpenOptions()
         {
@@ -154,13 +153,12 @@ public static class CommonActions
         if (saveAs)
         {
             FilePickerFileType levisDocumentBinaryType = new("Levis Document") { Patterns = ["*.levis"] };
-            FilePickerFileType levisDocumentJsonType = new("Levis Document") { Patterns = ["*.json"] };
             FilePickerSaveOptions options = new ()
             {
                 Title = $"Choose a save location for {document.FileName}",
                 SuggestedFileName = Path.GetFileNameWithoutExtension(document.FileName) + ".levis",
                 ShowOverwritePrompt = true,
-                FileTypeChoices = [levisDocumentBinaryType, levisDocumentJsonType],
+                FileTypeChoices = [levisDocumentBinaryType],
                 SuggestedFileType = levisDocumentBinaryType
             };
             IStorageFile? file = await DialogService.SaveFilePickerAsync(options);

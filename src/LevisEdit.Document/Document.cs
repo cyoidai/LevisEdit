@@ -121,8 +121,7 @@ public class LevisDocument
     public string FileName => System.IO.Path.GetFileName(_path);
 
     /// <summary>
-    /// Writes the current content of the document to <see cref="Path"/>. The
-    /// storage format used is assumed based on <see cref="Path"/>.
+    /// Writes the current content of the document to <see cref="Path"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Thrown if the document is marked temporary.
@@ -131,21 +130,11 @@ public class LevisDocument
     {
         VerifyThread();
         if (_isTemporary)
-            throw new InvalidOperationException("Cannot write a temporary document to disk");
+            throw new InvalidOperationException($"Cannot write document: document is temporary, try setting a path first");
         // we probably don't want an IsDirty check here as if the user requests
         // a save, we should always save regardless of whether the document
         // "thinks" it's dirty or not
-
-        switch (StorageFormatByPath(_path))
-        {
-        case StorageFormat.Binary:
-            DocumentJsonConverter.Write(this, binaryJson: true);
-            break;
-        case StorageFormat.JSON:
-            DocumentJsonConverter.Write(this, binaryJson: false);
-            break;
-        }
-
+        DocumentJsonConverter.Write(this);
         if (_isDirty)
         {
             _isDirty = false;
@@ -160,13 +149,6 @@ public class LevisDocument
             _isDirty = true;
             IsDirtyChanged?.Invoke(this, _isDirty);
         }
-    }
-
-    public static StorageFormat StorageFormatByPath(string path)
-    {
-        if (System.IO.Path.GetExtension(path) == ".json")
-            return StorageFormat.JSON;
-        return StorageFormat.Binary;
     }
 
 #endregion DISK_IO

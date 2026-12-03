@@ -2,11 +2,9 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using MessagePack;
 using static LevisEdit.Document.JsonUtils;
 
 namespace LevisEdit.Document;
-
 
 public static class DocumentJsonConverter
 {
@@ -23,15 +21,7 @@ public static class DocumentJsonConverter
     {
         if (options is null)
             options = s_defaultSerializationOptions;
-        string json;
-        if (Path.GetExtension(path) == ".json")
-        {
-            json = File.ReadAllText(path);
-        }
-        else
-        {
-            json = MessagePackSerializer.ConvertToJson(File.ReadAllBytes(path));
-        }
+        string json = File.ReadAllText(path);
         JsonObject root = AsObject(JsonNode.Parse(json), "document root");
         PageStyle pageStyle = JsonSerializer.Deserialize<PageStyle>(AsObject(GetRequired(root, "pageStyle"), "\"pageStyle\""), options)
             ?? throw new InvalidDataException("Missing or invalid page style information");
@@ -54,7 +44,7 @@ public static class DocumentJsonConverter
         );
     }
 
-    public static void Write(LevisDocument document, bool binaryJson = false, JsonSerializerOptions? options = null)
+    public static void Write(LevisDocument document, JsonSerializerOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(document, nameof(document));
         if (document.IsTemporary) throw new InvalidOperationException("Cannot write a temporary document to disk");
@@ -66,11 +56,7 @@ public static class DocumentJsonConverter
             ["styles"] = JsonSerializer.SerializeToNode(document.Styles, options),
             ["words"] = JsonifyWords(document)
         }.ToJsonString(options);
-
-        if (binaryJson)
-            File.WriteAllBytes(document.Path, MessagePackSerializer.ConvertFromJson(json));
-        else
-            File.WriteAllText(document.Path, json);
+        File.WriteAllText(document.Path, json);
     }
 
     private static JsonArray JsonifyWords(LevisDocument document)
