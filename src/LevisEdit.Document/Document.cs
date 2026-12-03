@@ -9,6 +9,7 @@ namespace LevisEdit.Document;
 /// </summary>
 public class LevisDocument
 {
+    public const string UNTITLED_PATH = $"/fake/path/Untitled.levis";
     private readonly int _ownerThreadId;
     private bool _isTemporary;
     private string _path;
@@ -26,13 +27,43 @@ public class LevisDocument
     {
         _ownerThreadId = Environment.CurrentManagedThreadId;
         _isTemporary = true;
-        _path = $"/fake/path/Untitled.levis";
+        _path = UNTITLED_PATH;
         _isDirty = true;
         RegisterHandlers();
         if (includeDefaultStyles)
             AddDefaultStyles();
     }
 
+    /// <summary>
+    /// Constructs a temporary levis document from its principle components.
+    /// Used when creating a document from data that may have not come from
+    /// a true path on disk.
+    /// </summary>
+    internal LevisDocument
+    (
+        PageStyle pageStyle,
+        ObservableCollection<IStyle> styles,
+        Dictionary<uint, IStyle> styleMap,
+        uint nextStyleId,
+        WordList words
+    )
+    {
+        _ownerThreadId = Environment.CurrentManagedThreadId;
+        _isTemporary = true;
+        _isDirty = true;
+        _path = UNTITLED_PATH;
+        _pageStyle = pageStyle;
+        _styleList = styles;
+        _styleMap = styleMap;
+        _nextStyleId = nextStyleId;
+        _words = words;
+        RegisterHandlers();
+    }
+
+    /// <summary>
+    /// Constructs a non-temporary levis document from its principle components.
+    /// Used when creating a document from a file on disk.
+    /// </summary>
     internal LevisDocument
     (
         string path,
@@ -59,12 +90,12 @@ public class LevisDocument
     {
         _words.Changed += (object? sender, EventArgs eventArgs) =>
         {
-            MarkDirty();
+            IsDirty = true;
             ContentChanged?.Invoke(this, eventArgs);
         };
         _pageStyle.PropertyChanged += (object? sender, PropertyChangedEventArgs e) =>
         {
-            MarkDirty();
+            IsDirty = true;
         };
         foreach (IStyle style in _styleList)
             style.PropertyChanged += OnStylePropertyChanged;
@@ -72,16 +103,35 @@ public class LevisDocument
 
 #region DISK_IO
 
-    public enum StorageFormat { Binary, JSON }
     public event EventHandler<bool>? IsDirtyChanged;
     public event EventHandler<string>? PathChanged;
 
     /// <summary>
-    /// The document is "dirty" whenever modifications are made to the document.
-    /// This is returned to false when <see cref="Write"/> is called. Temporary
-    /// documents are always dirty.
+    /// The document is "dirty" whenever its in-memory representation does not
+    /// match its on-disk representation like when a modification is made to a
+    /// document that is yet to be saved. This value is always true for
+    /// temporary documents.
+    /// <para>
+    /// This value is automatically set to false when <see cref="Write"/> is
+    /// called. However, this will not happen if alternate serialization methods
+    /// are used to write the document to disk, like using
+    /// <see cref="DocumentJsonConverter.Write"/>. As such, a setter is
+    /// provided.
+    /// </para>
     /// </summary>
-    public bool IsDirty => _isDirty;
+    public bool IsDirty
+    {
+        get => _isDirty;
+        set
+        {
+            VerifyThread();
+            if (value != _isDirty)
+            {
+                _isDirty = value;
+                IsDirtyChanged?.Invoke(this, _isDirty);
+            }
+        }
+    }
 
     /// <summary>
     /// A temporary document describes an open document with an unset path. To
@@ -90,13 +140,8 @@ public class LevisDocument
     public bool IsTemporary => _isTemporary;
 
     /// <summary>
-    /// Gets or sets the absolute path of the file on disk.
-    /// <para>
-    /// Temporary documents are given a dummy path so that document instances
-    /// can still be compared with each other even if they don't actually exist.
-    /// Additionally, upon setting a new path the document will no longer be
-    /// marked temporary.
-    /// </para>
+    /// Gets or sets the absolute path of the file on disk. If the document is
+    /// temporary, setting this value no longer marks the document temporary.
     /// </summary>
     public string Path
     {
@@ -135,20 +180,7 @@ public class LevisDocument
         // a save, we should always save regardless of whether the document
         // "thinks" it's dirty or not
         DocumentJsonConverter.Write(this);
-        if (_isDirty)
-        {
-            _isDirty = false;
-            IsDirtyChanged?.Invoke(this, _isDirty);
-        }
-    }
-
-    private void MarkDirty()
-    {
-        if (!_isDirty)
-        {
-            _isDirty = true;
-            IsDirtyChanged?.Invoke(this, _isDirty);
-        }
+        IsDirty = false;
     }
 
 #endregion DISK_IO
@@ -179,7 +211,7 @@ public class LevisDocument
         _styleMap.Add(style.Id, style);
         _styleList.Add(style);
         style.PropertyChanged += OnStylePropertyChanged;
-        MarkDirty();
+        IsDirty = true;
         StyleAdded?.Invoke(this, style);
     }
 
@@ -200,7 +232,7 @@ public class LevisDocument
         _words.RemoveStyle(style);
         _styleList.Remove(style);
         _styleMap.Remove(style.Id);
-        MarkDirty();
+        IsDirty = true;
         StyleRemoved?.Invoke(this, style);
     }
 
@@ -261,7 +293,7 @@ public class LevisDocument
 
     private void OnStylePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        MarkDirty();
+        IsDirty = true;
         StyleModified?.Invoke(this, (IStyle)sender!);
     }
 
