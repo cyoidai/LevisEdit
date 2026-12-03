@@ -32,6 +32,8 @@ public class TextCanvas : Control
     public bool HasSelection => _selectionAnchor != _caretIndex;
     private readonly IBrush _selectionBrush =
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
+    private IBrush _caretBrush => new SolidColorBrush(Utils.ToAvaloniaColor
+        (new LevisColor(255, 0, 0, 0, true), ActualThemeVariant));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
@@ -336,7 +338,7 @@ public class TextCanvas : Control
     {
         if (!_isCursorVisible) return;
 
-        var caretPen = new Pen(Brushes.Blue, 2.5);
+        var caretPen = new Pen(_caretBrush, 2.5);
         var top = new Point(caretX,  caretTop);
         var bottom = new Point(caretX, caretBottom);
 
