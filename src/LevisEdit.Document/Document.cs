@@ -50,7 +50,7 @@ public class LevisDocument
     {
         _ownerThreadId = Environment.CurrentManagedThreadId;
         _isTemporary = true;
-        _isDirty = true;
+        _isDirty = false;
         _path = UNTITLED_PATH;
         _pageStyle = pageStyle;
         _styleList = styles;
@@ -109,8 +109,7 @@ public class LevisDocument
     /// <summary>
     /// The document is "dirty" whenever its in-memory representation does not
     /// match its on-disk representation like when a modification is made to a
-    /// document that is yet to be saved. This value is always true for
-    /// temporary documents.
+    /// document that is yet to be saved.
     /// <para>
     /// This value is automatically set to false when <see cref="Write"/> is
     /// called. However, this will not happen if alternate serialization methods

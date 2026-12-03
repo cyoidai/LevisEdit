@@ -22,7 +22,6 @@ public static class DocumentJsonConverter
         using FileStream fs = File.OpenRead(path);
         LevisDocument document = Read(fs, options);
         document.Path = path;
-        document.IsDirty = false;
         return document;
     }
 
