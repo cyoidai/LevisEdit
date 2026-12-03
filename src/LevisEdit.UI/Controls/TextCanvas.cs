@@ -170,15 +170,41 @@ public class TextCanvas : Control
         _cachedSpacingChanges.Clear();
         var currentIndex = 0;
         var currentLineHeight = 0.0;
-        foreach (TextWord word in Document.Words)
+        foreach (IWord word in Document.Words)
         {
-            var newLineHeight = word.Style is { } style
-                ? style.LineSpacing * style.FontSize
-                : defaultSpacing * 12.0;
-            if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
+            switch (word)
             {
-                _cachedSpacingChanges.Add(currentIndex);
-                currentLineHeight = newLineHeight;
+                case TextWord textWord:
+                {
+                    var newLineHeight = textWord.Style is { } style
+                        ? style.LineSpacing * style.FontSize
+                        : defaultSpacing * 12.0;
+                    if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
+                    {
+                        _cachedSpacingChanges.Add(currentIndex);
+                        currentLineHeight = newLineHeight;
+                    }
+                    break;
+                }
+                case ImageWord imageWord:
+                {
+                    var newLineHeight = imageWord.Style is { } style
+                        ? style.Height
+                        : defaultSpacing * 1.0;
+                    if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
+                    {
+                        _cachedSpacingChanges.Add(currentIndex);
+                        currentLineHeight = newLineHeight;
+                    }
+                    break;
+                }
+                case TemporaryImageWord temporaryImageWord:
+                {
+                    _cachedSpacingChanges.Add(currentIndex);
+                    break;
+                }
+                default:
+                    throw new NotImplementedException();
             }
 
             currentIndex += word.Length;
