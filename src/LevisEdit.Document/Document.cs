@@ -192,7 +192,7 @@ public class LevisDocument
             DocumentJsonConverter.Write(this);
         else
         {
-            using StreamWriter writer = new(stream);
+            using StreamWriter writer = new(stream, leaveOpen: true);
             DocumentJsonConverter.Write(this, writer);
         }
         IsDirty = false;

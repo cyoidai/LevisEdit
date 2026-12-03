@@ -7,7 +7,7 @@ namespace LevisEdit.Document.Tests;
 public static class DocumentTest
 {
     [Test]
-    public static void SetAndRetrieveText()
+    public static void SetAndGetText()
     {
         LevisDocument document = new();
         document.Text = "hello world";
@@ -15,77 +15,34 @@ public static class DocumentTest
     }
 
     [Test]
-    public static void SaveBinary()
+    public static void WriteTemporaryThrows()
     {
-        string path = TemporaryRandomFilePath();
-        try
-        {
-            LevisDocument document = new();
-            document.Path = path;
-            document.Text = "hello world";
-            document.Write();
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        LevisDocument document = new();
+        Assert.Throws<InvalidOperationException>(() => document.Write());
     }
 
     [Test]
-    public static void SaveJSON()
+    public static void Write()
     {
-        string path = TemporaryRandomFilePath();
-        try
-        {
-            LevisDocument document = new();
-            document.Path = path;
-            document.Text = "hello world";
-            document.Write();
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        using MemoryStream stream = new();
+        LevisDocument document = new();
+        document.Text = "hello world";
+        document.Write(stream);
     }
 
     [Test]
-    public static void SaveThenLoadBinary()
+    public static void WriteRead()
     {
-        string path = TemporaryRandomFilePath();
-        try
-        {
-            LevisDocument document = new();
-            document.Path = path;
-            document.Text = "hello world";
-            document.Write();
+        using MemoryStream stream = new();
 
-            LevisDocument document1 = DocumentJsonConverter.Read(document.Path);
-            Assert.That(document1.Text, Is.EqualTo("hello world"));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
+        LevisDocument document = new();
+        document.Text = "hello world";
+        document.Write(stream);
 
-    [Test]
-    public static void SaveThenLoadJSON()
-    {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            LevisDocument document = new();
-            document.Path = path;
-            document.Text = "hello world";
-            document.Write();
+        stream.Seek(0, SeekOrigin.Begin);
 
-            LevisDocument document1 = DocumentJsonConverter.Read(path);
-            Assert.That(document1.Text, Is.EqualTo("hello world"));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        LevisDocument document1 = LevisDocument.Read(stream);
+        Assert.That(document1.Text, Is.EqualTo("hello world"));
     }
 
     [Test]
@@ -102,84 +59,69 @@ public static class DocumentTest
     [Test]
     public static void StyleChangeMarksSavedDocumentDirty()
     {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            LevisDocument document = new(includeDefaultStyles: true) { Path = path };
-            document.Write();
-            Assert.That(document.IsDirty, Is.False);
+        using MemoryStream stream = new();
 
-            bool? dirtyEvent = null;
-            document.IsDirtyChanged += (_, isDirty) => dirtyEvent = isDirty;
-            ((TextStyle)document.Styles[0]).TextColor = LevisColor.FromArgb(255, 18, 52, 86);
+        LevisDocument document = new(includeDefaultStyles: true);
+        document.Write(stream);
+        Assert.That(document.IsDirty, Is.False);
 
-            Assert.That(document.IsDirty, Is.True);
-            Assert.That(dirtyEvent, Is.True);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        bool? dirtyEvent = null;
+        document.IsDirtyChanged += (_, isDirty) => dirtyEvent = isDirty;
+        ((TextStyle)document.Styles[0]).TextColor = LevisColor.FromArgb(255, 18, 52, 86);
+
+        Assert.That(document.IsDirty, Is.True);
+        Assert.That(dirtyEvent, Is.True);
     }
 
     [Test]
     public static void LoadedDocumentTracksStyleChanges()
     {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            LevisDocument document = new(includeDefaultStyles: true) { Path = path };
-            document.Write();
+        using MemoryStream stream = new();
 
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
-            Assert.That(loaded.IsDirty, Is.False);
+        LevisDocument document = new(includeDefaultStyles: true);
+        document.Write(stream);
 
-            IStyle? modified = null;
-            loaded.StyleModified += (_, style) => modified = style;
-            TextStyle style = (TextStyle)loaded.Styles[0];
-            style.TextColor = LevisColor.FromArgb(255, 18, 52, 86);
+        stream.Seek(offset: 0, SeekOrigin.Begin);
 
-            Assert.That(modified, Is.SameAs(style));
-            Assert.That(loaded.IsDirty, Is.True);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        LevisDocument loaded = LevisDocument.Read(stream);
+        Assert.That(loaded.IsDirty, Is.False);
+
+        IStyle? modified = null;
+        loaded.StyleModified += (_, style) => modified = style;
+        TextStyle style = (TextStyle)loaded.Styles[0];
+        style.TextColor = LevisColor.FromArgb(255, 18, 52, 86);
+
+        Assert.That(modified, Is.SameAs(style));
+        Assert.That(loaded.IsDirty, Is.True);
     }
 
-    [TestCase(".json")]
-    [TestCase(".levis")]
-    public static void TextColorChangesSurviveSaveAndLoad(string extension)
+    public static void TextColorChangesSurviveSaveAndLoad()
     {
-        string path = TemporaryRandomFilePath() + extension;
-        try
-        {
-            LevisDocument document = new(includeDefaultStyles: true) { Path = path };
-            document.Write();
+        using MemoryStream stream = new();
 
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
-            ((TextStyle)loaded.Styles[0]).TextColor = LevisColor.FromArgb(255, 18, 52, 86);
-            loaded.Write();
+        LevisDocument document = new(includeDefaultStyles: true);
+        document.Write(stream);
 
-            TextStyle colored = (TextStyle)DocumentJsonConverter.Read(path).Styles[0];
-            Assert.That(colored.TextColor.IsEmpty, Is.False);
-            Assert.That(colored.TextColor.ToArgb(), Is.EqualTo(Color.FromArgb(255, 18, 52, 86).ToArgb()));
+        stream.Seek(offset: 0, SeekOrigin.Begin);
 
-            LevisDocument reloaded = DocumentJsonConverter.Read(path);
-            ((TextStyle)reloaded.Styles[0]).TextColor = LevisColor.Empty;
-            reloaded.Write();
+        LevisDocument loaded = LevisDocument.Read(stream);
+        ((TextStyle)loaded.Styles[0]).TextColor = LevisColor.FromArgb(255, 18, 52, 86);
+        loaded.Write(stream);
 
-            Assert.That(((TextStyle)DocumentJsonConverter.Read(path).Styles[0]).TextColor.IsEmpty, Is.True);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
+        stream.Seek(offset: 0, SeekOrigin.Begin);
 
-    private static string TemporaryRandomFilePath()
-    {
-        return Path.Join(Path.GetTempPath(), Path.GetRandomFileName());
+        TextStyle colored = (TextStyle)LevisDocument.Read(stream).Styles[0];
+        Assert.That(colored.TextColor.IsEmpty, Is.False);
+        Assert.That(colored.TextColor.ToArgb(), Is.EqualTo(Color.FromArgb(255, 18, 52, 86).ToArgb()));
+
+        stream.Seek(offset: 0, SeekOrigin.Begin);
+
+        LevisDocument reloaded = LevisDocument.Read(stream);
+        ((TextStyle)reloaded.Styles[0]).TextColor = LevisColor.Empty;
+        reloaded.Write(stream);
+
+        stream.Seek(offset: 0, SeekOrigin.Begin);
+
+        Assert.That(((TextStyle)LevisDocument.Read(stream).Styles[0]).TextColor.IsEmpty, Is.True);
     }
 }

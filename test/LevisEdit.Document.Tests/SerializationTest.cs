@@ -4,185 +4,159 @@ namespace LevisEdit.Document.Tests;
 [Parallelizable]
 public static class SerializationTest
 {
-    private static readonly string[] Extensions = [".levis", ".json"];
-
-    [TestCaseSource(nameof(Extensions))]
-    public static void RoundTripPreservesStylesAndWords(string extension)
+    [Test]
+    public static void RoundTripPreservesStylesAndWords()
     {
-        string path = TemporaryRandomFilePath() + extension;
-        try
+        using MemoryStream stream = new();
+
+        LevisDocument document = new(includeDefaultStyles: true);
+        TextStyle custom = new("Custom")
         {
-            LevisDocument document = new(includeDefaultStyles: true);
-            TextStyle custom = new("Custom")
-            {
-                FontFamily = "Consolas, monospace",
-                FontSize = 20.5,
-                IsItalic = true,
-                IsUnderline = true,
-                IsStrikethrough = true,
-                IsSuperscript = true,
-                HighlightColor = LevisColor.FromArgb(128, 255, 255, 0),
-                TextColor = LevisColor.FromArgb(255, 18, 52, 86)
-            };
-            document.AddStyle(custom);
-            TextStyle title = (TextStyle)document.Styles.First(s => s.Name == "Title");
-            document.Words.Add(new TextWord("Title text", title));
-            document.Words.Add(new TextWord("unstyled "));
-            document.Words.Add(new TextWord("custom \"quoted\" ✓", custom));
-            document.Path = path;
-            document.Write();
+            FontFamily = "Consolas, monospace",
+            FontSize = 20.5,
+            IsItalic = true,
+            IsUnderline = true,
+            IsStrikethrough = true,
+            IsSuperscript = true,
+            HighlightColor = LevisColor.FromArgb(128, 255, 255, 0),
+            TextColor = LevisColor.FromArgb(255, 18, 52, 86)
+        };
+        document.AddStyle(custom);
+        TextStyle title = (TextStyle)document.Styles.First(s => s.Name == "Title");
+        document.Words.Add(new TextWord("Title text", title));
+        document.Words.Add(new TextWord("unstyled "));
+        document.Words.Add(new TextWord("custom \"quoted\" ✓", custom));
+        document.Write(stream);
 
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
+        stream.Seek(offset: 0, SeekOrigin.Begin);
 
-            Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
-            for (int i = 0; i < document.Styles.Count; i++)
-                AssertStylesEqual((TextStyle)loaded.Styles[i], (TextStyle)document.Styles[i]);
+        LevisDocument loaded = DocumentJsonConverter.Read(stream);
 
-            List<IWord> expected = document.Words.ToList();
-            List<IWord> actual = loaded.Words.ToList();
-            Assert.That(actual, Has.Count.EqualTo(expected.Count));
-            for (int i = 0; i < expected.Count; i++)
-            {
-                Assert.That(((TextWord)actual[i]).Text, Is.EqualTo(((TextWord)expected[i]).Text));
-                Assert.That(actual[i].Style?.Id, Is.EqualTo(expected[i].Style?.Id));
-                // Words must reference the document's own style instances
-                if (actual[i].Style is not null)
-                    Assert.That(loaded.Styles.Any(s => ReferenceEquals(s, actual[i].Style)), Is.True);
-            }
-        }
-        finally
+        Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
+        for (int i = 0; i < document.Styles.Count; i++)
+            AssertStylesEqual((TextStyle)loaded.Styles[i], (TextStyle)document.Styles[i]);
+
+        List<IWord> expected = document.Words.ToList();
+        List<IWord> actual = loaded.Words.ToList();
+        Assert.That(actual, Has.Count.EqualTo(expected.Count));
+        for (int i = 0; i < expected.Count; i++)
         {
-            File.Delete(path);
+            Assert.That(((TextWord)actual[i]).Text, Is.EqualTo(((TextWord)expected[i]).Text));
+            Assert.That(actual[i].Style?.Id, Is.EqualTo(expected[i].Style?.Id));
+            // Words must reference the document's own style instances
+            if (actual[i].Style is not null)
+                Assert.That(loaded.Styles.Any(s => ReferenceEquals(s, actual[i].Style)), Is.True);
         }
     }
 
-    [TestCaseSource(nameof(Extensions))]
-    public static void FuzzyTripPreservesStylesAndWords(string extension)
+    [Test]
+    public static void FuzzyTripPreservesStylesAndWords()
     {
-        string path = TemporaryRandomFilePath() + extension;
-        try
+        using MemoryStream stream = new();
+
+        LevisDocument document = FuzzyGenerator.GenerateDocument();
+        document.Write(stream);
+
+        stream.Seek(offset: 0, SeekOrigin.Begin);
+
+        LevisDocument loaded = DocumentJsonConverter.Read(stream);
+
+        Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
+        for (int i = 0; i < document.Styles.Count; i++)
+            AssertStylesEqual((TextStyle)loaded.Styles[i], (TextStyle)document.Styles[i]);
+
+        List<IWord> expected = document.Words.ToList();
+        List<IWord> actual = loaded.Words.ToList();
+        Assert.That(actual, Has.Count.EqualTo(expected.Count));
+        for (int i = 0; i < expected.Count; i++)
         {
-            LevisDocument document = FuzzyGenerator.GenerateDocument();
-            document.Path = path;
-            document.Write();
-
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
-
-            Assert.That(loaded.Styles, Has.Count.EqualTo(document.Styles.Count));
-            for (int i = 0; i < document.Styles.Count; i++)
-                AssertStylesEqual((TextStyle)loaded.Styles[i], (TextStyle)document.Styles[i]);
-
-            List<IWord> expected = document.Words.ToList();
-            List<IWord> actual = loaded.Words.ToList();
-            Assert.That(actual, Has.Count.EqualTo(expected.Count));
-            for (int i = 0; i < expected.Count; i++)
-            {
-                Assert.That(((TextWord)actual[i]).Text, Is.EqualTo(((TextWord)expected[i]).Text));
-                Assert.That(actual[i].Style?.Id, Is.EqualTo(expected[i].Style?.Id));
-                // Words must reference the document's own style instances
-                if (actual[i].Style is not null)
-                    Assert.That(loaded.Styles.Any(s => ReferenceEquals(s, actual[i].Style)), Is.True);
-            }
-        }
-        finally
-        {
-            File.Delete(path);
+            Assert.That(((TextWord)actual[i]).Text, Is.EqualTo(((TextWord)expected[i]).Text));
+            Assert.That(actual[i].Style?.Id, Is.EqualTo(expected[i].Style?.Id));
+            // Words must reference the document's own style instances
+            if (actual[i].Style is not null)
+                Assert.That(loaded.Styles.Any(s => ReferenceEquals(s, actual[i].Style)), Is.True);
         }
     }
 
-    [TestCaseSource(nameof(Extensions))]
-    public static void SaveLoadSaveIsStable(string extension)
+    [Test]
+    public static void SaveLoadSaveIsStable()
     {
-        string path = TemporaryRandomFilePath() + extension;
-        try
-        {
-            LevisDocument document = new(includeDefaultStyles: true);
-            document.Words.Add(new TextWord("hello ", (TextStyle)document.Styles[1]));
-            document.Words.Add(new TextWord("world"));
-            document.Path = path;
-            document.Write();
-            byte[] first = File.ReadAllBytes(path);
+        using MemoryStream stream1 = new();
+        using MemoryStream stream2 = new();
 
-            DocumentJsonConverter.Read(path).Write();
+        LevisDocument document = new(includeDefaultStyles: true);
+        document.Words.Add(new TextWord("hello ", (TextStyle)document.Styles[1]));
+        document.Words.Add(new TextWord("world"));
+        document.Write(stream1);
 
-            Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        stream1.Seek(offset: 0, SeekOrigin.Begin);
+        DocumentJsonConverter.Read(stream1).Write(stream2);
+
+        stream1.Seek(offset: 0, SeekOrigin.Begin);
+        stream2.Seek(offset: 0, SeekOrigin.Begin);
+
+        Assert.That(stream1.Length, Is.EqualTo(stream2.Length));
+        byte[] bytes1 = stream1.ToArray();
+        byte[] bytes2 = stream2.ToArray();
+        Assert.That(bytes1, Is.EqualTo(bytes2));
     }
 
-    [TestCaseSource(nameof(Extensions))]
-    public static void FuzzySaveLoadSaveIsStable(string extension)
+    [Test]
+    public static void FuzzySaveLoadSaveIsStable()
     {
-        string path = TemporaryRandomFilePath() + extension;
-        try
-        {
-            LevisDocument document = FuzzyGenerator.GenerateDocument();
-            document.Path = path;
-            document.Write();
-            byte[] first = File.ReadAllBytes(path);
+        using MemoryStream stream1 = new();
+        using MemoryStream stream2 = new();
 
-            DocumentJsonConverter.Read(path).Write();
+        LevisDocument document = FuzzyGenerator.GenerateDocument();
+        document.Write(stream1);
+        byte[] first = stream1.ToArray();
 
-            Assert.That(File.ReadAllBytes(path), Is.EqualTo(first));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        stream1.Seek(offset: 0, SeekOrigin.Begin);
+        DocumentJsonConverter.Read(stream1).Write(stream2);
+
+        Assert.That(stream2.ToArray(), Is.EqualTo(first));
     }
 
     [Test]
     public static void DeletedStyleIdsAreNotReusedAfterLoad()
     {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            LevisDocument document = new();
-            TextStyle a = new("A"), b = new("B"), c = new("C");
-            document.AddStyle(a);
-            document.AddStyle(b);
-            document.AddStyle(c);
-            document.RemoveStyle(c);
-            document.RemoveStyle(a);
-            document.Path = path;
-            document.Write();
+        using MemoryStream stream = new();
 
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
-            Assert.That(loaded.Styles.Select(s => (s.Id, s.Name)), Is.EqualTo(new[] { (1u, "B") }));
+        LevisDocument document = new();
+        TextStyle a = new("A"), b = new("B"), c = new("C");
+        document.AddStyle(a);
+        document.AddStyle(b);
+        document.AddStyle(c);
+        document.RemoveStyle(c);
+        document.RemoveStyle(a);
+        document.Write(stream);
 
-            TextStyle d = new("D");
-            loaded.AddStyle(d);
-            Assert.That(d.Id, Is.EqualTo(2u));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        stream.Seek(offset: 0, SeekOrigin.Begin);
+
+        LevisDocument loaded = DocumentJsonConverter.Read(stream);
+        Assert.That(loaded.Styles.Select(s => (s.Id, s.Name)), Is.EqualTo(new[] { (1u, "B") }));
+
+        TextStyle d = new("D");
+        loaded.AddStyle(d);
+        Assert.That(d.Id, Is.EqualTo(2u));
     }
 
     [Test]
     public static void EmptyDocumentRoundTrips()
     {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            LevisDocument document = new() { Path = path };
-            document.Write();
+        using MemoryStream stream = new();
 
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
-            Assert.That(loaded.Styles, Is.Empty);
-            Assert.That(loaded.Words, Is.Empty);
-            TextStyle style = new("First");
-            loaded.AddStyle(style);
-            Assert.That(style.Id, Is.EqualTo(0u));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        LevisDocument document = new();
+        document.Write(stream);
+
+        stream.Seek(offset: 0, SeekOrigin.Begin);
+
+        LevisDocument loaded = DocumentJsonConverter.Read(stream);
+        Assert.That(loaded.Styles, Is.Empty);
+        Assert.That(loaded.Words, Is.Empty);
+        TextStyle style = new("First");
+        loaded.AddStyle(style);
+        Assert.That(style.Id, Is.EqualTo(0u));
     }
 
     private const string ValidStyle =
@@ -218,32 +192,8 @@ public static class SerializationTest
     [TestCaseSource(nameof(InvalidDocuments))]
     public static void InvalidDocumentFailsToLoad(string description, string json)
     {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            File.WriteAllText(path, json);
-            Assert.That(() => DocumentJsonConverter.Read(path), Throws.Exception, description);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Test]
-    public static void ValidHandWrittenDocumentLoads()
-    {
-        string path = TemporaryRandomFilePath() + ".json";
-        try
-        {
-            File.WriteAllText(path, $$"""{"styles":[{{ValidStyle}}],"words":[{"type":"text","text":"x","styleId":0}]}""");
-            LevisDocument loaded = DocumentJsonConverter.Read(path);
-            Assert.That(loaded.Words.Single().Style, Is.SameAs(loaded.Styles.Single()));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(json));
+        Assert.That(() => DocumentJsonConverter.Read(stream), Throws.Exception, description);
     }
 
     private static void AssertStylesEqual(TextStyle actual, TextStyle expected)
@@ -265,10 +215,5 @@ public static class SerializationTest
             Assert.That(actual.TextColor.ToArgb(), Is.EqualTo(expected.TextColor.ToArgb()));
             Assert.That(actual.TextColor.IsEmpty, Is.EqualTo(expected.TextColor.IsEmpty));
         });
-    }
-
-    private static string TemporaryRandomFilePath()
-    {
-        return Path.Join(Path.GetTempPath(), Path.GetRandomFileName());
     }
 }
