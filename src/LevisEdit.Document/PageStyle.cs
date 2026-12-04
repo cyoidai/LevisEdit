@@ -4,17 +4,27 @@ using LevisEdit.Document.Converters;
 
 namespace LevisEdit.Document;
 
+/// <summary>
+/// Contains document-wide styling for a <see cref="LevisDocument"/>.
+/// <para>
+/// This implementation does not conform to <see cref="IStyle"/> since it cannot
+/// be applied to <see cref="IWord"/>s and does not participate in the way
+/// document style management works.
+/// </para>
+/// </summary>
 public class PageStyle : ObservableObject
 {
     private LevisColor m_color = LevisColor.Empty;
     private Margin m_margin = new(32.0);
 
+    /// <summary>Gets or sets the document background color.</summary>
     public LevisColor Color
     {
         get => m_color;
         set => SetProperty(ref m_color, value);
     }
 
+    /// <summary>Gets or sets the page margins.</summary>
     public Margin Margin
     {
         get => m_margin;

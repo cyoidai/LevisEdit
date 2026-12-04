@@ -20,6 +20,10 @@ public interface IWord
     /// </summary>
     public int Length { get; }
     /// <summary>
+    /// Equivalent to a word with <see cref="Length"/> zero.
+    /// </summary>
+    public bool IsEmpty { get; }
+    /// <summary>
     /// Returns a copy of this word that is sliced starting at given index and
     /// continues to the end of the word.
     /// </summary>
@@ -64,8 +68,8 @@ public abstract class BaseWord<TStyle> : IWord
         get => _style;
         set => _style = value;
     }
-    public virtual int Length => 1;
-
+    public abstract int Length { get; }
+    public bool IsEmpty => Length == 0;
     public abstract IWord Slice(int start);
     public abstract IWord Slice(int start, int length);
     public abstract IWord Copy();

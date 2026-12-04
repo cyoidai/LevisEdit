@@ -22,6 +22,8 @@ public class ImageWord : BaseWord<ImageStyle>
         set => _imagePath = value;
     }
 
+    public override int Length => string.IsNullOrEmpty(_imagePath) ? 0 : 1;
+
     public override IWord Slice(int start)
     {
         return new ImageWord(_imagePath, _style);
@@ -46,7 +48,7 @@ public class TemporaryImageWord : BaseWord<ImageStyle>
     {}
     public TemporaryImageWord(byte[] data, string mimeType)
         : this(data, mimeType, null)
-    { }
+    {}
     public TemporaryImageWord(byte[] data, string mimeType, ImageStyle? style)
         : base(style)
     {
@@ -64,6 +66,7 @@ public class TemporaryImageWord : BaseWord<ImageStyle>
             ? new BinaryReader(new MemoryStream(_data, writable: false))
             : null;
     public string MimeType => _mimeType;
+    public override int Length => _data.Length == 0 ? 0 : 1;
 
     public override IWord Slice(int start)
     {
