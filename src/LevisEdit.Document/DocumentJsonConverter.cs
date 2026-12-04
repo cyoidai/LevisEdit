@@ -17,15 +17,7 @@ public static class DocumentJsonConverter
         RespectNullableAnnotations = true
     };
 
-    public static LevisDocument Read(string path, JsonSerializerOptions? options = null)
-    {
-        using FileStream fs = File.OpenRead(path);
-        LevisDocument document = Read(fs, options);
-        document.Path = path;
-        return document;
-    }
-
-    public static LevisDocument Read(Stream stream, JsonSerializerOptions? options = null)
+    public static LevisDocumentContent Read(Stream stream, JsonSerializerOptions? options = null)
     {
         if (options is null) options = s_defaultSerializationOptions;
 
@@ -40,7 +32,7 @@ public static class DocumentJsonConverter
         // largest id rather than from the number of styles.
         uint nextStyleId = styleMap.Count == 0 ? 0 : styleMap.Keys.Max() + 1;
         WordList words = GetJsonWords(AsArray(GetRequired(root, "words"), "\"words\""), styleMap);
-        return new LevisDocument
+        return new LevisDocumentContent
         (
             pageStyle: pageStyle,
             styles: styles,
@@ -50,15 +42,7 @@ public static class DocumentJsonConverter
         );
     }
 
-    public static void Write(LevisDocument document, JsonSerializerOptions? options = null)
-    {
-        if (document.IsTemporary) throw new InvalidOperationException("Cannot write a temporary document to disk");
-        using FileStream fs = File.Create(document.Path);
-        using StreamWriter writer = new(fs);
-        Write(document, writer, options);
-    }
-
-    public static void Write(LevisDocument document, StreamWriter writer, JsonSerializerOptions? options = null)
+    public static void Write(LevisDocumentContent document, StreamWriter writer, JsonSerializerOptions? options = null)
     {
         if (options is null) options = s_defaultSerializationOptions;
 
@@ -71,7 +55,7 @@ public static class DocumentJsonConverter
         writer.Write(json);
     }
 
-    private static JsonArray JsonifyWords(LevisDocument document)
+    private static JsonArray JsonifyWords(LevisDocumentContent document)
     {
         JsonArray words = [];
         foreach (IWord word in document.Words)

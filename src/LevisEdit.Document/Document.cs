@@ -5,11 +5,34 @@ using System.Text.RegularExpressions;
 namespace LevisEdit.Document;
 
 /// <summary>
+/// This class is a data transfer object that stores word and styling
+/// information for a <see cref="LevisDocument"/>.
+/// </summary>
+public class LevisDocumentContent
+{
+    public PageStyle PageStyle { get; }
+    public ObservableCollection<IStyle> Styles { get; }
+    public Dictionary<uint, IStyle> StyleMap { get; }
+    public uint NextStyleId { get; }
+    public WordList Words { get; }
+
+    public LevisDocumentContent(PageStyle pageStyle, ObservableCollection<IStyle> styles
+        , Dictionary<uint, IStyle> styleMap, uint nextStyleId, WordList words)
+    {
+        PageStyle = pageStyle;
+        Styles = styles;
+        StyleMap = styleMap;
+        NextStyleId = nextStyleId;
+        Words = words;
+    }
+}
+
+/// <summary>
 /// This class is the in-memory representation of a Levis document.
 /// </summary>
 public class LevisDocument
 {
-    public const string UNTITLED_PATH = $"/fake/path/Untitled.levis";
+    public const string UNTITLED_PATH = "/fake/path/Untitled.levis";
     private readonly int _ownerThreadId;
     private bool _isTemporary;
     private string _path;
@@ -36,53 +59,18 @@ public class LevisDocument
 
     /// <summary>
     /// Constructs a temporary levis document from its principle components.
-    /// Used when creating a document from data that may have not come from
-    /// a true path on disk.
     /// </summary>
-    internal LevisDocument
-    (
-        PageStyle pageStyle,
-        ObservableCollection<IStyle> styles,
-        Dictionary<uint, IStyle> styleMap,
-        uint nextStyleId,
-        WordList words
-    )
+    internal LevisDocument(LevisDocumentContent content)
     {
         _ownerThreadId = Environment.CurrentManagedThreadId;
         _isTemporary = true;
         _isDirty = false;
         _path = UNTITLED_PATH;
-        _pageStyle = pageStyle;
-        _styleList = styles;
-        _styleMap = styleMap;
-        _nextStyleId = nextStyleId;
-        _words = words;
-        RegisterHandlers();
-    }
-
-    /// <summary>
-    /// Constructs a non-temporary levis document from its principle components.
-    /// Used when creating a document from a file on disk.
-    /// </summary>
-    internal LevisDocument
-    (
-        string path,
-        PageStyle pageStyle,
-        ObservableCollection<IStyle> styles,
-        Dictionary<uint, IStyle> styleMap,
-        uint nextStyleId,
-        WordList words
-    )
-    {
-        _ownerThreadId = Environment.CurrentManagedThreadId;
-        _isTemporary = false;
-        _isDirty = false;
-        _path = path;
-        _pageStyle = pageStyle;
-        _styleList = styles;
-        _styleMap = styleMap;
-        _nextStyleId = nextStyleId;
-        _words = words;
+        _pageStyle = content.PageStyle;
+        _styleList = content.Styles;
+        _styleMap = content.StyleMap;
+        _nextStyleId = content.NextStyleId;
+        _words = content.Words;
         RegisterHandlers();
     }
 
@@ -164,37 +152,58 @@ public class LevisDocument
     /// </summary>
     public string FileName => System.IO.Path.GetFileName(_path);
 
+    /// <summary>
+    /// Opens a levis document from a path on disk.
+    /// </summary>
     public static LevisDocument Read(string path)
     {
         using FileStream stream = File.OpenRead(path);
-        return Read(stream);
-    }
-
-    public static LevisDocument Read(Stream stream)
-    {
-        return DocumentJsonConverter.Read(stream);
+        LevisDocument document = Read(stream);
+        document.Path = path;
+        return document;
     }
 
     /// <summary>
-    /// Writes the current content of the document to <see cref="Path"/>, or a
-    /// custom stream if provided.
+    /// Opens a levis document from a stream.
+    /// </summary>
+    public static LevisDocument Read(Stream stream)
+    {
+        LevisDocumentContent content = DocumentJsonConverter.Read(stream);
+        return new LevisDocument(content);
+    }
+
+    /// <summary>
+    /// Writes the current content of the document to <see cref="Path"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Thrown if the document is marked temporary.
     /// </exception>
-    public void Write(Stream? stream = null)
+    public void Write()
+    {
+        VerifyThread();
+        if (_isTemporary) throw new InvalidOperationException("Cannot write to disk: document is temporary, try setting a path first");
+        // we probably don't want an IsDirty check here as if the user requests
+        // a save, we should always save regardless of whether the document
+        // "thinks" it's dirty or not
+        using FileStream stream = File.Create(_path);
+        Write(stream);
+    }
+
+    /// <summary>
+    /// Writes the current content of the document to a given stream.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown if the document is marked temporary.
+    /// </exception>
+    public void Write(Stream stream)
     {
         VerifyThread();
         // we probably don't want an IsDirty check here as if the user requests
         // a save, we should always save regardless of whether the document
         // "thinks" it's dirty or not
-        if (stream is null)
-            DocumentJsonConverter.Write(this);
-        else
-        {
-            using StreamWriter writer = new(stream, leaveOpen: true);
-            DocumentJsonConverter.Write(this, writer);
-        }
+        using StreamWriter writer = new(stream, leaveOpen: true);
+        LevisDocumentContent content = new(_pageStyle, _styleList, _styleMap, _nextStyleId, _words);
+        DocumentJsonConverter.Write(content, writer);
         IsDirty = false;
     }
 
@@ -314,7 +323,7 @@ public class LevisDocument
 
 #endregion DOCUMENT_STYLES
 
-#region DOCUMENT_CONTENT
+#region DOCUMENT_BODY
 
     /// <summary>
     /// Gets the underlying data structure that maintains the document's words.
@@ -437,7 +446,7 @@ public class LevisDocument
         }
     }
 
-#endregion DOCUMENT_CONTENT
+#endregion DOCUMENT_BODY
 
     private void VerifyThread()
     {
