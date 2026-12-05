@@ -719,6 +719,18 @@ public class TextCanvas : Control
     {
         switch (e.Key, e.KeyModifiers)
         {
+            case (Key.Z, KeyModifiers.Control):
+                Undo();
+                Handled(e);
+                break;
+            case (Key.Z, KeyModifiers.Control | KeyModifiers.Shift):
+                Redo();
+                Handled(e);
+                break;
+            case (Key.Y, KeyModifiers.Control):
+                Redo();
+                Handled(e);
+                break;
             case (Key.X, KeyModifiers.Control):
                 Cut();
                 Handled(e);
@@ -726,54 +738,54 @@ public class TextCanvas : Control
             case (Key.C, KeyModifiers.Control):
                 Copy();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.V, KeyModifiers.Control):
                 _ = Paste();
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.A, KeyModifiers.Control):
                 SelectAll();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Home, KeyModifiers.Shift):
                 OnHome();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.End, KeyModifiers.Shift):
                 OnEnd();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.PageUp, KeyModifiers.Shift):
                 OnPageUp();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.PageDown, KeyModifiers.Shift):
                 OnPageDown();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Left, KeyModifiers.Shift):
                 MoveLeft();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Right, KeyModifiers.Shift):
                 MoveRight();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Up, KeyModifiers.Shift):
                 OnCursorMoveVertical(-1);
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Down, KeyModifiers.Shift):
                 OnCursorMoveVertical(1);
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Left, _):
                 MoveLeft();
@@ -782,43 +794,43 @@ public class TextCanvas : Control
             case (Key.Right, _):
                 MoveRight();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Up, _):
                 OnCursorMoveVertical(-1);
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Down, _):
                 OnCursorMoveVertical(1);
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Back, _):
                 OnBackspace();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Delete, _):
                 OnDelete();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Enter, _):
                 InsertText("\n");
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Tab, _):
                 InsertText("    ");
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.Home, _):
                 OnHome();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.End, _):
                 OnEnd();
                 _cursorX = null;
-                Handled(e); 
+                Handled(e);
                 break;
             case (Key.PageUp, _):
                 OnPageUp();
@@ -833,7 +845,7 @@ public class TextCanvas : Control
         }
         base.OnKeyDown(e);
     }
-    
+
     private void OnBackspace()
     {
         if (HasSelection)
@@ -1036,12 +1048,12 @@ public class TextCanvas : Control
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
     }
-    
+
     private static bool IsBlankLine(TextLine line)
     {
         return line.Length <= 1;
     }
-    
+
     private int GetCurrentLineIndex()
     {
         return TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var span)
