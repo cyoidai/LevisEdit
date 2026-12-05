@@ -93,38 +93,29 @@ public partial class DocumentEditor : UserControl
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.KeyModifiers == KeyModifiers.Control)
+        switch (e.Key, e.KeyModifiers)
         {
-            switch (e.Key)
-            {
-            case Key.Z:
-                Undo();
-                goto handled;
-            case Key.Y:
-                Redo();
-                goto handled;
-            case Key.F:
-                OpenFindPopup();
-                goto handled;
-            case Key.H:
-                OpenReplacePopup();
-                goto handled;
-            case Key.OemPlus:
-                ZoomIn();
-                goto handled;
-            case Key.OemMinus:
-                ZoomOut();
-                goto handled;
-            }
-        }
-        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) != 0)
-        {
-            switch (e.Key)
-            {
-            case Key.Z:
-                Redo();
-                goto handled;
-            }
+        case (Key.Z, KeyModifiers.Control):
+            Undo();
+            goto handled;
+        case (Key.Z, KeyModifiers.Control | KeyModifiers.Shift):
+            Redo();
+            goto handled;
+        case (Key.Y, KeyModifiers.Control):
+            Redo();
+            goto handled;
+        case (Key.F, KeyModifiers.Control):
+            OpenFindPopup();
+            goto handled;
+        case (Key.H, KeyModifiers.Control):
+            OpenReplacePopup();
+            goto handled;
+        case (Key.OemPlus, KeyModifiers.Control):
+            ZoomIn();
+            goto handled;
+        case (Key.OemMinus, KeyModifiers.Control):
+            ZoomOut();
+            goto handled;
         }
         base.OnKeyDown(e);
         return;
