@@ -25,6 +25,7 @@ public class TextCanvas : Control
     private bool _isCursorVisible = true;
     private double? _cursorX;
     private int _selectionAnchor;
+    private int _nextMatchIndex;
     private (int start, int end) SelectionRange =>
         _selectionAnchor <= _caretIndex
             ? (_selectionAnchor, _caretIndex)
@@ -32,13 +33,15 @@ public class TextCanvas : Control
     public bool HasSelection => _selectionAnchor != _caretIndex;
     private readonly IBrush _selectionBrush =
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
-    private IBrush _caretBrush => new SolidColorBrush(Utils.ToAvaloniaColor
+    private IBrush CaretBrush => new SolidColorBrush(Utils.ToAvaloniaColor
         (new LevisColor(255, 0, 0, 0, true), ActualThemeVariant));
+    private readonly IBrush _selectedMatchBrush = 
+        new SolidColorBrush(Color.FromArgb(85, 30, 50, 255));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
     private CopiedWords? _copiedWords;
-    public List<TextSpan> FoundInstances = new();
+    public FindMatchState FoundMatches { get; set; } = FindMatchState.Empty;
 
 
     public TextCanvas()
@@ -185,7 +188,7 @@ public class TextCanvas : Control
         _cachedSpacingChanges.Clear();
         var currentIndex = 0;
         var currentLineHeight = 0.0;
-        foreach (IWord word in Document.Words)
+        foreach (var word in Document.Words)
         {
             switch (word)
             {
@@ -263,7 +266,7 @@ public class TextCanvas : Control
         double currentY = 0;
         var lineStartTextIndex = 0;
         var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
-
+        _nextMatchIndex = 0;
         if (_formattedLines.Count == 0)
         {
             DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
@@ -302,6 +305,7 @@ public class TextCanvas : Control
                     context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
                 }
             }
+            DrawFindMatchesOnLine(context, line, lineStartTextIndex, lineFullEnd, currentY);
 
             var isEmpty = IsBlankLine(line);
             var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
@@ -327,6 +331,33 @@ public class TextCanvas : Control
         }
     }
 
+    private void DrawFindMatchesOnLine(DrawingContext context, TextLine line, int lineStartTextIndex, int lineFullEnd,
+        double currentY)
+    {
+        var spans = FoundMatches.Spans;
+        if (spans.Count == 0 || _nextMatchIndex >= spans.Count) return;
+        while (_nextMatchIndex < spans.Count && spans[_nextMatchIndex].EndIndex <= lineStartTextIndex) _nextMatchIndex++;
+        for (var i = _nextMatchIndex; i < spans.Count; i++)
+        {
+            var span = spans[i];
+            var spanStart = span.Index;
+            var spanEnd = span.EndIndex;
+            if (spanStart >= lineFullEnd) break;
+            var overlapStart = Math.Max(lineStartTextIndex, spanStart);
+            var overlapEnd = Math.Min(lineFullEnd, spanEnd);
+            if (overlapEnd > overlapStart)
+            {
+                var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapStart));
+                var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapEnd));
+                var width = Math.Max(rightX - leftX, 1);
+                var isActive = i == FoundMatches.ActiveIndex;
+                var brush = isActive ? _selectedMatchBrush : _selectionBrush;
+                context.FillRectangle(brush, new Rect(leftX, currentY, width, line.Height));
+            }
+            if (spanEnd <= lineFullEnd && i == _nextMatchIndex) _nextMatchIndex++;
+        }
+    }
+
     /// <summary>
     /// Draws the caret based on caretX, caretTop and caretBottom
     /// </summary>
@@ -338,7 +369,7 @@ public class TextCanvas : Control
     {
         if (!_isCursorVisible) return;
 
-        var caretPen = new Pen(_caretBrush, 2.5);
+        var caretPen = new Pen(CaretBrush, 2.5);
         var top = new Point(caretX,  caretTop);
         var bottom = new Point(caretX, caretBottom);
 
@@ -510,6 +541,7 @@ public class TextCanvas : Control
         if (caretChanged || hadSelection) UpdateSelectedStyleFromSelection();
         e.Pointer.Capture(this);
         ResetCaretBlink();
+        InvalidateVisual();
         e.Handled = true;
     }
 
@@ -538,6 +570,7 @@ public class TextCanvas : Control
         _cursorX = null;
         UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
+        InvalidateVisual();
     }
 
     /// <summary>
@@ -666,8 +699,8 @@ public class TextCanvas : Control
         _cursorX = null;
         ClearSelection();
         _lastFormatWidth = -1;
-        InvalidateMeasure();
         ResetCaretBlink();
+        InvalidateMeasure();
         return true;
     }
 
@@ -694,8 +727,8 @@ public class TextCanvas : Control
         _cursorX = null;
         ClearSelection();
         _lastFormatWidth = -1;
-        InvalidateMeasure();
         ResetCaretBlink();
+        InvalidateMeasure();
     }
 
     /// <summary>
@@ -709,6 +742,7 @@ public class TextCanvas : Control
         if(e.KeyModifiers != KeyModifiers.Shift && e is not { Key: Key.A, KeyModifiers: KeyModifiers.Control }) ClearSelection();
         UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
+        InvalidateVisual();
     }
 
     /// <summary>
@@ -1249,7 +1283,6 @@ public class TextCanvas : Control
         _isCursorVisible = true;
         _cursorBlinkTimer.Stop();
         _cursorBlinkTimer.Start();
-        InvalidateVisual();
     }
 
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)

@@ -63,7 +63,8 @@ public partial class DocumentEditor : UserControl
     private void Find(string query)
     {
         List<TextSpan> instances = Document.Search(query);
-        m_textCanvas.FoundInstances = instances;
+        FindMatchState foundMatches = new FindMatchState(instances, 1);
+        m_textCanvas.FoundMatches = foundMatches;
     }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
@@ -182,4 +183,9 @@ public partial class DocumentEditor : UserControl
         get => GetValue(PageBackgroundColorProperty);
         private set => SetValue(PageBackgroundColorProperty, value);
     }
+}
+
+public readonly record struct FindMatchState(IReadOnlyList<TextSpan> Spans, int ActiveIndex)
+{
+    public static readonly FindMatchState Empty = new(Array.Empty<TextSpan>(), -1);
 }
