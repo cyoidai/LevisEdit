@@ -393,14 +393,14 @@ public class WordList : IEnumerable<IWord>
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public IWordListEvent? Undo()
+    public (IWordListEvent?, int) Undo()
     {
         VerifyThread();
-        if(_undoStack.Count == 0) return null;
+        if(_undoStack.Count == 0) return (null, 0);
         IWordListEvent lastWordListEvent = _undoStack.Pop();
         lastWordListEvent.Undo();
         _redoStack.Push(lastWordListEvent);
-        return lastWordListEvent;
+        return (lastWordListEvent, _undoStack.Count);
     }
 
     public IWordListEvent? Redo()

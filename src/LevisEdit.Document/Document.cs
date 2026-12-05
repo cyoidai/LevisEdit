@@ -155,11 +155,16 @@ public class LevisDocument
 
     private void MarkDirty()
     {
-        if (!_isDirty)
-        {
-            _isDirty = true;
-            IsDirtyChanged?.Invoke(this, _isDirty);
-        }
+        if (_isDirty) return;
+        _isDirty = true;
+        IsDirtyChanged?.Invoke(this, _isDirty);
+    }
+
+    private void MarkClean()
+    {
+        if (!_isDirty) return;
+        _isDirty = false;
+        IsDirtyChanged?.Invoke(this, _isDirty);
     }
 
     public static StorageFormat StorageFormatByPath(string path)
@@ -365,7 +370,9 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Undo"/>
     public IWordListEvent? Undo()
     {
-        return _words.Undo();
+        var(lastEvent, undoCount) = _words.Undo();
+        if(undoCount == 0) MarkClean();
+        return lastEvent;
     }
 
     /// <inheritdoc cref="WordList.Redo"/>
