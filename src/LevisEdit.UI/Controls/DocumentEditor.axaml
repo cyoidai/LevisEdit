@@ -8,6 +8,7 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <local:StyleToolbar
             Grid.Row="0"
+            x:Name="m_styleToolbar"
             ZIndex="1"
             IsVisible="{Binding #m_root.IsToolbarVisible, Mode=TwoWay}"
             Document="{Binding #m_root.Document}"
@@ -57,8 +58,8 @@
         <local:FindPopup
             x:Name="m_findPopup"
             Grid.Row="1"
-            PlacementTarget="{Binding #m_scrollViewer}"
-            Placement="TopEdgeAlignedRight"
+            PlacementTarget="{Binding #m_styleToolbar}"
+            Placement="BottomEdgeAlignedRight"
         />
 
         <local:StatusBar

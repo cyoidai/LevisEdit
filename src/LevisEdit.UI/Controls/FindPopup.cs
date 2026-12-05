@@ -18,6 +18,8 @@ public partial class FindPopup : Popup
         = AvaloniaProperty.Register<FindPopup, string>(nameof(FindText), string.Empty);
     public static readonly StyledProperty<string> ReplaceTextProperty
         = AvaloniaProperty.Register<FindPopup, string>(nameof(ReplaceText), string.Empty);
+    public static readonly StyledProperty<bool> MatchCaseProperty
+        = AvaloniaProperty.Register<FindPopup, bool>(nameof(MatchCase), false);
     public static readonly StyledProperty<ICommand?> PreviousInstanceProperty
         = AvaloniaProperty.Register<FindPopup, ICommand?>(nameof(PreviousInstance));
     public static readonly StyledProperty<ICommand?> NextInstanceProperty
@@ -74,6 +76,12 @@ public partial class FindPopup : Popup
     {
         get => GetValue(ReplaceTextProperty);
         set => SetValue(ReplaceTextProperty, value);
+    }
+
+    public bool MatchCase
+    {
+        get => GetValue(MatchCaseProperty);
+        set => SetValue(MatchCaseProperty, value);
     }
 
     public ICommand? PreviousInstance

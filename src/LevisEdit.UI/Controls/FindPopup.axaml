@@ -9,17 +9,25 @@
         Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
         BoxShadow="0 4 6 -1 #20000000, 0 2 4 -2 #20000000"
         CornerRadius="2"
+        Margin="8"
         Padding="4"
     >
         <StackPanel Orientation="Horizontal" Spacing="4">
             <TextBox x:Name="m_findTextBox" Text="{Binding #m_root.FindText}" />
-            <Button Click="OnPreviousInstance">
+            <ToggleButton
+                ToolTip.Tip="Match case"
+                IsChecked="{Binding #m_root.MatchCase}"
+                Background="Transparent"
+            >
+                <PathIcon Data="{StaticResource mui_AbcRounded}" />
+            </ToggleButton>
+            <Button Click="OnPreviousInstance" Background="Transparent">
                 <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" />
             </Button>
-            <Button Click="OnNextInstance">
+            <Button Click="OnNextInstance" Background="Transparent">
                 <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" />
             </Button>
-            <Button Click="Close">
+            <Button Click="Close" Background="Transparent">
                 <PathIcon Data="{StaticResource mui_Close}" />
             </Button>
         </StackPanel>
