@@ -41,7 +41,7 @@ public class TextCanvas : Control
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
     private CopiedWords? _copiedWords;
-    public FindMatchState FoundMatches { get; set; } = FindMatchState.Empty;
+    private FindMatchState FoundMatches { get; set; } = FindMatchState.Empty;
 
 
     public TextCanvas()
@@ -252,6 +252,12 @@ public class TextCanvas : Control
             changeCursor++;
         }
         return maxHeight;
+    }
+    
+    public void ReceiveFoundMatches(FindMatchState foundMatches)
+    {
+        FoundMatches = foundMatches;
+        InvalidateVisual();
     }
 
     /// <summary>
