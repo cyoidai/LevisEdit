@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO.Compression;
 using System.Text.RegularExpressions;
 
 namespace LevisEdit.Document;
@@ -30,13 +31,13 @@ public class LevisDocumentContent
 /// <summary>
 /// This class is the in-memory representation of a Levis document.
 /// </summary>
-public class LevisDocument
+public class LevisDocument : IDisposable
 {
-    public const string UNTITLED_PATH = "/fake/path/Untitled.levis";
+    public const string CONTENT_PATH = "content.json";
     private readonly int _ownerThreadId;
-    private bool _isTemporary;
-    private string _path;
+    private bool _isDisposed = false;
     private bool _isDirty;
+    private Stream _sourceStream;
     private readonly WordList _words = new();
     private readonly ObservableCollection<IStyle> _styleList = new();
     private readonly Dictionary<uint, IStyle> _styleMap = new();
@@ -49,9 +50,8 @@ public class LevisDocument
     public LevisDocument(bool includeDefaultStyles = false)
     {
         _ownerThreadId = Environment.CurrentManagedThreadId;
-        _isTemporary = true;
-        _path = UNTITLED_PATH;
         _isDirty = true;
+        _sourceStream = new MemoryStream();
         RegisterHandlers();
         if (includeDefaultStyles)
             AddDefaultStyles();
@@ -60,12 +60,11 @@ public class LevisDocument
     /// <summary>
     /// Constructs a temporary levis document from its principle components.
     /// </summary>
-    internal LevisDocument(LevisDocumentContent content)
+    internal LevisDocument(Stream sourceStream, LevisDocumentContent content)
     {
         _ownerThreadId = Environment.CurrentManagedThreadId;
-        _isTemporary = true;
         _isDirty = false;
-        _path = UNTITLED_PATH;
+        _sourceStream = sourceStream;
         _pageStyle = content.PageStyle;
         _styleList = content.Styles;
         _styleMap = content.StyleMap;
@@ -112,6 +111,7 @@ public class LevisDocument
         set
         {
             VerifyThread();
+            ThrowIfDisposed();
             if (value != _isDirty)
             {
                 _isDirty = value;
@@ -121,27 +121,23 @@ public class LevisDocument
     }
 
     /// <summary>
-    /// A temporary document describes an open document with an unset path. To
-    /// mark a document no longer temporary, set a value for <see cref="Path"/>.
+    /// A temporary document is a document whose backing device is not a file on
+    /// disk.
     /// </summary>
-    public bool IsTemporary => _isTemporary;
+    public bool IsTemporary => _sourceStream is not FileStream;
 
     /// <summary>
-    /// Gets or sets the absolute path of the file on disk. If the document is
-    /// temporary, setting this value no longer marks the document temporary.
+    /// Gets the absolute path of the document on disk. To change the document's
+    /// path, call <see cref="Write(Stream)"/> and pass in a
+    /// <see cref="FileStream"/> object.
     /// </summary>
-    public string Path
+    public string? Path
     {
-        get => _path;
-        set
+        get
         {
-            VerifyThread();
-            if (value != _path)
-            {
-                _path = value;
-                _isTemporary = false;
-                PathChanged?.Invoke(this, _path);
-            }
+            if (_sourceStream is FileStream fs)
+                return fs.Name;
+            return null;
         }
     }
 
@@ -150,26 +146,40 @@ public class LevisDocument
     /// calling <see cref="System.IO.Path.GetFileName(string)"/> on
     /// <see cref="Path"/>.
     /// </summary>
-    public string FileName => System.IO.Path.GetFileName(_path);
+    public string? FileName
+    {
+        get
+        {
+            if (Path is null)
+                return null;
+            return System.IO.Path.GetFileName(Path);
+        }
+    }
 
     /// <summary>
     /// Opens a levis document from a path on disk.
     /// </summary>
     public static LevisDocument Read(string path)
     {
-        using FileStream stream = File.OpenRead(path);
-        LevisDocument document = Read(stream);
-        document.Path = path;
-        return document;
+        FileStream stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite);
+        return Read(stream);
     }
 
     /// <summary>
     /// Opens a levis document from a stream.
+    /// <para>
+    /// The resultant document will take ownership of <paramref name="stream"/>
+    /// meaning its disposal is managed by the returned document.
+    /// </para>
     /// </summary>
     public static LevisDocument Read(Stream stream)
     {
-        LevisDocumentContent content = DocumentJsonConverter.Read(stream);
-        return new LevisDocument(content);
+        ZipArchive archive = new(stream, ZipArchiveMode.Update);
+        ZipArchiveEntry entry = archive.GetEntry(CONTENT_PATH)
+            ?? throw new InvalidDataException($"Failed to read document: cannot find file \"{CONTENT_PATH}\" in archive");
+        Stream dataStream = entry.Open();
+        LevisDocumentContent data = DocumentJsonConverter.Read(dataStream);
+        return new LevisDocument(stream, data);
     }
 
     /// <summary>
@@ -181,29 +191,39 @@ public class LevisDocument
     public void Write()
     {
         VerifyThread();
-        if (_isTemporary) throw new InvalidOperationException("Cannot write to disk: document is temporary, try setting a path first");
-        // we probably don't want an IsDirty check here as if the user requests
-        // a save, we should always save regardless of whether the document
-        // "thinks" it's dirty or not
-        using FileStream stream = File.Create(_path);
-        Write(stream);
+        ThrowIfDisposed();
+        if (IsTemporary) throw new InvalidOperationException("Cannot write to disk: document is temporary");
+        Write(_sourceStream);
     }
 
     /// <summary>
-    /// Writes the current content of the document to a given stream.
+    /// Writes the current content of the document to a given stream. The
+    /// document will take ownership of the stream and will be used as the
+    /// backing device for this document moving forward. If you want to simply
+    /// copy the document to a new stream, use <see cref="WriteTo"/>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// Thrown if the document is marked temporary.
-    /// </exception>
     public void Write(Stream stream)
     {
         VerifyThread();
-        // we probably don't want an IsDirty check here as if the user requests
-        // a save, we should always save regardless of whether the document
-        // "thinks" it's dirty or not
-        using StreamWriter writer = new(stream, leaveOpen: true);
-        LevisDocumentContent content = new(_pageStyle, _styleList, _styleMap, _nextStyleId, _words);
-        DocumentJsonConverter.Write(content, writer);
+        ThrowIfDisposed();
+        WriteTo(stream);
+        _sourceStream = stream;
+        if (_sourceStream is FileStream fileStream)
+            PathChanged?.Invoke(this, fileStream.Name);
+    }
+
+    /// <summary>
+    /// Copies the document to the given stream.
+    /// </summary>
+    public void WriteTo(Stream stream)
+    {
+        VerifyThread();
+        ThrowIfDisposed();
+        using ZipArchive archive = new(stream, ZipArchiveMode.Update, leaveOpen: true);
+        ZipArchiveEntry dataEntry = archive.CreateEntry(CONTENT_PATH);
+        using Stream dataEntryStream = dataEntry.Open();
+        using StreamWriter writer = new(dataEntryStream);
+        DocumentJsonConverter.Write(new LevisDocumentContent(_pageStyle, _styleList, _styleMap, _nextStyleId, _words), writer);
         IsDirty = false;
     }
 
@@ -230,6 +250,7 @@ public class LevisDocument
     public void AddStyle(IStyle style)
     {
         VerifyThread();
+        ThrowIfDisposed();
         uint styleId = _nextStyleId++;
         style.Id = styleId;
         _styleMap.Add(style.Id, style);
@@ -250,6 +271,7 @@ public class LevisDocument
     public void RemoveStyle(IStyle style)
     {
         VerifyThread();
+        ThrowIfDisposed();
         if (!_styleMap.ContainsKey(style.Id))
             throw new ArgumentException($"Cannot remove style \"{style.Name}\": style is not managed by this document");
         style.PropertyChanged -= OnStylePropertyChanged;
@@ -352,6 +374,7 @@ public class LevisDocument
     public LevisDocument Add(IWord word)
     {
         VerifyThread();
+        ThrowIfDisposed();
         ValidateWord(word);
         _words.Add(word);
         return this;
@@ -361,6 +384,7 @@ public class LevisDocument
     public LevisDocument Insert(int index, IWord word)
     {
         VerifyThread();
+        ThrowIfDisposed();
         ValidateWord(word);
         _words.Insert(index, word.Copy(), true);
         return this;
@@ -372,6 +396,7 @@ public class LevisDocument
     public LevisDocument Remove(int index, int length)
     {
         VerifyThread();
+        ThrowIfDisposed();
         _words.Remove(index, length, true);
         return this;
     }
@@ -380,6 +405,7 @@ public class LevisDocument
     public LevisDocument Replace(int index, int length, IWord word)
     {
         VerifyThread();
+        ThrowIfDisposed();
         ValidateWord(word);
         _words.Replace(index, length, word, true);
         return this;
@@ -389,6 +415,7 @@ public class LevisDocument
     public LevisDocument ApplyStyle(int index, int length, IStyle? style)
     {
         VerifyThread();
+        ThrowIfDisposed();
         ValidateStyle(style);
         _words.ApplyStyle(index, length, style, true);
         return this;
@@ -403,12 +430,16 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Undo"/>
     public IWordListEvent? Undo()
     {
+        VerifyThread();
+        ThrowIfDisposed();
         return _words.Undo();
     }
 
     /// <inheritdoc cref="WordList.Redo"/>
     public IWordListEvent? Redo()
     {
+        VerifyThread();
+        ThrowIfDisposed();
         return _words.Redo();
     }
 
@@ -425,6 +456,8 @@ public class LevisDocument
 
     public List<TextSpan> Search(string query)
     {
+        VerifyThread();
+        ThrowIfDisposed();
         return _words.Search(query);
     }
 
@@ -432,6 +465,8 @@ public class LevisDocument
     {
         get
         {
+            VerifyThread();
+            ThrowIfDisposed();
             int words = 0;
             int index = 0;
             const int BUFFER_SIZE = 1024;
@@ -453,5 +488,17 @@ public class LevisDocument
         if (Environment.CurrentManagedThreadId != _ownerThreadId)
             throw new InvalidOperationException(
                 "This object can only be accessed from its initializing thread.");
+    }
+
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+        _sourceStream.Dispose();
+        _isDisposed = true;
     }
 }
