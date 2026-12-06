@@ -12,6 +12,8 @@ using Avalonia.Threading;
 using LevisEdit.UI.Controls.Dialogs;
 using Avalonia.Media.Imaging;
 using System.IO.Compression;
+using LevisEdit.UI.Mvvm;
+using System.ComponentModel;
 
 namespace LevisEdit.UI.Controls;
 
@@ -35,14 +37,12 @@ public class TextCanvas : Control
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
     private IBrush CaretBrush => new SolidColorBrush(Utils.ToAvaloniaColor
         (new LevisColor(255, 0, 0, 0, true), ActualThemeVariant));
-    private readonly IBrush _selectedMatchBrush = 
+    private readonly IBrush _selectedMatchBrush =
         new SolidColorBrush(Color.FromArgb(85, 30, 50, 255));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
     private CopiedWords? _copiedWords;
-    private FindMatchState FoundMatches { get; set; } = FindMatchState.Empty;
-
 
     public TextCanvas()
     {
@@ -62,6 +62,7 @@ public class TextCanvas : Control
         };
         GotFocus += (_, _) => { _isCursorVisible = true; _cursorBlinkTimer.Start(); };
         LostFocus += (_, _) => { _cursorBlinkTimer.Stop(); InvalidateVisual(); };
+        FoundMatchesProperty.Changed.AddClassHandler<TextCanvas>(OnFoundMatchesChanged);
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -253,12 +254,6 @@ public class TextCanvas : Control
         }
         return maxHeight;
     }
-    
-    public void ReceiveFoundMatches(FindMatchState foundMatches)
-    {
-        FoundMatches = foundMatches;
-        InvalidateVisual();
-    }
 
     /// <summary>
     /// Renders the text canvas, including text,
@@ -337,6 +332,12 @@ public class TextCanvas : Control
         }
     }
 
+#region FIND_AND_REPLACE
+
+    public static readonly StyledProperty<FindMatchState> FoundMatchesProperty
+        = AvaloniaProperty.Register<TextCanvas, FindMatchState>(
+            nameof(FoundMatches), coerce: CoerceFoundMatches);
+
     private void DrawFindMatchesOnLine(DrawingContext context, TextLine line, int lineStartTextIndex, int lineFullEnd,
         double currentY)
     {
@@ -356,13 +357,39 @@ public class TextCanvas : Control
                 var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapStart));
                 var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapEnd));
                 var width = Math.Max(rightX - leftX, 1);
-                var isActive = i == FoundMatches.ActiveIndex;
+                var isActive = i == FoundMatches.CurrentIndex;
                 var brush = isActive ? _selectedMatchBrush : _selectionBrush;
                 context.FillRectangle(brush, new Rect(leftX, currentY, width, line.Height));
             }
             if (spanEnd <= lineFullEnd && i == _nextMatchIndex) _nextMatchIndex++;
         }
     }
+
+    private void OnFoundMatchesPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FindMatchState.CurrentIndex))
+            InvalidateVisual();
+    }
+
+    private void OnFoundMatchesChanged(TextCanvas canvas, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is FindMatchState oldFoundMatches)
+            oldFoundMatches.PropertyChanged -= OnFoundMatchesPropertyChanged;
+        if (e.NewValue is FindMatchState newFoundMatches)
+            newFoundMatches.PropertyChanged += OnFoundMatchesPropertyChanged;
+        InvalidateVisual();
+    }
+
+    private static FindMatchState CoerceFoundMatches(AvaloniaObject @object, FindMatchState? foundMatches)
+        => foundMatches ?? new FindMatchState();
+
+    public FindMatchState FoundMatches
+    {
+        get => GetValue(FoundMatchesProperty);
+        set => SetValue(FoundMatchesProperty, value);
+    }
+
+#endregion FIND_AND_REPLACE
 
     /// <summary>
     /// Draws the caret based on caretX, caretTop and caretBottom

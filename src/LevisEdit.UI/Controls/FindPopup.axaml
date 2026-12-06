@@ -13,19 +13,25 @@
         Padding="4"
     >
         <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBox x:Name="m_findTextBox" Text="{Binding #m_root.FindText}" />
+            <TextBox
+                x:Name="m_findTextBox"
+                Width="160"
+                PlaceholderText="Find"
+                AcceptsReturn="False"
+                Text="{Binding #m_root.FindText}"
+            />
+            <TextBlock x:Name="m_results" VerticalAlignment="Center" />
             <ToggleButton
                 ToolTip.Tip="Match case"
                 IsChecked="{Binding #m_root.MatchCase}"
-                Background="Transparent"
             >
                 <PathIcon Data="{StaticResource mui_AbcRounded}" />
             </ToggleButton>
-            <Button Click="OnPreviousInstance" Background="Transparent">
-                <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" />
-            </Button>
-            <Button Click="OnNextInstance" Background="Transparent">
+            <Button Click="PreviousInstance_Click">
                 <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" />
+            </Button>
+            <Button Click="NextInstance_Click">
+                <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" />
             </Button>
             <Button Click="Close" Background="Transparent">
                 <PathIcon Data="{StaticResource mui_Close}" />

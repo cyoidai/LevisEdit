@@ -50,6 +50,7 @@
                         x:Name="m_textCanvas"
                         Document="{Binding #m_root.Document}"
                         SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
+                        FoundMatches="{Binding #m_root.FoundMatches}"
                     />
                 </Border>
             </LayoutTransformControl>
@@ -60,6 +61,9 @@
             Grid.Row="1"
             PlacementTarget="{Binding #m_styleToolbar}"
             Placement="BottomEdgeAlignedRight"
+            FindText="{Binding #m_root.FindText}"
+            ReplaceText="{Binding #m_root.ReplaceText}"
+            MatchCase="{Binding #m_root.MatchCase}"
         />
 
         <local:StatusBar
