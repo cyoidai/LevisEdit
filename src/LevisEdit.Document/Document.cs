@@ -206,7 +206,7 @@ public class LevisDocument : IDisposable
     {
         VerifyThread();
         ThrowIfDisposed();
-        WriteTo(stream);
+        WriteTo(stream, leaveOpen: true);
         _sourceStream = stream;
         if (_sourceStream is FileStream fileStream)
             PathChanged?.Invoke(this, fileStream.Name);
@@ -215,12 +215,12 @@ public class LevisDocument : IDisposable
     /// <summary>
     /// Copies the document to the given stream.
     /// </summary>
-    public void WriteTo(Stream stream)
+    public void WriteTo(Stream stream, bool leaveOpen = false)
     {
         VerifyThread();
         ThrowIfDisposed();
-        using ZipArchive archive = new(stream, ZipArchiveMode.Update, leaveOpen: true);
-        ZipArchiveEntry dataEntry = archive.CreateEntry(CONTENT_PATH);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Update, leaveOpen);
+        ZipArchiveEntry dataEntry = archive.GetEntry(CONTENT_PATH) ?? archive.CreateEntry(CONTENT_PATH);
         using Stream dataEntryStream = dataEntry.Open();
         using StreamWriter writer = new(dataEntryStream);
         DocumentJsonConverter.Write(new LevisDocumentContent(_pageStyle, _styleList, _styleMap, _nextStyleId, _words), writer);
