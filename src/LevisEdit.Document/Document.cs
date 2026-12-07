@@ -50,11 +50,16 @@ public class LevisDocument : IDisposable
     public LevisDocument(bool includeDefaultStyles = false)
     {
         _ownerThreadId = Environment.CurrentManagedThreadId;
-        _isDirty = true;
+        _isDirty = false;
         _sourceStream = new MemoryStream();
         RegisterHandlers();
         if (includeDefaultStyles)
+        {
             AddDefaultStyles();
+            // adding a style causes the document to become dirty, here
+            // we simply set it back to false again
+            _isDirty = false;
+        }
     }
 
     /// <summary>
@@ -210,6 +215,7 @@ public class LevisDocument : IDisposable
         _sourceStream = stream;
         if (_sourceStream is FileStream fileStream)
             PathChanged?.Invoke(this, fileStream.Name);
+        IsDirty = false;
     }
 
     /// <summary>
@@ -224,7 +230,6 @@ public class LevisDocument : IDisposable
         using Stream dataEntryStream = dataEntry.Open();
         using StreamWriter writer = new(dataEntryStream);
         DocumentJsonConverter.Write(new LevisDocumentContent(_pageStyle, _styleList, _styleMap, _nextStyleId, _words), writer);
-        IsDirty = false;
     }
 
 #endregion DISK_IO
