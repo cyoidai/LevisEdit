@@ -26,7 +26,7 @@ public partial class FindPopup : Popup
     public static readonly StyledProperty<bool> MatchCaseProperty
         = AvaloniaProperty.Register<FindPopup, bool>(nameof(MatchCase), false);
     public static readonly StyledProperty<FindMatchState> FindMatchStateProperty
-        = AvaloniaProperty.Register<FindPopup, FindMatchState>(nameof(FindMatchState));
+        = AvaloniaProperty.Register<FindPopup, FindMatchState>(nameof(FindMatchState), coerce: CoerceFindMatchState);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -89,6 +89,7 @@ public partial class FindPopup : Popup
             oldFoundMatches.PropertyChanged -= OnFindMatchStatePropertyChanged;
         if (args.NewValue is FindMatchState newFoundMatches)
             newFoundMatches.PropertyChanged += OnFindMatchStatePropertyChanged;
+        SetResultsHeader();
     }
 
     private void OnIsOpenChanged(FindPopup popup, AvaloniaPropertyChangedEventArgs args)
@@ -120,6 +121,9 @@ public partial class FindPopup : Popup
         get => GetValue(ReplaceTextProperty);
         set => SetValue(ReplaceTextProperty, value);
     }
+
+    private static FindMatchState CoerceFindMatchState(AvaloniaObject @object, FindMatchState state)
+        => state ?? new FindMatchState();
 
     public FindMatchState FindMatchState
     {

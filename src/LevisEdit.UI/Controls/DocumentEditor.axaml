@@ -61,9 +61,10 @@
             Grid.Row="1"
             PlacementTarget="{Binding #m_styleToolbar}"
             Placement="BottomEdgeAlignedRight"
-            FindText="{Binding #m_root.FindText}"
-            ReplaceText="{Binding #m_root.ReplaceText}"
-            MatchCase="{Binding #m_root.MatchCase}"
+            FindText="{Binding #m_root.FindText, Mode=TwoWay}"
+            ReplaceText="{Binding #m_root.ReplaceText, Mode=TwoWay}"
+            MatchCase="{Binding #m_root.MatchCase, Mode=TwoWay}"
+            FindMatchState="{Binding #m_root.FoundMatches}"
         />
 
         <local:StatusBar
