@@ -30,7 +30,7 @@ public class FindMatchState : ObservableObject
     public TextSpan? PreviousInstance()
     {
         if (IsEmpty) return null;
-        CurrentIndex = (m_currentIndex - 1) % m_spans.Count;
+        CurrentIndex = (m_currentIndex - 1 + m_spans.Count) % m_spans.Count;
         return m_spans[m_currentIndex];
     }
 
