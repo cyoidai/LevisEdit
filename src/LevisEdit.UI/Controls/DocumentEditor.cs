@@ -1,11 +1,10 @@
-using System;
-using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Media;
 using LevisEdit.Document;
+using LevisEdit.UI.Mvvm;
 
 namespace LevisEdit.UI.Controls;
 
@@ -21,7 +20,9 @@ public partial class DocumentEditor : UserControl
         SetPageBackgroundColor();
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
         m_pageBorder.PointerPressed += PageBorder_OnPointerPressed;
-        m_findPopup.GetObservable(FindPopup.FindTextProperty).Subscribe(Find);
+        SetCurrentValue(FoundMatchesProperty, new FindMatchState());
+        FindTextProperty.Changed.AddClassHandler<DocumentEditor>(OnFindTextChanged);
+        MatchCaseProperty.Changed.AddClassHandler<DocumentEditor>(OnMatchCaseChanged);
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -49,6 +50,18 @@ public partial class DocumentEditor : UserControl
     public void ZoomOut() => Zoom -= 0.25;
     public void ZoomReset() => Zoom = DEFAULT_ZOOM;
 
+#region FIND_AND_REPLACE
+
+    public static readonly StyledProperty<string> FindTextProperty
+        = AvaloniaProperty.Register<DocumentEditor, string>(nameof(FindText), string.Empty);
+    public static readonly StyledProperty<string> ReplaceTextProperty
+        = AvaloniaProperty.Register<DocumentEditor, string>(nameof(ReplaceText), string.Empty);
+    public static readonly StyledProperty<bool> MatchCaseProperty
+        = AvaloniaProperty.Register<DocumentEditor, bool>(nameof(MatchCase), false);
+    public static readonly StyledProperty<FindMatchState> FoundMatchesProperty
+        = AvaloniaProperty.Register<DocumentEditor, FindMatchState>(
+            nameof(FoundMatches), coerce: CoerceFoundMatches);
+
     public void OpenFindPopup()
     {
         m_findPopup.IsOpen = true;
@@ -60,11 +73,43 @@ public partial class DocumentEditor : UserControl
         OpenFindPopup();
     }
 
-    private void Find(string query)
+    private void Find()
     {
-        List<TextSpan> instances = Document.Search(query);
-        m_textCanvas.FoundInstances = instances;
+        List<TextSpan> instances = Document.Search(FindText, MatchCase);
+        FoundMatches = new FindMatchState(instances);
     }
+
+    private void OnFindTextChanged(DocumentEditor editor, AvaloniaPropertyChangedEventArgs args) => Find();
+    private void OnMatchCaseChanged(DocumentEditor editor, AvaloniaPropertyChangedEventArgs args) => Find();
+
+    private static FindMatchState CoerceFoundMatches(AvaloniaObject @object, FindMatchState foundMatches)
+        => foundMatches ?? new FindMatchState();
+
+    public string FindText
+    {
+        get => GetValue(FindTextProperty);
+        set => SetValue(FindTextProperty, value);
+    }
+
+    public string ReplaceText
+    {
+        get => GetValue(ReplaceTextProperty);
+        set => SetValue(ReplaceTextProperty, value);
+    }
+
+    public bool MatchCase
+    {
+        get => GetValue(MatchCaseProperty);
+        set => SetValue(MatchCaseProperty, value);
+    }
+
+    public FindMatchState FoundMatches
+    {
+        get => GetValue(FoundMatchesProperty);
+        set => SetValue(FoundMatchesProperty, value);
+    }
+
+#endregion FIND_AND_REPLACE
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e) => SetPageBackgroundColor();
     private void SetPageBackgroundColor()
@@ -92,38 +137,29 @@ public partial class DocumentEditor : UserControl
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.KeyModifiers == KeyModifiers.Control)
+        switch (e.Key, e.KeyModifiers)
         {
-            switch (e.Key)
-            {
-            case Key.Z:
-                Undo();
-                goto handled;
-            case Key.Y:
-                Redo();
-                goto handled;
-            case Key.F:
-                OpenFindPopup();
-                goto handled;
-            case Key.H:
-                OpenReplacePopup();
-                goto handled;
-            case Key.OemPlus:
-                ZoomIn();
-                goto handled;
-            case Key.OemMinus:
-                ZoomOut();
-                goto handled;
-            }
-        }
-        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) != 0)
-        {
-            switch (e.Key)
-            {
-            case Key.Z:
-                Redo();
-                goto handled;
-            }
+        case (Key.Z, KeyModifiers.Control):
+            Undo();
+            goto handled;
+        case (Key.Z, KeyModifiers.Control | KeyModifiers.Shift):
+            Redo();
+            goto handled;
+        case (Key.Y, KeyModifiers.Control):
+            Redo();
+            goto handled;
+        case (Key.F, KeyModifiers.Control):
+            OpenFindPopup();
+            goto handled;
+        case (Key.H, KeyModifiers.Control):
+            OpenReplacePopup();
+            goto handled;
+        case (Key.OemPlus, KeyModifiers.Control):
+            ZoomIn();
+            goto handled;
+        case (Key.OemMinus, KeyModifiers.Control):
+            ZoomOut();
+            goto handled;
         }
         base.OnKeyDown(e);
         return;

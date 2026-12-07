@@ -437,7 +437,9 @@ public class LevisDocument : IDisposable
     {
         VerifyThread();
         ThrowIfDisposed();
-        return _words.Undo();
+        var (lastEvent, undoCount) = _words.Undo();
+        if (undoCount == 0) IsDirty = false;
+        return lastEvent;
     }
 
     /// <inheritdoc cref="WordList.Redo"/>
@@ -459,11 +461,11 @@ public class LevisDocument : IDisposable
             throw new ArgumentException("Cannot modify this document: style was never added to this document");
     }
 
-    public List<TextSpan> Search(string query)
+    public List<TextSpan> Search(string query, bool matchCase)
     {
         VerifyThread();
         ThrowIfDisposed();
-        return _words.Search(query);
+        return _words.Search(query, matchCase);
     }
 
     public int WordCount

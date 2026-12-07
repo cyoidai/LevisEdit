@@ -36,6 +36,12 @@ public readonly struct LevisColor
         m_invertWhenDark = invertWhenDark;
     }
 
+    public LevisColor(byte a, byte r, byte g, byte b, bool invertWhenDark)
+    {
+        m_color = Color.FromArgb(a, r, g, b);
+        m_invertWhenDark = invertWhenDark;
+    }
+
     public Color Color => m_color;
     public bool InvertWhenDark => m_invertWhenDark;
     public bool IsEmpty => Color.IsEmpty;

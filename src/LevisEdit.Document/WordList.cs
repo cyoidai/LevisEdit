@@ -332,42 +332,49 @@ public class WordList : IEnumerable<IWord>
         return this;
     }
 
-    public List<TextSpan> Search(string searchString)
+    public List<TextSpan> Search(string searchString, bool matchCase)
     {
         var instances = new List<TextSpan>();
-        if (searchString.Length == 0) return new List<TextSpan>();
-        var indexInString = 0;
-        for (var i = 0; i < Length; i++)
+        if(string.IsNullOrEmpty(searchString) || Length <  searchString.Length) return instances;
+        var spanLength = searchString.Length;
+        var maxStart = Length - spanLength;
+        for (var i = 0; i < maxStart; i++)
         {
-            if (Slice(i, 1)[0] is TextWord slice)
-            {
-                if(!slice.Equals(new TextWord(searchString[indexInString].ToString(), slice.Style))) continue;
-            }
-            else
-            {
-                continue;
-            }
+            var candidateSlice = Slice(i, spanLength);
             var match = true;
-            indexInString = 1;
-            for (var j = 1; j < searchString.Length && j < Length; j++)
+            var matchedChars = 0;
+            foreach (var word in candidateSlice)
             {
-                if (Slice(i + j, 1)[0] is TextWord slice2)
-                {
-                    if(!slice2.Equals(new TextWord(searchString[indexInString].ToString(), slice.Style))) continue;
-                }
-                else
+                if (word is not TextWord textWord)
                 {
                     match = false;
                     break;
                 }
-                indexInString++;
+                for(var j = 0; j < textWord.Text.Length && matchedChars < spanLength; j++)
+                {
+                    if (!CheckMatch(textWord.Text[j], searchString[matchedChars], matchCase))
+                    {
+                        match = false;
+                        break;
+                    }
+                    matchedChars++;
+                }
+                if(!match) break;
             }
-            if(!match) continue;
-            instances.Add(new TextSpan(i, searchString.Length));
-            i += searchString.Length;
-            indexInString = 0;
+            if(!match || matchedChars < spanLength) continue;
+            instances.Add(new TextSpan(i, spanLength));
+            i += spanLength - 1;
         }
         return instances;
+    }
+
+    private bool CheckMatch(char char1, char char2, bool matchCase)
+    {
+        if (matchCase)
+        {
+            return char1 == char2;
+        }
+        return char.ToUpper(char1) == char.ToUpper(char2);
     }
 
     /// <summary>
@@ -395,14 +402,14 @@ public class WordList : IEnumerable<IWord>
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public IWordListEvent? Undo()
+    public (IWordListEvent?, int) Undo()
     {
         VerifyThread();
-        if(_undoStack.Count == 0) return null;
+        if(_undoStack.Count == 0) return (null, 0);
         IWordListEvent lastWordListEvent = _undoStack.Pop();
         lastWordListEvent.Undo();
         _redoStack.Push(lastWordListEvent);
-        return lastWordListEvent;
+        return (lastWordListEvent, _undoStack.Count);
     }
 
     public IWordListEvent? Redo()

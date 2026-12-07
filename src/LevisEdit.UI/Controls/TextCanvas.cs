@@ -12,6 +12,8 @@ using Avalonia.Threading;
 using LevisEdit.UI.Controls.Dialogs;
 using Avalonia.Media.Imaging;
 using System.IO.Compression;
+using LevisEdit.UI.Mvvm;
+using System.ComponentModel;
 
 namespace LevisEdit.UI.Controls;
 
@@ -25,6 +27,7 @@ public class TextCanvas : Control
     private bool _isCursorVisible = true;
     private double? _cursorX;
     private int _selectionAnchor;
+    private int _nextMatchIndex;
     private (int start, int end) SelectionRange =>
         _selectionAnchor <= _caretIndex
             ? (_selectionAnchor, _caretIndex)
@@ -32,12 +35,14 @@ public class TextCanvas : Control
     public bool HasSelection => _selectionAnchor != _caretIndex;
     private readonly IBrush _selectionBrush =
         new SolidColorBrush(Color.FromArgb(85, 30, 144, 255));
+    private IBrush CaretBrush => new SolidColorBrush(Utils.ToAvaloniaColor
+        (new LevisColor(255, 0, 0, 0, true), ActualThemeVariant));
+    private readonly IBrush _selectedMatchBrush =
+        new SolidColorBrush(Color.FromArgb(125, 30, 50, 255));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
     private CopiedWords? _copiedWords;
-    public List<TextSpan> FoundInstances = new();
-
 
     public TextCanvas()
     {
@@ -57,6 +62,7 @@ public class TextCanvas : Control
         };
         GotFocus += (_, _) => { _isCursorVisible = true; _cursorBlinkTimer.Start(); };
         LostFocus += (_, _) => { _cursorBlinkTimer.Stop(); InvalidateVisual(); };
+        FoundMatchesProperty.Changed.AddClassHandler<TextCanvas>(OnFoundMatchesChanged);
     }
 
     public static readonly StyledProperty<LevisDocument> DocumentProperty
@@ -67,6 +73,7 @@ public class TextCanvas : Control
         = AvaloniaProperty.Register<TextCanvas, IStyle?>(
             nameof(SelectedStyle));
 
+    #region RENDER_PIPELINE
     /// <summary>
     /// Formats lines of text with TextLines created from
     /// TextSource, is responsible for line spacing.
@@ -147,6 +154,12 @@ public class TextCanvas : Control
         InvalidateVisual();
     }
 
+    /// <summary>
+    /// Creates paragraph properties for a given line
+    /// </summary>
+    /// <param name="height">The max height for this line</param>
+    /// <param name="alignment">The alignment of this line</param>
+    /// <returns></returns>
     private static GenericTextParagraphProperties CreateParagraphProperties(double height, Document.TextAlignment alignment)
     {
         return new GenericTextParagraphProperties(
@@ -163,6 +176,13 @@ public class TextCanvas : Control
         );
     }
 
+    /// <summary>
+    /// Finds the indices where two styles with different
+    /// Line spacings meet
+    /// </summary>
+    /// <param name="defaultSpacing"></param>
+    /// <returns>A list of spacing changes for caching</returns>
+    /// <exception cref="NotImplementedException"></exception>
     private List<int> FindSpacingChanges(double defaultSpacing)
     {
         if (!_dirtySpacing) return _cachedSpacingChanges;
@@ -170,15 +190,41 @@ public class TextCanvas : Control
         _cachedSpacingChanges.Clear();
         var currentIndex = 0;
         var currentLineHeight = 0.0;
-        foreach (TextWord word in Document.Words)
+        foreach (var word in Document.Words)
         {
-            var newLineHeight = word.Style is { } style
-                ? style.LineSpacing * style.FontSize
-                : defaultSpacing * 12.0;
-            if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
+            switch (word)
             {
-                _cachedSpacingChanges.Add(currentIndex);
-                currentLineHeight = newLineHeight;
+                case TextWord textWord:
+                {
+                    var newLineHeight = textWord.Style is { } style
+                        ? style.LineSpacing * style.FontSize
+                        : defaultSpacing * 12.0;
+                    if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
+                    {
+                        _cachedSpacingChanges.Add(currentIndex);
+                        currentLineHeight = newLineHeight;
+                    }
+                    break;
+                }
+                case ImageWord imageWord:
+                {
+                    var newLineHeight = imageWord.Style is { } style
+                        ? style.Height
+                        : defaultSpacing * 1.0;
+                    if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
+                    {
+                        _cachedSpacingChanges.Add(currentIndex);
+                        currentLineHeight = newLineHeight;
+                    }
+                    break;
+                }
+                case TemporaryImageWord temporaryImageWord:
+                {
+                    _cachedSpacingChanges.Add(currentIndex);
+                    break;
+                }
+                default:
+                    throw new NotImplementedException();
             }
 
             currentIndex += word.Length;
@@ -210,6 +256,11 @@ public class TextCanvas : Control
         return maxHeight;
     }
 
+    /// <summary>
+    /// Renders the text canvas, including text,
+    /// selection boxes and the caret.
+    /// </summary>
+    /// <param name="context">Context for drawing</param>
     public override void Render(DrawingContext context)
     {
         context.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, Bounds.Height));
@@ -217,7 +268,7 @@ public class TextCanvas : Control
         double currentY = 0;
         var lineStartTextIndex = 0;
         var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
-
+        _nextMatchIndex = 0;
         if (_formattedLines.Count == 0)
         {
             DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
@@ -256,6 +307,7 @@ public class TextCanvas : Control
                     context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
                 }
             }
+            DrawFindMatchesOnLine(context, line, lineStartTextIndex, lineFullEnd, currentY);
 
             var isEmpty = IsBlankLine(line);
             var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
@@ -281,17 +333,109 @@ public class TextCanvas : Control
         }
     }
 
+#region FIND_AND_REPLACE
+
+    public static readonly StyledProperty<FindMatchState> FoundMatchesProperty
+        = AvaloniaProperty.Register<TextCanvas, FindMatchState>(
+            nameof(FoundMatches), coerce: CoerceFoundMatches);
+
+    /// <summary>
+    /// Draw matches onto a line
+    /// </summary>
+    /// <param name="context">The drawing context that is drawn to</param>
+    /// <param name="line">The line we're checking for a match in</param>
+    /// <param name="lineStartTextIndex">Start of text on this line</param>
+    /// <param name="lineFullEnd">End of line including whitespace</param>
+    /// <param name="currentY">Y position used to draw match highlight</param>
+    private void DrawFindMatchesOnLine(DrawingContext context, TextLine line, int lineStartTextIndex, int lineFullEnd,
+        double currentY)
+    {
+        var spans = FoundMatches.Spans;
+        if (spans.Count == 0 || _nextMatchIndex >= spans.Count) return;
+        while (_nextMatchIndex < spans.Count && spans[_nextMatchIndex].EndIndex <= lineStartTextIndex) _nextMatchIndex++;
+        for (var i = _nextMatchIndex; i < spans.Count; i++)
+        {
+            var span = spans[i];
+            var spanStart = span.Index;
+            var spanEnd = span.EndIndex;
+            if (spanStart >= lineFullEnd) break;
+            var overlapStart = Math.Max(lineStartTextIndex, spanStart);
+            var overlapEnd = Math.Min(lineFullEnd, spanEnd);
+            if (overlapEnd > overlapStart)
+            {
+                var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapStart));
+                var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapEnd));
+                var width = Math.Max(rightX - leftX, 1);
+                var isActive = i == FoundMatches.CurrentIndex;
+                var brush = isActive ? _selectedMatchBrush : _selectionBrush;
+                context.FillRectangle(brush, new Rect(leftX, currentY, width, line.Height));
+            }
+            if (spanEnd <= lineFullEnd && i == _nextMatchIndex) _nextMatchIndex++;
+        }
+    }
+
+    private void OnFoundMatchesPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FindMatchState.CurrentIndex))
+            InvalidateVisual();
+    }
+
+    private void OnFoundMatchesChanged(TextCanvas canvas, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is FindMatchState oldFoundMatches)
+            oldFoundMatches.PropertyChanged -= OnFoundMatchesPropertyChanged;
+        if (e.NewValue is FindMatchState newFoundMatches)
+            newFoundMatches.PropertyChanged += OnFoundMatchesPropertyChanged;
+        InvalidateVisual();
+    }
+
+    private static FindMatchState CoerceFoundMatches(AvaloniaObject @object, FindMatchState? foundMatches)
+        => foundMatches ?? new FindMatchState();
+
+    public FindMatchState FoundMatches
+    {
+        get => GetValue(FoundMatchesProperty);
+        set => SetValue(FoundMatchesProperty, value);
+    }
+
+#endregion FIND_AND_REPLACE
+
+    /// <summary>
+    /// Draws the caret based on caretX, caretTop and caretBottom
+    /// </summary>
+    /// <param name="context">Drawing context to draw the caret on</param>
+    /// <param name="caretX">X coordinate for the caret</param>
+    /// <param name="caretTop">Top Y coordinate of the caret</param>
+    /// <param name="caretBottom">Bottom Y coordinate of the caret</param>
     private void DrawCursor(DrawingContext context, double caretX,  double caretTop, double caretBottom)
     {
         if (!_isCursorVisible) return;
 
-        var caretPen = new Pen(Brushes.Blue, 2.5);
+        var caretPen = new Pen(CaretBrush, 2.5);
         var top = new Point(caretX,  caretTop);
         var bottom = new Point(caretX, caretBottom);
 
         context.DrawLine(caretPen, top, bottom);
     }
 
+    /// <summary>
+    /// This is called as an essential part of the Rendering process.
+    /// To keep things efficient, so we aren't formatting unchanged
+    /// text every time we render the cursor, we use this method.
+    /// When we just want to render the cursor, we call
+    /// InvalidateVisual();
+    /// But if we want to format and render changed text, we do:
+    /// _lastFormatWidth = -1;
+    /// InvalidateMeasure();
+    /// InvalidateVisual();
+    ///
+    /// This method is called by InvalidateMeasure, and as we can see
+    /// If our measure is negative, we get a new formatWidth, and use
+    /// that value to format our lines again. This is the only pipeline
+    /// where text is reformatted.
+    /// </summary>
+    /// <param name="availableSize"></param>
+    /// <returns></returns>
     protected override Size MeasureOverride(Size availableSize)
     {
         var formatWidth = availableSize.Width;
@@ -314,12 +458,26 @@ public class TextCanvas : Control
 
         return new Size(availableSize.Width, totalHeight);
     }
+    
+    #endregion RENDER_PIPELINE
 
+    #region POINTER_HANDLERS
+    /// <summary>
+    /// Receives a pointer press from off the canvas
+    /// Specifically for our implementation, the page itself.
+    /// That pointer press is passed into the internal method.
+    /// </summary>
+    /// <param name="e">The received pointer press.</param>
     public void ReceivePointer(PointerPressedEventArgs e)
     {
         OnPointerPressed(e);
     }
 
+    /// <summary>
+    /// Gets the hit index for a given pointer press
+    /// </summary>
+    /// <param name="mousePosition">The mouse position of a pointer press</param>
+    /// <returns></returns>
     private int HitTestDocumentIndex(Point mousePosition)
     {
         var docY = mousePosition.Y;
@@ -368,6 +526,11 @@ public class TextCanvas : Control
         }
     }
 
+    /// <summary>
+    /// Receives and handles pointer press events
+    /// Specifically, caret movement and selection dragging
+    /// </summary>
+    /// <param name="e">Pointer pressed event</param>
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -423,19 +586,23 @@ public class TextCanvas : Control
         if (caretChanged || hadSelection) UpdateSelectedStyleFromSelection();
         e.Pointer.Capture(this);
         ResetCaretBlink();
+        InvalidateVisual();
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Gets the total height for all formatted lines
+    /// </summary>
+    /// <returns>Total height of all lines</returns>
     private double GetTotalFormattedHeight()
     {
-        var height = 0.0;
-        foreach (var line in _formattedLines)
-        {
-            height += line.Height;
-        }
-        return  height;
+        return _formattedLines.Sum(line => line.Height);
     }
 
+    /// <summary>
+    /// Tracks a pointer when dragged.
+    /// </summary>
+    /// <param name="e">Pointer event</param>
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
@@ -448,8 +615,13 @@ public class TextCanvas : Control
         _cursorX = null;
         UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
+        InvalidateVisual();
     }
 
+    /// <summary>
+    /// Handles when a pointer drag is completed
+    /// </summary>
+    /// <param name="e">Pointer release event</param>
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
@@ -457,55 +629,15 @@ public class TextCanvas : Control
         e.Pointer.Capture(null);
         e.Handled = true;
     }
+    
+    #endregion POINTER_HANDLERS
 
-    private void ClearSelection()
-    {
-        _selectionAnchor = _caretIndex;
-    }
-
-    private void UpdateSelectedStyleFromSelection()
-    {
-        IStyle? style;
-        if (HasSelection)
-        {
-            style = GetSelectionStyle();
-        }
-        else
-        {
-            if (Document.IsEmpty) return;
-            var probe = Math.Min(_caretIndex, Document.Length);
-            if (probe == Document.Length || (probe > 0 && (_preferEndOfLine || !IsLineBreakAt(probe - 1))))
-                probe = Math.Max(0, probe - 1);
-            var slice = Document.Slice(probe, 1);
-            if (slice.Count == 0) return;
-            style = slice[0].Style;
-        }
-
-        _isUpdatingSelectedStyle = true;
-        try
-        {
-            SelectedStyle = style;
-        }
-        finally
-        {
-            _isUpdatingSelectedStyle = false;
-        }
-    }
-
-    private bool IsLineBreakAt(int index)
-        => Document.Slice(index, 1) is [TextWord { Text: "\n" }];
-
-    private IStyle? GetSelectionStyle()
-    {
-        var (start, end) = SelectionRange;
-        var styles = Document.Slice(start, end - start)
-            .Select(word => word.Style)
-            .Distinct()
-            .Take(2)
-            .ToList();
-        return styles.Count == 1 ? styles[0] : null;
-    }
-
+    #region TEXT_INPUT
+    /// <summary>
+    /// Handles text inserted via typing on the keyboard
+    /// Acts as a fallthrough for OnKeyDown()
+    /// </summary>
+    /// <param name="e">Text Input event</param>
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
@@ -514,6 +646,12 @@ public class TextCanvas : Control
             e.Handled = true;
     }
 
+    /// <summary>
+    /// The method actually responsible for inserting text
+    /// Into the document
+    /// </summary>
+    /// <param name="text">Text to be inserted</param>
+    /// <returns></returns>
     private bool InsertText(string text)
     {
         var style = SelectedStyle;
@@ -548,8 +686,8 @@ public class TextCanvas : Control
         _cursorX = null;
         ClearSelection();
         _lastFormatWidth = -1;
-        InvalidateMeasure();
         ResetCaretBlink();
+        InvalidateMeasure();
         return true;
     }
 
@@ -576,128 +714,160 @@ public class TextCanvas : Control
         _cursorX = null;
         ClearSelection();
         _lastFormatWidth = -1;
-        InvalidateMeasure();
         ResetCaretBlink();
+        InvalidateMeasure();
+    }
+    #endregion TEXT_INPUT
+
+    #region USER_INPUT_HANDLERS
+    
+    /// <summary>
+    /// Helper for OnKeyDown.
+    /// Bundles common actions into one method
+    /// </summary>
+    /// <param name="e">Key down event</param>
+    private void Handled(KeyEventArgs e)
+    {
+        e.Handled = true;
+        if(e.KeyModifiers != KeyModifiers.Shift && e is not { Key: Key.A, KeyModifiers: KeyModifiers.Control }) ClearSelection();
+        UpdateSelectedStyleFromSelection();
+        ResetCaretBlink();
+        InvalidateVisual();
     }
 
-
+    /// <summary>
+    /// Handles Key inputs, like document navigation and commands
+    /// </summary>
+    /// <param name="e">Key down event</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.KeyModifiers == KeyModifiers.Control)
+        switch (e.Key, e.KeyModifiers)
         {
-            switch (e.Key)
-            {
-            case Key.X:
+            case (Key.Z, KeyModifiers.Control):
+                Undo();
+                Handled(e);
+                break;
+            case (Key.Z, KeyModifiers.Control | KeyModifiers.Shift):
+                Redo();
+                Handled(e);
+                break;
+            case (Key.Y, KeyModifiers.Control):
+                Redo();
+                Handled(e);
+                break;
+            case (Key.X, KeyModifiers.Control):
                 Cut();
-                goto handled;
-            case Key.C:
+                Handled(e);
+                break;
+            case (Key.C, KeyModifiers.Control):
                 Copy();
                 _cursorX = null;
-                goto handled;
-            case Key.V:
+                Handled(e);
+                break;
+            case (Key.V, KeyModifiers.Control):
                 _ = Paste();
-                goto handled;
-            case Key.A:
+                Handled(e);
+                break;
+            case (Key.A, KeyModifiers.Control):
                 SelectAll();
                 _cursorX = null;
-                goto handled;
-            }
-        }
-        //Refactor to just make it so ClearSelection gets called if !shift
-        if (e.KeyModifiers == KeyModifiers.Shift)
-        {
-            switch (e.Key)
-            {
-                case Key.Home:
-                    OnHome(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.End:
-                    OnEnd(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.PageUp:
-                    MoveToPreviousParagraph(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.PageDown:
-                    MoveToNextParagraph(true);
-                    _cursorX = null;
-                    goto handled;
-                case Key.Left:
-                    MoveLeft();
-                    UpdateSelectedStyleFromSelection();
-                    _cursorX = null;
-                    goto handled;
-                case Key.Right:
-                    MoveRight();
-                    UpdateSelectedStyleFromSelection();
-                    _cursorX = null;
-                    goto handled;
-                case Key.Up:
-                    OnCursorMoveVertical(-1, true);
-                    goto handled;
-                case Key.Down:
-                    OnCursorMoveVertical(1, true);
-                    goto  handled;
-            }
-        }
-        switch (e.Key)
-        {
-            case Key.Left:
-                MoveLeft();
-                ClearSelection();
-                UpdateSelectedStyleFromSelection();
-                _cursorX = null;
-                goto handled;
-            case Key.Right:
-                MoveRight();
-                ClearSelection();
-                UpdateSelectedStyleFromSelection();
-                _cursorX = null;
-                goto handled;
-            case Key.Up:
-                OnCursorMoveVertical(-1);
-                goto handled;
-            case Key.Down:
-                OnCursorMoveVertical(1);
-                goto  handled;
-            case Key.Back:
-                OnBackspace();
-                _cursorX = null;
-                goto handled;
-            case Key.Delete:
-                OnDelete();
-                _cursorX = null;
-                goto handled;
-            case Key.Enter:
-                InsertText("\n");
-                goto handled;
-            case Key.Tab:
-                InsertText("    ");
-                goto handled;
-            case Key.Home:
+                Handled(e);
+                break;
+            case (Key.Home, KeyModifiers.Shift):
                 OnHome();
                 _cursorX = null;
-                goto handled;
-            case Key.End:
+                Handled(e);
+                break;
+            case (Key.End, KeyModifiers.Shift):
                 OnEnd();
                 _cursorX = null;
-                goto handled;
-            case Key.PageUp:
-                MoveToPreviousParagraph();
+                Handled(e);
+                break;
+            case (Key.PageUp, KeyModifiers.Shift):
+                OnPageUp();
                 _cursorX = null;
-                goto handled;
-            case Key.PageDown:
-                MoveToNextParagraph();
+                Handled(e);
+                break;
+            case (Key.PageDown, KeyModifiers.Shift):
+                OnPageDown();
                 _cursorX = null;
-                goto handled;
+                Handled(e);
+                break;
+            case (Key.Left, KeyModifiers.Shift):
+                MoveLeft();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.Right, KeyModifiers.Shift):
+                MoveRight();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.Up, KeyModifiers.Shift):
+                OnCursorMoveVertical(-1);
+                Handled(e);
+                break;
+            case (Key.Down, KeyModifiers.Shift):
+                OnCursorMoveVertical(1);
+                Handled(e);
+                break;
+            case (Key.Left, _):
+                MoveLeft();
+                _cursorX = null;
+                Handled(e); break;
+            case (Key.Right, _):
+                MoveRight();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.Up, _):
+                OnCursorMoveVertical(-1);
+                Handled(e);
+                break;
+            case (Key.Down, _):
+                OnCursorMoveVertical(1);
+                Handled(e);
+                break;
+            case (Key.Back, _):
+                OnBackspace();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.Delete, _):
+                OnDelete();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.Enter, _):
+                InsertText("\n");
+                Handled(e);
+                break;
+            case (Key.Tab, _):
+                InsertText("    ");
+                Handled(e);
+                break;
+            case (Key.Home, _):
+                OnHome();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.End, _):
+                OnEnd();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.PageUp, _):
+                OnPageUp();
+                _cursorX = null;
+                Handled(e);
+                break;
+            case (Key.PageDown, _):
+                OnPageDown();
+                _cursorX = null;
+                Handled(e);
+                break;
         }
         base.OnKeyDown(e);
-        return;
-    handled:
-        e.Handled = true;
-        ResetCaretBlink();
     }
 
     private void OnBackspace()
@@ -707,15 +877,11 @@ public class TextCanvas : Control
             var (start, end) = SelectionRange;
             Document.Remove(start, end - start);
             _caretIndex = start;
-            ClearSelection();
-            UpdateSelectedStyleFromSelection();
         }
         else if (_caretIndex > 0)
         {
             Document.Remove(_caretIndex - 1);
             --_caretIndex;
-            ClearSelection();
-            UpdateSelectedStyleFromSelection();
         }
         _dirtySpacing = true;
         _preferEndOfLine = false;
@@ -728,13 +894,10 @@ public class TextCanvas : Control
             var (start, end) = SelectionRange;
             Document.Remove(start, end - start);
             _caretIndex = start;
-            ClearSelection();
-            UpdateSelectedStyleFromSelection();
         }
         else if (_caretIndex < Document.Length)
         {
             Document.Remove(_caretIndex);
-            ClearSelection();
         }
         _dirtySpacing = true;
         _preferEndOfLine = false;
@@ -806,7 +969,7 @@ public class TextCanvas : Control
         }
     }
 
-    private void OnCursorMoveVertical(int direction, bool shiftPressed = false) // 1 for down, -1 for up
+    private void OnCursorMoveVertical(int direction) // 1 for down, -1 for up
     {
         if (_formattedLines.Count == 0) return;
         if (!TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var currentSpan)) return;
@@ -830,11 +993,9 @@ public class TextCanvas : Control
                            !isEmptyTargetLine &&
                            targetLine.NewLineLength == 0 &&
                            _caretIndex == maxLineIndex;
-        if (!shiftPressed) ClearSelection();
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void OnHome(bool shiftPressed = false)
+    private void OnHome()
     {
         if (_formattedLines.Count == 0)
             return;
@@ -843,12 +1004,10 @@ public class TextCanvas : Control
             return;
 
         _caretIndex = span.Start;
-        if (!shiftPressed) ClearSelection();
         _preferEndOfLine = false;
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void OnEnd(bool shiftPressed = false)
+    private void OnEnd()
     {
         if (_formattedLines.Count == 0)
             return;
@@ -859,12 +1018,10 @@ public class TextCanvas : Control
         var isLastLine = span.Index == _formattedLines.Count - 1;
 
         _caretIndex = span.TextEnd;
-        if(!shiftPressed) ClearSelection();
         _preferEndOfLine = !isLastLine && !IsBlankLine(span.Line) && span.Line.NewLineLength == 0;
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void MoveToNextParagraph(bool shiftPressed = false)
+    private void OnPageDown()
     {
         if (_formattedLines.Count == 0) return;
 
@@ -872,8 +1029,6 @@ public class TextCanvas : Control
         if (currentLineIndex == _formattedLines.Count - 1)
         {
             _caretIndex = Document.Length;
-            if(!shiftPressed) ClearSelection();
-            UpdateSelectedStyleFromSelection();
             return;
         }
         var targetLineIndex = _formattedLines.Count - 1;
@@ -890,11 +1045,9 @@ public class TextCanvas : Control
             }
         }
         _caretIndex = GetIndexInLine(targetLineIndex, 0);
-        if(!shiftPressed) ClearSelection();
-        UpdateSelectedStyleFromSelection();
     }
 
-    private void MoveToPreviousParagraph(bool shiftPressed = false)
+    private void OnPageUp()
     {
         if (_formattedLines.Count == 0) return;
 
@@ -902,8 +1055,6 @@ public class TextCanvas : Control
         if (currentLineIndex == 0)
         {
             _caretIndex = 0;
-            if(!shiftPressed) ClearSelection();
-            UpdateSelectedStyleFromSelection();
             return;
         }
         var targetLineIndex = 0;
@@ -920,92 +1071,14 @@ public class TextCanvas : Control
             }
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
-        if(!shiftPressed) ClearSelection();
-        UpdateSelectedStyleFromSelection();
     }
-
-    private static bool IsBlankLine(TextLine line)
-    {
-        return line.Length <= 1;
-    }
-
-    private int GetCurrentLineIndex()
-    {
-        return TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var span)
-            ? span.Index
-            : 0;
-    }
-
-    private readonly record struct LineSpan(
-        int Index,
-        TextLine Line,
-        int Start,
-        int TextEnd,
-        int FullEnd);
-
-    private bool TryGetLineForIndex(int characterIndex, bool preferEndOfLine, out LineSpan span)
-    {
-        var lineStart = 0;
-        for (var i = 0; i < _formattedLines.Count; i++)
-        {
-            var line = _formattedLines[i];
-            var lineTextEnd = lineStart + line.Length;
-            var lineFullEnd = lineTextEnd + line.NewLineLength;
-            var isLastLine = i == _formattedLines.Count - 1;
-
-            var isSoftWrappedEnd = !isLastLine && line.NewLineLength == 0 && characterIndex == lineTextEnd;
-            var matches = isLastLine
-                ? (characterIndex >= lineStart && characterIndex <= lineFullEnd)
-                : (preferEndOfLine && isSoftWrappedEnd) ||
-                  (characterIndex >= lineStart && characterIndex < lineFullEnd);
-
-            if (matches)
-            {
-                span = new LineSpan(i, line, lineStart, lineTextEnd, lineFullEnd);
-                return true;
-            }
-
-            lineStart = lineFullEnd;
-        }
-
-        span = default;
-        return false;
-    }
-
-    private LineSpan GetLineSpan(int lineIndex)
-    {
-        var lineStart = 0;
-        for (var i = 0; i < lineIndex; i++)
-        {
-            var prior = _formattedLines[i];
-            lineStart += prior.Length + prior.NewLineLength;
-        }
-
-        var line = _formattedLines[lineIndex];
-        var textEnd = lineStart + line.Length;
-        var fullEnd = textEnd + line.NewLineLength;
-
-        return new LineSpan(lineIndex, line, lineStart, textEnd, fullEnd);
-    }
-
-    private int GetIndexInLine(int targetLineIndex, int position)
-    {
-        var currentIndex = 0;
-        for (var i = 0; i < targetLineIndex; i++)
-        {
-            currentIndex += _formattedLines[i].Length + _formattedLines[i].NewLineLength;
-        }
-
-        return currentIndex + position;
-    }
-
+    
     public void Cut()
     {
         if (!HasSelection) return;
         Copy();
         OnBackspace();
         _cursorX = null;
-        ResetCaretBlink();
     }
 
     public void Copy()
@@ -1037,7 +1110,6 @@ public class TextCanvas : Control
             if (GetCopiedWords(text) is { } words)
             {
                 InsertWords(words);
-                UpdateSelectedStyleFromSelection();
             }
             else
                 InsertText(text);
@@ -1056,6 +1128,9 @@ public class TextCanvas : Control
         }
     }
 
+    /// <summary>
+    /// Undoes a previous action on the document
+    /// </summary>
     public void Undo()
     {
         var lastEvent = Document.Undo();
@@ -1063,6 +1138,9 @@ public class TextCanvas : Control
         UndoRedoCursorReset(lastEvent, EditAction.Undo);
     }
 
+    /// <summary>
+    /// Redoes a previously undone action on the document
+    /// </summary>
     public void Redo()
     {
         var lastEvent = Document.Redo();
@@ -1070,6 +1148,11 @@ public class TextCanvas : Control
         UndoRedoCursorReset(lastEvent, EditAction.Redo);
     }
 
+    /// <summary>
+    /// Handles setting the cursor for undo/redo events
+    /// </summary>
+    /// <param name="lastEvent">The event that was just undone/redone</param>
+    /// <param name="action">Enum of Undo or Redo</param>
     private void UndoRedoCursorReset(IWordListEvent lastEvent, EditAction action)
     {
         var targetIndex = lastEvent.Index + lastEvent.GetCaretOffset(action);
@@ -1099,18 +1182,176 @@ public class TextCanvas : Control
         _selectionAnchor = 0;
         _caretIndex = Document.Length;
         _preferEndOfLine = false;
-        UpdateSelectedStyleFromSelection();
-        InvalidateVisual();
+    }
+    #endregion USER_INPUT_HANDLERS
+    
+    #region HELPERS
+    private static bool IsBlankLine(TextLine line)
+    {
+        return line.Length <= 1;
     }
 
+    private int GetCurrentLineIndex()
+    {
+        return TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var span)
+            ? span.Index
+            : 0;
+    }
+
+    private readonly record struct LineSpan(
+        int Index,
+        TextLine Line,
+        int Start,
+        int TextEnd,
+        int FullEnd);
+
+    /// <summary>
+    /// Attempts to find what line a given index is on
+    /// </summary>
+    /// <param name="characterIndex">A given character index</param>
+    /// <param name="preferEndOfLine">Whether the caret wants to be on the end of a line or beginning of the next</param>
+    /// <param name="span">A LineSpan for the line the character index is on</param>
+    /// <returns></returns>
+    private bool TryGetLineForIndex(int characterIndex, bool preferEndOfLine, out LineSpan span)
+    {
+        var lineStart = 0;
+        for (var i = 0; i < _formattedLines.Count; i++)
+        {
+            var line = _formattedLines[i];
+            var lineTextEnd = lineStart + line.Length;
+            var lineFullEnd = lineTextEnd + line.NewLineLength;
+            var isLastLine = i == _formattedLines.Count - 1;
+
+            var isSoftWrappedEnd = !isLastLine && line.NewLineLength == 0 && characterIndex == lineTextEnd;
+            var matches = isLastLine
+                ? (characterIndex >= lineStart && characterIndex <= lineFullEnd)
+                : (preferEndOfLine && isSoftWrappedEnd) ||
+                  (characterIndex >= lineStart && characterIndex < lineFullEnd);
+
+            if (matches)
+            {
+                span = new LineSpan(i, line, lineStart, lineTextEnd, lineFullEnd);
+                return true;
+            }
+
+            lineStart = lineFullEnd;
+        }
+
+        span = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Converts a line in _formattedLines into a LineSpan struct
+    /// </summary>
+    /// <param name="lineIndex">The index of a line we want to convert</param>
+    /// <returns>A LineSpan version of the line at _formattedLines(lineIndex)</returns>
+    private LineSpan GetLineSpan(int lineIndex)
+    {
+        var lineStart = 0;
+        for (var i = 0; i < lineIndex; i++)
+        {
+            var prior = _formattedLines[i];
+            lineStart += prior.Length + prior.NewLineLength;
+        }
+
+        var line = _formattedLines[lineIndex];
+        var textEnd = lineStart + line.Length;
+        var fullEnd = textEnd + line.NewLineLength;
+
+        return new LineSpan(lineIndex, line, lineStart, textEnd, fullEnd);
+    }
+
+    /// <summary>
+    /// Gets the overall index of a given character position in a line
+    /// </summary>
+    /// <param name="targetLineIndex">Index of the line we want an index within</param>
+    /// <param name="position">Position of the character in the line</param>
+    /// <returns>Overall document index of position</returns>
+    private int GetIndexInLine(int targetLineIndex, int position)
+    {
+        var currentIndex = 0;
+        for (var i = 0; i < targetLineIndex; i++)
+        {
+            currentIndex += _formattedLines[i].Length + _formattedLines[i].NewLineLength;
+        }
+
+        return currentIndex + position;
+    }
+    
+    /// <summary>
+    /// Resets the blink timer for the caret
+    /// </summary>
     private void ResetCaretBlink()
     {
         _isCursorVisible = true;
         _cursorBlinkTimer.Stop();
         _cursorBlinkTimer.Start();
-        InvalidateVisual();
+    }
+    
+    /// <summary>
+    /// Clears selection by setting the selection anchor
+    /// To the caret index, which makes our selection range 0
+    /// </summary>
+    private void ClearSelection()
+    {
+        _selectionAnchor = _caretIndex;
     }
 
+    /// <summary>
+    /// Changes the SelectedStyle property to the style
+    /// at the carets current position
+    /// </summary>
+    private void UpdateSelectedStyleFromSelection()
+    {
+        IStyle? style;
+        if (HasSelection)
+        {
+            style = GetSelectionStyle();
+        }
+        else
+        {
+            if (Document.IsEmpty) return;
+            var probe = Math.Min(_caretIndex, Document.Length);
+            if (probe == Document.Length || (probe > 0 && (_preferEndOfLine || !IsLineBreakAt(probe - 1))))
+                probe = Math.Max(0, probe - 1);
+            var slice = Document.Slice(probe, 1);
+            if (slice.Count == 0) return;
+            style = slice[0].Style;
+        }
+
+        _isUpdatingSelectedStyle = true;
+        try
+        {
+            SelectedStyle = style;
+        }
+        finally
+        {
+            _isUpdatingSelectedStyle = false;
+        }
+    }
+
+    /// <summary>
+    /// Determines if a given index is a line break
+    /// </summary>
+    /// <param name="index">Index to be checked</param>
+    /// <returns></returns>
+    private bool IsLineBreakAt(int index)
+        => Document.Slice(index, 1) is [TextWord { Text: "\n" }];
+
+    private IStyle? GetSelectionStyle()
+    {
+        var (start, end) = SelectionRange;
+        var styles = Document.Slice(start, end - start)
+            .Select(word => word.Style)
+            .Distinct()
+            .Take(2)
+            .ToList();
+        return styles.Count == 1 ? styles[0] : null;
+    }
+    #endregion HELPERS
+
+    #region SUBSCRIPTION_HANDLERS
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)
         => document ?? new LevisDocument();
 
@@ -1195,6 +1436,7 @@ public class TextCanvas : Control
         InvalidateMeasure();
         InvalidateVisual();
     }
+    #endregion SUBSCRIPTION_HANDLERS
 
     public LevisDocument Document
     {
@@ -1208,6 +1450,10 @@ public class TextCanvas : Control
         set => SetValue(SelectedStyleProperty, value);
     }
 
+    /// <summary>
+    /// Currently not used.
+    /// This method will get the scroll offset if necessary
+    /// </summary>
     private double VerticalScrollOffset
     {
         get

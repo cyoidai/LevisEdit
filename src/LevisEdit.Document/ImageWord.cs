@@ -22,6 +22,8 @@ public class ImageWord : BaseWord<ImageStyle>
         set => _imagePath = value;
     }
 
+    public override int Length => string.IsNullOrEmpty(_imagePath) ? 0 : 1;
+
     public override IWord Slice(int start)
     {
         return new ImageWord(_imagePath, _style);
@@ -46,7 +48,7 @@ public class TemporaryImageWord : BaseWord<ImageStyle>
     {}
     public TemporaryImageWord(byte[] data, string mimeType)
         : this(data, mimeType, null)
-    { }
+    {}
     public TemporaryImageWord(byte[] data, string mimeType, ImageStyle? style)
         : base(style)
     {
@@ -58,13 +60,24 @@ public class TemporaryImageWord : BaseWord<ImageStyle>
     /// Gets the raw bytes of this image. A value of null indicates this word
     /// is empty and thus contains no image.
     /// </summary>
-    public BinaryReader? Bytes => new BinaryReader(new MemoryStream(_data));
+    // Inside TemporaryImageWord:
+    public BinaryReader? Bytes =>
+        _data is { Length: > 0 }
+            ? new BinaryReader(new MemoryStream(_data, writable: false))
+            : null;
     public string MimeType => _mimeType;
+    public override int Length => _data.Length == 0 ? 0 : 1;
 
     public override IWord Slice(int start)
-        => throw new NotImplementedException();
+    {
+        return new TemporaryImageWord(_data, _mimeType, _style);
+    }
+
     public override IWord Slice(int start, int length)
-        => throw new NotImplementedException();
+    {
+        if(length is 1) return new TemporaryImageWord(_data, _mimeType, _style);
+        throw new NotImplementedException();
+    }
 
     public override TemporaryImageWord Copy() => new(_data, _mimeType, _style);
 }

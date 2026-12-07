@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using LevisEdit.Document;
+using LevisEdit.UI.Converters;
 
 namespace LevisEdit.UI.Controls;
 
@@ -41,7 +42,6 @@ public class TextSource : ITextSource
                 if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
                 {
                     var offsetInWord = textSourceCharacterIndex - currentIndex;
-
                     if (textWord.Text[offsetInWord] == '\n')
                     {
                         return new TextEndOfLine(1);
@@ -107,17 +107,39 @@ public class TextSource : ITextSource
                 currentIndex = wordEnd;
             }else if (word is ImageWord imageWord)
             {
-                if(String.IsNullOrEmpty(imageWord.ImagePath) || String.IsNullOrWhiteSpace(imageWord.ImagePath))
+                var wordEnd = currentIndex + imageWord.Length;
+                if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
                 {
-                    return new EmptyImageTextRun(_imageProps, 0);
-                }
-                //We need to know how we store files so we can resolve a full path here
-                using var stream = new FileStream(imageWord.ImagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                var (width, height) = imageWord.Style is not null
+                    if (String.IsNullOrEmpty(imageWord.ImagePath) || String.IsNullOrWhiteSpace(imageWord.ImagePath))
+                    {
+                        return new EmptyImageTextRun(_imageProps, 0);
+                    }
+
+                    //We need to know how we store files so we can resolve a full path here
+                    using var stream = new FileStream(imageWord.ImagePath, FileMode.Open, FileAccess.Read,
+                        FileShare.Read);
+                    var (width, height) = imageWord.Style is not null
                         ? (imageWord.Style.Width, imageWord.Style.Height)
                         : (5, 5);
-                Size imageSize = new Size(width, height);
-                return new ImageTextRun(new Bitmap(stream), imageSize,_imageProps);
+                    Size imageSize = new Size(width, height);
+                    return new ImageTextRun(new Bitmap(stream), imageSize, _imageProps);
+                }
+                currentIndex = wordEnd;
+            }
+            else if (word is TemporaryImageWord temporaryImageWord)
+            {
+                var wordEnd = currentIndex + temporaryImageWord.Length;
+                if (textSourceCharacterIndex >= currentIndex && textSourceCharacterIndex < wordEnd)
+                {
+                    if (!AvaloniaImageConverter.TryCreateAvaloniaImage(temporaryImageWord, out IImage? image,
+                            out Size size) || image is null)
+                    {
+                        return new EmptyImageTextRun(_imageProps, length: temporaryImageWord.Length);
+                    }
+
+                    return new ImageTextRun(image, size, _imageProps);
+                }
+                currentIndex = wordEnd;
             }
             else
             {

@@ -71,16 +71,16 @@
                     <MenuItem Header="_Exit" Click="Close" InputGesture="Alt+F4" />
                 </MenuItem>
                 <MenuItem Header="_Edit">
-                    <MenuItem Header="Undo" Click="Undo" InputGesture="Ctrl+Z" />
-                    <MenuItem Header="Redo" Click="Redo" InputGesture="Ctrl+Y" />
+                    <MenuItem Header="_Undo" Click="Undo" InputGesture="Ctrl+Z" />
+                    <MenuItem Header="_Redo" Click="Redo" InputGesture="Ctrl+Y" />
                     <Separator />
                     <MenuItem Header="Cut" Click="Cut" InputGesture="Ctrl+X" />
-                    <MenuItem Header="Copy" Click="Copy" InputGesture="Ctrl+C" />
-                    <MenuItem Header="Paste" Click="Paste" InputGesture="Ctrl+V" />
-                    <MenuItem Header="Select All" Click="SelectAll" InputGesture="Ctrl+A" />
+                    <MenuItem Header="_Copy" Click="Copy" InputGesture="Ctrl+C" />
+                    <MenuItem Header="_Paste" Click="Paste" InputGesture="Ctrl+V" />
+                    <MenuItem Header="_Select All" Click="SelectAll" InputGesture="Ctrl+A" />
                     <Separator />
-                    <MenuItem Header="Find" Click="Find" InputGesture="Ctrl+F" />
-                    <MenuItem Header="Replace" Click="Replace" InputGesture="Ctrl+H" />
+                    <MenuItem Header="_Find" Click="Find" InputGesture="Ctrl+F" />
+                    <MenuItem Header="_Replace" Click="Replace" InputGesture="Ctrl+H" />
                 </MenuItem>
                 <MenuItem Header="_View">
                     <MenuItem
@@ -90,9 +90,9 @@
                         Click="ToggleToolbar"
                     />
                     <Separator />
-                    <MenuItem Header="Zoom _In" Click="ZoomIn" />
-                    <MenuItem Header="Zoom _Out" Click="ZoomOut" />
-                    <MenuItem Header="Reset Zoom" Click="ZoomReset" />
+                    <MenuItem Header="Zoom _In" Click="ZoomIn" InputGesture="Ctrl+OemPlus" />
+                    <MenuItem Header="Zoom _Out" Click="ZoomOut" InputGesture="Ctrl+OemMinus" />
+                    <MenuItem Header="_Reset Zoom" Click="ZoomReset" />
                 </MenuItem>
                 <MenuItem Header="_Tools">
                     <MenuItem Header="_Theme">
