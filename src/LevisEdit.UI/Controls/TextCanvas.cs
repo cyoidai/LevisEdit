@@ -38,7 +38,7 @@ public class TextCanvas : Control
     private IBrush CaretBrush => new SolidColorBrush(Utils.ToAvaloniaColor
         (new LevisColor(255, 0, 0, 0, true), ActualThemeVariant));
     private readonly IBrush _selectedMatchBrush =
-        new SolidColorBrush(Color.FromArgb(85, 30, 50, 255));
+        new SolidColorBrush(Color.FromArgb(125, 30, 50, 255));
     private readonly List<int> _cachedSpacingChanges = new();
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
@@ -73,6 +73,7 @@ public class TextCanvas : Control
         = AvaloniaProperty.Register<TextCanvas, IStyle?>(
             nameof(SelectedStyle));
 
+    #region RENDER_PIPELINE
     /// <summary>
     /// Formats lines of text with TextLines created from
     /// TextSource, is responsible for line spacing.
@@ -338,6 +339,14 @@ public class TextCanvas : Control
         = AvaloniaProperty.Register<TextCanvas, FindMatchState>(
             nameof(FoundMatches), coerce: CoerceFoundMatches);
 
+    /// <summary>
+    /// Draw matches onto a line
+    /// </summary>
+    /// <param name="context">The drawing context that is drawn to</param>
+    /// <param name="line">The line we're checking for a match in</param>
+    /// <param name="lineStartTextIndex">Start of text on this line</param>
+    /// <param name="lineFullEnd">End of line including whitespace</param>
+    /// <param name="currentY">Y position used to draw match highlight</param>
     private void DrawFindMatchesOnLine(DrawingContext context, TextLine line, int lineStartTextIndex, int lineFullEnd,
         double currentY)
     {
@@ -449,7 +458,10 @@ public class TextCanvas : Control
 
         return new Size(availableSize.Width, totalHeight);
     }
+    
+    #endregion RENDER_PIPELINE
 
+    #region POINTER_HANDLERS
     /// <summary>
     /// Receives a pointer press from off the canvas
     /// Specifically for our implementation, the page itself.
@@ -617,68 +629,10 @@ public class TextCanvas : Control
         e.Pointer.Capture(null);
         e.Handled = true;
     }
+    
+    #endregion POINTER_HANDLERS
 
-    /// <summary>
-    /// Clears selection by setting the selection anchor
-    /// To the caret index, which makes our selection range 0
-    /// </summary>
-    private void ClearSelection()
-    {
-        _selectionAnchor = _caretIndex;
-    }
-
-    /// <summary>
-    /// Changes the SelectedStyle property to the style
-    /// at the carets current position
-    /// </summary>
-    private void UpdateSelectedStyleFromSelection()
-    {
-        IStyle? style;
-        if (HasSelection)
-        {
-            style = GetSelectionStyle();
-        }
-        else
-        {
-            if (Document.IsEmpty) return;
-            var probe = Math.Min(_caretIndex, Document.Length);
-            if (probe == Document.Length || (probe > 0 && (_preferEndOfLine || !IsLineBreakAt(probe - 1))))
-                probe = Math.Max(0, probe - 1);
-            var slice = Document.Slice(probe, 1);
-            if (slice.Count == 0) return;
-            style = slice[0].Style;
-        }
-
-        _isUpdatingSelectedStyle = true;
-        try
-        {
-            SelectedStyle = style;
-        }
-        finally
-        {
-            _isUpdatingSelectedStyle = false;
-        }
-    }
-
-    /// <summary>
-    /// Determines if a given index is a line break
-    /// </summary>
-    /// <param name="index">Index to be checked</param>
-    /// <returns></returns>
-    private bool IsLineBreakAt(int index)
-        => Document.Slice(index, 1) is [TextWord { Text: "\n" }];
-
-    private IStyle? GetSelectionStyle()
-    {
-        var (start, end) = SelectionRange;
-        var styles = Document.Slice(start, end - start)
-            .Select(word => word.Style)
-            .Distinct()
-            .Take(2)
-            .ToList();
-        return styles.Count == 1 ? styles[0] : null;
-    }
-
+    #region TEXT_INPUT
     /// <summary>
     /// Handles text inserted via typing on the keyboard
     /// Acts as a fallthrough for OnKeyDown()
@@ -763,7 +717,10 @@ public class TextCanvas : Control
         ResetCaretBlink();
         InvalidateMeasure();
     }
+    #endregion TEXT_INPUT
 
+    #region USER_INPUT_HANDLERS
+    
     /// <summary>
     /// Helper for OnKeyDown.
     /// Bundles common actions into one method
@@ -1115,100 +1072,7 @@ public class TextCanvas : Control
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
     }
-
-    private static bool IsBlankLine(TextLine line)
-    {
-        return line.Length <= 1;
-    }
-
-    private int GetCurrentLineIndex()
-    {
-        return TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var span)
-            ? span.Index
-            : 0;
-    }
-
-    private readonly record struct LineSpan(
-        int Index,
-        TextLine Line,
-        int Start,
-        int TextEnd,
-        int FullEnd);
-
-    /// <summary>
-    /// Attempts to find what line a given index is on
-    /// </summary>
-    /// <param name="characterIndex">A given character index</param>
-    /// <param name="preferEndOfLine">Whether the caret wants to be on the end of a line or beginning of the next</param>
-    /// <param name="span">A LineSpan for the line the character index is on</param>
-    /// <returns></returns>
-    private bool TryGetLineForIndex(int characterIndex, bool preferEndOfLine, out LineSpan span)
-    {
-        var lineStart = 0;
-        for (var i = 0; i < _formattedLines.Count; i++)
-        {
-            var line = _formattedLines[i];
-            var lineTextEnd = lineStart + line.Length;
-            var lineFullEnd = lineTextEnd + line.NewLineLength;
-            var isLastLine = i == _formattedLines.Count - 1;
-
-            var isSoftWrappedEnd = !isLastLine && line.NewLineLength == 0 && characterIndex == lineTextEnd;
-            var matches = isLastLine
-                ? (characterIndex >= lineStart && characterIndex <= lineFullEnd)
-                : (preferEndOfLine && isSoftWrappedEnd) ||
-                  (characterIndex >= lineStart && characterIndex < lineFullEnd);
-
-            if (matches)
-            {
-                span = new LineSpan(i, line, lineStart, lineTextEnd, lineFullEnd);
-                return true;
-            }
-
-            lineStart = lineFullEnd;
-        }
-
-        span = default;
-        return false;
-    }
-
-    /// <summary>
-    /// Converts a line in _formattedLines into a LineSpan struct
-    /// </summary>
-    /// <param name="lineIndex">The index of a line we want to convert</param>
-    /// <returns>A LineSpan version of the line at _formattedLines(lineIndex)</returns>
-    private LineSpan GetLineSpan(int lineIndex)
-    {
-        var lineStart = 0;
-        for (var i = 0; i < lineIndex; i++)
-        {
-            var prior = _formattedLines[i];
-            lineStart += prior.Length + prior.NewLineLength;
-        }
-
-        var line = _formattedLines[lineIndex];
-        var textEnd = lineStart + line.Length;
-        var fullEnd = textEnd + line.NewLineLength;
-
-        return new LineSpan(lineIndex, line, lineStart, textEnd, fullEnd);
-    }
-
-    /// <summary>
-    /// Gets the overall index of a given character position in a line
-    /// </summary>
-    /// <param name="targetLineIndex">Index of the line we want an index within</param>
-    /// <param name="position">Position of the character in the line</param>
-    /// <returns>Overall document index of position</returns>
-    private int GetIndexInLine(int targetLineIndex, int position)
-    {
-        var currentIndex = 0;
-        for (var i = 0; i < targetLineIndex; i++)
-        {
-            currentIndex += _formattedLines[i].Length + _formattedLines[i].NewLineLength;
-        }
-
-        return currentIndex + position;
-    }
-
+    
     public void Cut()
     {
         if (!HasSelection) return;
@@ -1319,7 +1183,102 @@ public class TextCanvas : Control
         _caretIndex = Document.Length;
         _preferEndOfLine = false;
     }
+    #endregion USER_INPUT_HANDLERS
+    
+    #region HELPERS
+    private static bool IsBlankLine(TextLine line)
+    {
+        return line.Length <= 1;
+    }
 
+    private int GetCurrentLineIndex()
+    {
+        return TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var span)
+            ? span.Index
+            : 0;
+    }
+
+    private readonly record struct LineSpan(
+        int Index,
+        TextLine Line,
+        int Start,
+        int TextEnd,
+        int FullEnd);
+
+    /// <summary>
+    /// Attempts to find what line a given index is on
+    /// </summary>
+    /// <param name="characterIndex">A given character index</param>
+    /// <param name="preferEndOfLine">Whether the caret wants to be on the end of a line or beginning of the next</param>
+    /// <param name="span">A LineSpan for the line the character index is on</param>
+    /// <returns></returns>
+    private bool TryGetLineForIndex(int characterIndex, bool preferEndOfLine, out LineSpan span)
+    {
+        var lineStart = 0;
+        for (var i = 0; i < _formattedLines.Count; i++)
+        {
+            var line = _formattedLines[i];
+            var lineTextEnd = lineStart + line.Length;
+            var lineFullEnd = lineTextEnd + line.NewLineLength;
+            var isLastLine = i == _formattedLines.Count - 1;
+
+            var isSoftWrappedEnd = !isLastLine && line.NewLineLength == 0 && characterIndex == lineTextEnd;
+            var matches = isLastLine
+                ? (characterIndex >= lineStart && characterIndex <= lineFullEnd)
+                : (preferEndOfLine && isSoftWrappedEnd) ||
+                  (characterIndex >= lineStart && characterIndex < lineFullEnd);
+
+            if (matches)
+            {
+                span = new LineSpan(i, line, lineStart, lineTextEnd, lineFullEnd);
+                return true;
+            }
+
+            lineStart = lineFullEnd;
+        }
+
+        span = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Converts a line in _formattedLines into a LineSpan struct
+    /// </summary>
+    /// <param name="lineIndex">The index of a line we want to convert</param>
+    /// <returns>A LineSpan version of the line at _formattedLines(lineIndex)</returns>
+    private LineSpan GetLineSpan(int lineIndex)
+    {
+        var lineStart = 0;
+        for (var i = 0; i < lineIndex; i++)
+        {
+            var prior = _formattedLines[i];
+            lineStart += prior.Length + prior.NewLineLength;
+        }
+
+        var line = _formattedLines[lineIndex];
+        var textEnd = lineStart + line.Length;
+        var fullEnd = textEnd + line.NewLineLength;
+
+        return new LineSpan(lineIndex, line, lineStart, textEnd, fullEnd);
+    }
+
+    /// <summary>
+    /// Gets the overall index of a given character position in a line
+    /// </summary>
+    /// <param name="targetLineIndex">Index of the line we want an index within</param>
+    /// <param name="position">Position of the character in the line</param>
+    /// <returns>Overall document index of position</returns>
+    private int GetIndexInLine(int targetLineIndex, int position)
+    {
+        var currentIndex = 0;
+        for (var i = 0; i < targetLineIndex; i++)
+        {
+            currentIndex += _formattedLines[i].Length + _formattedLines[i].NewLineLength;
+        }
+
+        return currentIndex + position;
+    }
+    
     /// <summary>
     /// Resets the blink timer for the caret
     /// </summary>
@@ -1329,7 +1288,70 @@ public class TextCanvas : Control
         _cursorBlinkTimer.Stop();
         _cursorBlinkTimer.Start();
     }
+    
+    /// <summary>
+    /// Clears selection by setting the selection anchor
+    /// To the caret index, which makes our selection range 0
+    /// </summary>
+    private void ClearSelection()
+    {
+        _selectionAnchor = _caretIndex;
+    }
 
+    /// <summary>
+    /// Changes the SelectedStyle property to the style
+    /// at the carets current position
+    /// </summary>
+    private void UpdateSelectedStyleFromSelection()
+    {
+        IStyle? style;
+        if (HasSelection)
+        {
+            style = GetSelectionStyle();
+        }
+        else
+        {
+            if (Document.IsEmpty) return;
+            var probe = Math.Min(_caretIndex, Document.Length);
+            if (probe == Document.Length || (probe > 0 && (_preferEndOfLine || !IsLineBreakAt(probe - 1))))
+                probe = Math.Max(0, probe - 1);
+            var slice = Document.Slice(probe, 1);
+            if (slice.Count == 0) return;
+            style = slice[0].Style;
+        }
+
+        _isUpdatingSelectedStyle = true;
+        try
+        {
+            SelectedStyle = style;
+        }
+        finally
+        {
+            _isUpdatingSelectedStyle = false;
+        }
+    }
+
+    /// <summary>
+    /// Determines if a given index is a line break
+    /// </summary>
+    /// <param name="index">Index to be checked</param>
+    /// <returns></returns>
+    private bool IsLineBreakAt(int index)
+        => Document.Slice(index, 1) is [TextWord { Text: "\n" }];
+
+    private IStyle? GetSelectionStyle()
+    {
+        var (start, end) = SelectionRange;
+        var styles = Document.Slice(start, end - start)
+            .Select(word => word.Style)
+            .Distinct()
+            .Take(2)
+            .ToList();
+        return styles.Count == 1 ? styles[0] : null;
+    }
+    #endregion HELPERS
+
+    #region SUBSCRIPTION_HANDLERS
     private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)
         => document ?? new LevisDocument();
 
@@ -1414,6 +1436,7 @@ public class TextCanvas : Control
         InvalidateMeasure();
         InvalidateVisual();
     }
+    #endregion SUBSCRIPTION_HANDLERS
 
     public LevisDocument Document
     {

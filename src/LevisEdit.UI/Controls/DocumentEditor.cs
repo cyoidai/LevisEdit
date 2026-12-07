@@ -75,7 +75,7 @@ public partial class DocumentEditor : UserControl
 
     private void Find()
     {
-        List<TextSpan> instances = Document.Search(FindText /* TODO: MatchCase */);
+        List<TextSpan> instances = Document.Search(FindText, MatchCase);
         FoundMatches = new FindMatchState(instances);
     }
 

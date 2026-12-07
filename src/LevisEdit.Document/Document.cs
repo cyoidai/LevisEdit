@@ -392,9 +392,9 @@ public class LevisDocument
             throw new ArgumentException("Cannot modify this document: style was never added to this document");
     }
 
-    public List<TextSpan> Search(string query)
+    public List<TextSpan> Search(string query, bool matchCase)
     {
-        return _words.Search(query);
+        return _words.Search(query, matchCase);
     }
 
     public int WordCount

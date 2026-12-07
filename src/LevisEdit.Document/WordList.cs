@@ -332,7 +332,7 @@ public class WordList : IEnumerable<IWord>
         return this;
     }
 
-    public List<TextSpan> Search(string searchString)
+    public List<TextSpan> Search(string searchString, bool matchCase)
     {
         var instances = new List<TextSpan>();
         if(string.IsNullOrEmpty(searchString) || Length <  searchString.Length) return instances;
@@ -352,7 +352,7 @@ public class WordList : IEnumerable<IWord>
                 }
                 for(var j = 0; j < textWord.Text.Length && matchedChars < spanLength; j++)
                 {
-                    if (textWord.Text[j] != searchString[matchedChars])
+                    if (!CheckMatch(textWord.Text[j], searchString[matchedChars], matchCase))
                     {
                         match = false;
                         break;
@@ -366,6 +366,15 @@ public class WordList : IEnumerable<IWord>
             i += spanLength - 1;
         }
         return instances;
+    }
+
+    private bool CheckMatch(char char1, char char2, bool matchCase)
+    {
+        if (matchCase)
+        {
+            return char1 == char2;
+        }
+        return char.ToUpper(char1) == char.ToUpper(char2);
     }
 
     /// <summary>
