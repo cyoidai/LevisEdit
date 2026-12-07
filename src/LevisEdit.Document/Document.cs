@@ -370,8 +370,8 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Undo"/>
     public IWordListEvent? Undo()
     {
-        var(lastEvent, undoCount) = _words.Undo();
-        if(undoCount == 0) MarkClean();
+        var (lastEvent, undoCount) = _words.Undo();
+        if (undoCount == 0 && !_isTemporary) MarkClean();
         return lastEvent;
     }
 
