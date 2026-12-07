@@ -135,47 +135,66 @@ public static class CommonActions
     {
         LevisDocument? document = CoreApplication.Instance.DocumentManager.Document;
         if (document is null) return true;
-        // calling save as copy on a temporary document is same as save as
-        if (document.IsTemporary)
-            return await WriteDocument(document, saveAs: true);
-        else
-        {
-            string oldPath = document.Path;
-            bool success = await WriteDocument(document, saveAs: true);
-            if (success)
-                document.Path = oldPath;
-            return success;
-        }
+        return await WriteDocument(document, saveAs: true, copy: true);
     }
 
-    private static async Task<bool> WriteDocument(LevisDocument document, bool saveAs)
+    private static async Task<bool> WriteDocument(LevisDocument document, bool saveAs, bool copy = false)
     {
         if (saveAs)
         {
-            FilePickerFileType levisDocumentBinaryType = new("Levis Document") { Patterns = ["*.levis"] };
-            FilePickerSaveOptions options = new ()
-            {
-                Title = $"Choose a save location for {document.FileName}",
-                SuggestedFileName = Path.GetFileNameWithoutExtension(document.FileName) + ".levis",
-                ShowOverwritePrompt = true,
-                FileTypeChoices = [levisDocumentBinaryType],
-                SuggestedFileType = levisDocumentBinaryType
-            };
-            IStorageFile? file = await DialogService.SaveFilePickerAsync(options);
+            IStorageFile? file = await PickSaveLocation(document);
             if (file is null)
                 return false;
-            document.Path = file.Path.LocalPath;
+            try
+            {
+                if (copy)
+                {
+                    using FileStream stream = File.Create(file.Path.LocalPath);
+                    document.WriteTo(stream);
+                    return true;
+                }
+                else
+                {
+                    FileStream stream = File.Create(file.Path.LocalPath);
+                    document.Write(stream);
+                    return true;
+                }
+            }
+            catch (IOException e)
+            {
+                await ErrorAsync(e);
+            }
         }
-        try
+        else
         {
-            document.Write();
-            return true;
-        }
-        catch (IOException e)
-        {
-            await ErrorAsync(e);
+            try
+            {
+                document.Write();
+                return true;
+            }
+            catch (IOException e)
+            {
+                await ErrorAsync(e);
+            }
         }
         return false;
+    }
+
+    private static async Task<IStorageFile?> PickSaveLocation(LevisDocument document)
+    {
+        FilePickerFileType levisDocumentBinaryType = new("Levis Document") { Patterns = ["*.levis"] };
+        FilePickerSaveOptions options = new()
+        {
+            Title = $"Choose a save location for {document.FileName ?? LevisDocument.UNTITLED_DOCUMENT}",
+            SuggestedFileName = document.FileName is null
+                ? LevisDocument.UNTITLED_DOCUMENT
+                : document.FileName,
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [levisDocumentBinaryType],
+            SuggestedFileType = levisDocumentBinaryType
+        };
+        IStorageFile? file = await DialogService.SaveFilePickerAsync(options);
+        return file;
     }
 
     public static async Task OpenStyleEditorAsync()

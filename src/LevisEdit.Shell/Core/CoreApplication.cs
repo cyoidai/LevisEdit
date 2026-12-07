@@ -34,6 +34,7 @@ public class CoreApplication : IDisposable
 
     public void Dispose()
     {
+        m_documentManager.Dispose();
         s_instance = null;
     }
 }

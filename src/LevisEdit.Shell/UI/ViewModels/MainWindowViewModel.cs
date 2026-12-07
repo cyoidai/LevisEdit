@@ -98,8 +98,12 @@ public partial class MainWindowViewModel : ViewModelBase
         if (document is null)
             Title = CoreApplication.ApplicationName;
         else
-            Title = document.IsDirty
-                ? document.FileName + "*"
+        {
+            Title = document.FileName is null
+                ? LevisDocument.UNTITLED_DOCUMENT
                 : document.FileName;
+            if (document.IsDirty)
+                Title += "*";
+        }
     }
 }

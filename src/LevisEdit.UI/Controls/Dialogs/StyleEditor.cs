@@ -28,8 +28,9 @@ public partial class StyleEditor : DialogBase, IDisposable
         m_styleFilter.TextChanged += (o, e) => PopulateStylesList();
     }
 
-    public static readonly StyledProperty<LevisDocument?> DocumentProperty
-        = AvaloniaProperty.Register<StyleEditor, LevisDocument?>(nameof(Document));
+    public static readonly StyledProperty<LevisDocument> DocumentProperty
+        = AvaloniaProperty.Register<StyleEditor, LevisDocument>(
+            nameof(Document), coerce: CoerceDocument);
 
     private void OnSelectedStyleChanged(object? sender, SelectionChangedEventArgs eventArgs)
     {
@@ -129,7 +130,9 @@ public partial class StyleEditor : DialogBase, IDisposable
                 new FilePickerSaveOptions()
                 {
                     Title = "Select a Folder",
-                    SuggestedFileName = Path.GetFileNameWithoutExtension(Document.FileName)+".style",
+                    SuggestedFileName = Document.FileName is null
+                        ? "Untitled.style"
+                        : Path.GetFileNameWithoutExtension(Document.FileName) + ".style",
                     DefaultExtension = ".style",
                     ShowOverwritePrompt = true,
                 }
@@ -173,7 +176,7 @@ public partial class StyleEditor : DialogBase, IDisposable
             }
             else
             {
-                importee = DocumentJsonConverter.Read(file.Path.LocalPath).Styles;
+                importee = LevisDocument.Read(file.Path.LocalPath).Styles;
             }
                 foreach (IStyle style in importee)
                 {
@@ -275,7 +278,10 @@ public partial class StyleEditor : DialogBase, IDisposable
         e.Handled = true;
     }
 
-    public LevisDocument? Document
+    private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)
+        => document ?? new LevisDocument();
+
+    public LevisDocument Document
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);

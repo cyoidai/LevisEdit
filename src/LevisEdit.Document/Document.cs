@@ -488,6 +488,8 @@ public class LevisDocument : IDisposable
 
 #endregion DOCUMENT_BODY
 
+    public const string UNTITLED_DOCUMENT = "Untitled.levis";
+
     private void VerifyThread()
     {
         if (Environment.CurrentManagedThreadId != _ownerThreadId)
