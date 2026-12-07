@@ -61,6 +61,8 @@ public partial class DocumentEditorContextMenu : ContextMenu
     private void Cut(object? sender, RoutedEventArgs eventArgs) => TextCanvas?.Cut();
     private void Copy(object? sender, RoutedEventArgs eventArgs) => TextCanvas?.Copy();
     private void Paste(object? sender, RoutedEventArgs eventArgs) => _ = TextCanvas?.Paste();
+    private void Undo(object? sender, RoutedEventArgs eventArgs) => TextCanvas?.Undo();
+    private void Redo(object? sender, RoutedEventArgs eventArgs) => TextCanvas?.Redo();
 
     private void SelectStyle(object? sender, RoutedEventArgs eventArgs)
     {

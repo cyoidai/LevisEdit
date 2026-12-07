@@ -29,6 +29,9 @@
     <MenuItem x:Name="m_copyItem" Header="_Copy" Click="Copy" />
     <MenuItem Header="_Paste" Click="Paste" />
     <Separator />
+    <MenuItem Header="_Undo" Click="Undo" />
+    <MenuItem Header="_Redo" Click="Redo" />
+    <Separator />
     <MenuItem
         x:Name="m_styleDropdown"
         HeaderTemplate="{StaticResource StyleBoxTemplate}"
