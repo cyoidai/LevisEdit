@@ -14,10 +14,11 @@ public class WordList : IEnumerable<IWord>
     private readonly LinkedList<IWord> _words = [];
     private int _length;
     private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
-    private readonly Stack<IWordListEvent> _undoStack = new();
-    private readonly Stack<IWordListEvent> _redoStack = new();
+    private readonly LinkedList<IWordListEvent> _undoStack = new();
+    private readonly LinkedList<IWordListEvent> _redoStack = new();
     private static readonly TimeSpan MaxCoalesceGap = TimeSpan.FromMilliseconds(2000);
-    private const int MAX_CHARCATER_COUNT = 100;
+    private const int MaxCharacterCount = 100;
+    private const int MaxStackCount = 100;
 
     /// <summary>
     /// Appends a word to the end of the structure.
@@ -68,20 +69,6 @@ public class WordList : IEnumerable<IWord>
         Merge(Trim([left, center, right])!);
         Changed?.Invoke(this, EventArgs.Empty);
         InsertEventFactory(wordCopy, index, undoEvent);
-        return this;
-    }
-
-    public WordList ReplaceAll(int count)
-    {
-        long now = Stopwatch.GetTimestamp();
-        if (count <= 0) return this;
-        if (_undoStack.Count < count)
-            throw new InvalidOperationException("Not enough events on the undo stack to group.");
-        List<IWordListEvent> replaceEvents = new List<IWordListEvent>(count);
-        for (var i = 0; i < count; i++) replaceEvents.Add(_undoStack.Pop());
-        replaceEvents.Reverse();
-        CompositeEvent compositeEvent = new CompositeEvent(replaceEvents, now);
-        _undoStack.Push(compositeEvent);
         return this;
     }
 
@@ -413,14 +400,16 @@ public class WordList : IEnumerable<IWord>
         _length = 0;
         Changed?.Invoke(this, EventArgs.Empty);
     }
-
+    
+    #region UNDO_REDO_METHODS
     public (IWordListEvent?, int) Undo()
     {
         VerifyThread();
         if(_undoStack.Count == 0) return (null, 0);
-        IWordListEvent lastWordListEvent = _undoStack.Pop();
+        IWordListEvent lastWordListEvent = _undoStack.First();
         lastWordListEvent.Undo();
-        _redoStack.Push(lastWordListEvent);
+        _undoStack.RemoveFirst();
+        _redoStack.AddFirst(lastWordListEvent);
         return (lastWordListEvent, _undoStack.Count);
     }
 
@@ -428,22 +417,31 @@ public class WordList : IEnumerable<IWord>
     {
         VerifyThread();
         if(_redoStack.Count == 0) return null;
-        IWordListEvent lastWordListEvent = _redoStack.Pop();
+        IWordListEvent lastWordListEvent = _redoStack.First();
         lastWordListEvent.Redo();
-        _undoStack.Push(lastWordListEvent);
+        _redoStack.RemoveFirst();
+        _undoStack.AddFirst(lastWordListEvent);
+        TrimUndoStack();
         return lastWordListEvent;
     }
 
+    private void TrimUndoStack()
+    {
+        while(_undoStack.Count > MaxStackCount) _undoStack.RemoveLast();
+    }
+    #endregion UNDO_REDO_METHODS
+    
+    #region EVENT_FACTORIES
     private void RemoveEventFactory(int index, bool undoEvent)
     {
         long now = Stopwatch.GetTimestamp();
         RemoveWordListEvent remove = new RemoveWordListEvent([.. _lastRemovedWords], index, now,this);
         if (undoEvent)
         {
-            _undoStack.TryPeek(out var lastWordListEvent);
+            var lastWordListEvent = _undoStack.First?.Value;
             if (lastWordListEvent is RemoveWordListEvent previousRemove &&
                 Stopwatch.GetElapsedTime(previousRemove.Timestamp, now) <= MaxCoalesceGap &&
-                previousRemove.Length + remove.Length <= MAX_CHARCATER_COUNT && 
+                previousRemove.Length + remove.Length <= MaxCharacterCount && 
                 IsAdjacentRemove(previousRemove, index, remove.Length))
             {
                 int mergedIndex = Math.Min(index, previousRemove.Index);
@@ -451,9 +449,10 @@ public class WordList : IEnumerable<IWord>
                     ? MergeWords(remove.Words, previousRemove.Words)
                     : MergeWords(previousRemove.Words, remove.Words);
                 remove = new RemoveWordListEvent(mergedWords, mergedIndex, now, this);
-                _undoStack.Pop();
+                _undoStack.RemoveFirst();
             }
-            _undoStack.Push(remove);
+            _undoStack.AddFirst(remove);
+            TrimUndoStack();
             _redoStack.Clear();
         }
         _lastRemovedWords.Clear();
@@ -480,18 +479,19 @@ public class WordList : IEnumerable<IWord>
         long now = Stopwatch.GetTimestamp();
         IWordListEvent insert = new InsertWordListEvent(word, index, now, this);
         if (!undoEvent) return;
-        _undoStack.TryPeek(out var lastWordListEvent);
+        var lastWordListEvent = _undoStack.First?.Value;
         if (lastWordListEvent is InsertWordListEvent insertWordListEvent &&
             Stopwatch.GetElapsedTime(insertWordListEvent.Timestamp, now) <= MaxCoalesceGap &&
             insertWordListEvent.Index + insertWordListEvent.Length == index && 
             word is TextWord textWord && insertWordListEvent.Word is TextWord oldWord && 
-            ReferenceEquals(oldWord.Style, textWord.Style) && oldWord.Length + textWord.Length <= MAX_CHARCATER_COUNT)
+            ReferenceEquals(oldWord.Style, textWord.Style) && oldWord.Length + textWord.Length <= MaxCharacterCount)
         {
             TextWord newWord = new TextWord(oldWord.Text + textWord.Text, oldWord.Style);
             insert = new InsertWordListEvent(newWord, insertWordListEvent.Index, now, this);
-            _undoStack.Pop();
+            _undoStack.RemoveFirst();
         }
-        _undoStack.Push(insert);
+        _undoStack.AddFirst(insert);
+        TrimUndoStack();
         _redoStack.Clear();
     }
 
@@ -500,7 +500,8 @@ public class WordList : IEnumerable<IWord>
         long now = Stopwatch.GetTimestamp();
         IWordListEvent apply = new ApplyWordListEvent(index, length, newStyle, now, this);
         if (!undoEvent) return;
-        _undoStack.Push(apply);
+        _undoStack.AddFirst(apply);
+        TrimUndoStack();
         _redoStack.Clear();
     }
 
@@ -512,7 +513,8 @@ public class WordList : IEnumerable<IWord>
         InsertWordListEvent insertWordList = new InsertWordListEvent(word, index, now, this);
         IWordListEvent replace = new ReplaceWordListEvent(insertWordList, removeWordList, now);
         if (!undoEvent) return;
-        _undoStack.Push(replace);
+        _undoStack.AddFirst(replace);
+        TrimUndoStack();
         _redoStack.Clear();
     }
 
@@ -521,20 +523,42 @@ public class WordList : IEnumerable<IWord>
         long now = Stopwatch.GetTimestamp();
         AddWordListEvent add = new AddWordListEvent(word, now, this);
         if (!undoEvent) return;
-        _undoStack.TryPeek(out var lastWordListEvent);
+        var lastWordListEvent = _undoStack.First?.Value;
         if (lastWordListEvent is AddWordListEvent previousAdd &&
             Stopwatch.GetElapsedTime(previousAdd.Timestamp, now) <= MaxCoalesceGap &&
             previousAdd.Index + previousAdd.Length == add.Index &&
             word is TextWord textWord && previousAdd.Word is TextWord oldWord &&
-            ReferenceEquals(oldWord.Style, textWord.Style) && oldWord.Length + textWord.Length <= MAX_CHARCATER_COUNT)
+            ReferenceEquals(oldWord.Style, textWord.Style) && oldWord.Length + textWord.Length <= MaxCharacterCount)
         {
             TextWord newWord = new TextWord(oldWord.Text + textWord.Text, oldWord.Style);
             add = new AddWordListEvent(newWord, now, this);
-            _undoStack.Pop();
+            _undoStack.RemoveFirst();
         }
-        _undoStack.Push(add);
+        _undoStack.AddFirst(add);
+        TrimUndoStack();
         _redoStack.Clear();
     }
+    
+    public WordList ReplaceAll(int count)
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (count <= 0) return this;
+        if (_undoStack.Count < count)
+            throw new InvalidOperationException("Not enough events on the undo stack to group.");
+        List<IWordListEvent> replaceEvents = new List<IWordListEvent>(count);
+        for (var i = 0; i < count; i++)
+        {
+            replaceEvents.Add(_undoStack.First());
+            _undoStack.RemoveFirst();
+        }
+        replaceEvents.Reverse();
+        CompositeEvent compositeEvent = new CompositeEvent(replaceEvents, now);
+        _undoStack.AddFirst(compositeEvent);
+        TrimUndoStack();
+        _redoStack.Clear();
+        return this;
+    }
+    #endregion EVENT_FACTORIES
 
     private void VerifyThread()
     {
@@ -599,6 +623,7 @@ public class WordList : IEnumerable<IWord>
     public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
 }
 
+#region INTERNAL_STRUCTS
 internal readonly struct WordPosition(LinkedListNode<IWord> node, int index, int offset)
 {
     public LinkedListNode<IWord> Node { get; } = node;
@@ -616,7 +641,9 @@ public readonly struct TextSpan(int index, int offset)
 
     public override string ToString() => $"({Index}:{Offset})";
 }
+#endregion INTERNAL_STRUCTS
 
+#region WORDLIST_EVENTS
 public enum EditAction
 {
     Undo,
@@ -836,3 +863,4 @@ public class CompositeEvent : IWordListEvent
         foreach (IWordListEvent e in EventList) e.Redo();
     }
 }
+#endregion WORDLIST_EVENTS
