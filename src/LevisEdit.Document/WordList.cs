@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics;
 using System.Text;
 
 namespace LevisEdit.Document;
@@ -9,17 +10,13 @@ namespace LevisEdit.Document;
 /// </summary>
 public class WordList : IEnumerable<IWord>
 {
-    public List<IWord> LastRemovedWords = new();
+    private List<IWord> _lastRemovedWords = [];
     private readonly LinkedList<IWord> _words = [];
-    private int _length = 0;
-    private readonly int _ownerThreadId;
-    private readonly Stack<IWordListEvent> _undoStack = new Stack<IWordListEvent>();
-    private readonly Stack<IWordListEvent> _redoStack = new  Stack<IWordListEvent>();
-
-    public WordList()
-    {
-        _ownerThreadId = Environment.CurrentManagedThreadId;
-    }
+    private int _length;
+    private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
+    private readonly Stack<IWordListEvent> _undoStack = new();
+    private readonly Stack<IWordListEvent> _redoStack = new();
+    private static readonly TimeSpan MaxCoalesceGap = TimeSpan.FromMilliseconds(2000);
 
     /// <summary>
     /// Appends a word to the end of the structure.
@@ -70,6 +67,19 @@ public class WordList : IEnumerable<IWord>
         Merge(Trim([left, center, right])!);
         Changed?.Invoke(this, EventArgs.Empty);
         InsertEventFactory(wordCopy, index, undoEvent);
+        return this;
+    }
+
+    public WordList ReplaceAll(int count)
+    {
+        if (count <= 0) return this;
+        if (_undoStack.Count < count)
+            throw new InvalidOperationException("Not enough events on the undo stack to group.");
+        List<IWordListEvent> replaceEvents = new List<IWordListEvent>(count);
+        for (var i = 0; i < count; i++) replaceEvents.Add(_undoStack.Pop());
+        replaceEvents.Reverse();
+        CompositeEvent compositeEvent = new CompositeEvent(replaceEvents);
+        _undoStack.Push(compositeEvent);
         return this;
     }
 
@@ -135,7 +145,7 @@ public class WordList : IEnumerable<IWord>
         Merge(Trim([left.Previous, left, right, right?.Next])!);
         _length -= length;
         Changed?.Invoke(this, EventArgs.Empty);
-        LastRemovedWords = removedWords;
+        _lastRemovedWords = removedWords;
         if(!replaceEvent)RemoveEventFactory(index, undoEvent);
         return this;
     }
@@ -424,19 +434,60 @@ public class WordList : IEnumerable<IWord>
 
     private void RemoveEventFactory(int index, bool undoEvent)
     {
-        IWordListEvent remove = new RemoveWordListEvent(LastRemovedWords.ToList(), index, this);
+        long now = Stopwatch.GetTimestamp();
+        RemoveWordListEvent remove = new RemoveWordListEvent([.. _lastRemovedWords], index, now,this);
         if (undoEvent)
         {
+            _undoStack.TryPeek(out var lastWordListEvent);
+            if (lastWordListEvent is RemoveWordListEvent previousRemove &&
+                Stopwatch.GetElapsedTime(previousRemove.Timestamp, now) <= MaxCoalesceGap &&
+                previousRemove.Length + remove.Length <= 100 && IsAdjacentRemove(previousRemove, index, remove.Length))
+            {
+                int mergedIndex = Math.Min(index, previousRemove.Index);
+                var mergedWords = index < previousRemove.Index
+                    ? MergeWords(remove.Words, previousRemove.Words)
+                    : MergeWords(previousRemove.Words, remove.Words);
+                remove = new RemoveWordListEvent(mergedWords, mergedIndex, now, this);
+                _undoStack.Pop();
+            }
             _undoStack.Push(remove);
             _redoStack.Clear();
         }
-        LastRemovedWords.Clear();
+        _lastRemovedWords.Clear();
+    }
+
+    private static bool IsAdjacentRemove(RemoveWordListEvent prev, int nextIndex, int nextLength)
+    {
+        if (nextIndex + nextLength == prev.Index) return true;
+        return nextIndex == prev.Index || nextIndex == prev.Index + prev.Length;
+    }
+
+    private List<IWord> MergeWords(List<IWord> first, List<IWord> second)
+    {
+        if (first.Count == 0) return second;
+        if (second.Count == 0) return first;
+        var result = new List<IWord>(first.Count +  second.Count);
+        result.AddRange(first);
+        result.AddRange(second);
+        return result;
     }
 
     private void InsertEventFactory(IWord word, int index, bool undoEvent)
     {
-        IWordListEvent insert = new InsertWordListEvent(word, index, this);
+        long now = Stopwatch.GetTimestamp();
+        IWordListEvent insert = new InsertWordListEvent(word, index, now, this);
         if (!undoEvent) return;
+        _undoStack.TryPeek(out var lastWordListEvent);
+        if (lastWordListEvent is InsertWordListEvent insertWordListEvent &&
+            Stopwatch.GetElapsedTime(insertWordListEvent.Timestamp, now) <= MaxCoalesceGap &&
+            insertWordListEvent.Index + insertWordListEvent.Length == index && 
+            word is TextWord textWord && insertWordListEvent.Word is TextWord oldWord && 
+            ReferenceEquals(oldWord.Style, textWord.Style) && oldWord.Length + textWord.Length <= 100)
+        {
+            TextWord newWord = new TextWord(oldWord.Text + textWord.Text, oldWord.Style);
+            insert = new InsertWordListEvent(newWord, insertWordListEvent.Index, now, this);
+            _undoStack.Pop();
+        }
         _undoStack.Push(insert);
         _redoStack.Clear();
     }
@@ -451,9 +502,10 @@ public class WordList : IEnumerable<IWord>
 
     private void ReplaceEventFactory(int index, IWord word, bool undoEvent)
     {
-        RemoveWordListEvent removeWordList = new RemoveWordListEvent(LastRemovedWords.ToList(), index, this);
-        LastRemovedWords.Clear();
-        InsertWordListEvent insertWordList = new InsertWordListEvent(word, index, this);
+        long now = Stopwatch.GetTimestamp();
+        RemoveWordListEvent removeWordList = new RemoveWordListEvent([.. _lastRemovedWords], index, now,this);
+        _lastRemovedWords.Clear();
+        InsertWordListEvent insertWordList = new InsertWordListEvent(word, index, now, this);
         IWordListEvent replace = new ReplaceWordListEvent(insertWordList, removeWordList);
         if (!undoEvent) return;
         _undoStack.Push(replace);
@@ -462,8 +514,20 @@ public class WordList : IEnumerable<IWord>
 
     private void AddEventFactory(IWord word, bool undoEvent)
     {
-        AddWordListEvent add = new AddWordListEvent(word, this);
+        long now = Stopwatch.GetTimestamp();
+        AddWordListEvent add = new AddWordListEvent(word, now, this);
         if (!undoEvent) return;
+        _undoStack.TryPeek(out var lastWordListEvent);
+        if (lastWordListEvent is AddWordListEvent previousAdd &&
+            previousAdd.Index + previousAdd.Length == add.Index &&
+            word is TextWord textWord && previousAdd.Word is TextWord oldWord &&
+            ReferenceEquals(oldWord.Style, textWord.Style) && oldWord.Length + textWord.Length <= 100 &&
+            Stopwatch.GetElapsedTime(previousAdd.Timestamp, now) <= MaxCoalesceGap)
+        {
+            TextWord newWord = new TextWord(oldWord.Text + textWord.Text, oldWord.Style);
+            add = new AddWordListEvent(newWord, now, this);
+            _undoStack.Pop();
+        }
         _undoStack.Push(add);
         _redoStack.Clear();
     }
@@ -531,33 +595,20 @@ public class WordList : IEnumerable<IWord>
     public IEnumerator<IWord> GetEnumerator() => _words.GetEnumerator();
 }
 
-internal readonly struct WordPosition
+internal readonly struct WordPosition(LinkedListNode<IWord> node, int index, int offset)
 {
-    public LinkedListNode<IWord> Node { get; }
-    public int Index { get; }
-    public int Offset { get; }
-
-    public WordPosition(LinkedListNode<IWord> node, int index, int offset)
-    {
-        Node = node;
-        Index = index;
-        Offset = offset;
-    }
+    public LinkedListNode<IWord> Node { get; } = node;
+    public int Index { get; } = index;
+    public int Offset { get; } = offset;
 
     public override string ToString() => $"({Index},{Offset},\"{Node}\")";
 }
 
-public readonly struct TextSpan
+public readonly struct TextSpan(int index, int offset)
 {
-    public int Index { get; }
-    public int Offset { get; }
+    public int Index { get; } = index;
+    public int Offset { get; } = offset;
     public int EndIndex => Index + Offset;
-
-    public TextSpan(int index, int offset)
-    {
-        Index = index;
-        Offset = offset;
-    }
 
     public override string ToString() => $"({Index}:{Offset})";
 }
@@ -573,26 +624,29 @@ public interface IWordListEvent
     internal void Undo();
     internal void Redo();
     int Index { get; }
-    int Length  { get; }
     int GetCaretOffset(EditAction action);
 
 };
 
 public class RemoveWordListEvent : IWordListEvent
 {
-    private List<IWord> _words { get; }
+    private List<IWord> _Words { get; }
     private int _index { get; }
-    private WordList _list { get; }
+    private WordList List { get; }
+    private long CreationTime { get; }
 
-    internal RemoveWordListEvent(List<IWord> words, int index, WordList list)
+    internal RemoveWordListEvent(List<IWord> words, int index, long creationTime, WordList list)
     {
-        _words = words;
+        _Words = words;
         _index = index;
-        _list = list;
+        List = list;
+        CreationTime = creationTime;
     }
 
     public int Index => _index;
-    public int Length => _words.Sum(word => word.Length);
+    public int Length => _Words.Sum(word => word.Length);
+    public List<IWord> Words => _Words;
+    public long Timestamp => CreationTime;
 
     public int GetCaretOffset(EditAction action) =>
         action == EditAction.Undo ? Length : 0;
@@ -600,66 +654,70 @@ public class RemoveWordListEvent : IWordListEvent
     public void Undo()
     {
         int index = _index;
-        foreach (IWord word in _words)
+        foreach (IWord word in _Words)
         {
-            _list.Insert(index, word.Copy());
+            List.Insert(index, word.Copy());
             index += word.Length;
         }
     }
 
     public void Redo()
     {
-        _list.Remove(_index, Length);
+        List.Remove(_index, Length);
     }
 }
 
 public class InsertWordListEvent : IWordListEvent
 {
-    private IWord _word { get; }
+    private IWord _Word { get; }
     private int _index { get; }
-    private WordList _list { get; }
+    private WordList List { get; }
+    private long CreationTime { get; }
 
-    internal InsertWordListEvent(IWord word, int index, WordList list)
+    internal InsertWordListEvent(IWord word, int index, long creationTime, WordList list)
     {
-        _word = word;
+        _Word = word;
         _index = index;
-        _list =  list;
+        List =  list;
+        CreationTime = creationTime;
     }
 
     public int Index => _index;
-    public int Length => _word.Length;
+    public int Length => _Word.Length;
+    public IWord Word => _Word;
+    public long Timestamp => CreationTime;
+    
     public int GetCaretOffset(EditAction action) =>
         action == EditAction.Redo ? Length : 0;
 
     public void Undo()
     {
-        _list.Remove(_index, _word.Length);
+        List.Remove(_index, _Word.Length);
     }
 
     public void Redo()
     {
-        _list.Insert(_index, _word.Copy());
+        List.Insert(_index, _Word.Copy());
     }
 }
 
 public class ApplyWordListEvent : IWordListEvent
 {
     private int _index { get; }
-    private int _length { get; }
-    private IStyle? _newStyle { get; }
-    private WordList _list { get; }
+    private int Length { get; }
+    private IStyle? NewStyle { get; }
+    private WordList List { get; }
 
     internal ApplyWordListEvent(int index, int length, IStyle? newStyle, WordList list)
     {
         _index = index;
-        _length = length;
-        _newStyle = newStyle;
-        _list =  list;
+        Length = length;
+        NewStyle = newStyle;
+        List =  list;
     }
     
     public int Index => _index;
-    public int  Length => _length;
-    public int GetCaretOffset(EditAction action) => _index + _length;
+    public int GetCaretOffset(EditAction action) => _index + Length;
 
     public void Undo()
     {
@@ -668,7 +726,7 @@ public class ApplyWordListEvent : IWordListEvent
 
     public void Redo()
     {
-        _list.ApplyStyle(_index, _length, _newStyle);
+        List.ApplyStyle(_index, Length, NewStyle);
     }
 }
 
@@ -684,7 +742,6 @@ public class ReplaceWordListEvent : IWordListEvent
     }
     
     public int Index  => InsertWordListEvent.Index;
-    public int Length => InsertWordListEvent.Length;
     public int GetCaretOffset(EditAction action) =>
         action == EditAction.Redo
             ? InsertWordListEvent.Length
@@ -705,30 +762,62 @@ public class ReplaceWordListEvent : IWordListEvent
 
 public class AddWordListEvent : IWordListEvent
 {
-    private IWord _word { get; }
+    private IWord _Word { get; }
     private int _length { get; }
-    private WordList _list { get; }
+    private WordList List { get; }
+    private long CreationTime { get; }
+    private int _index { get; }
 
-    internal AddWordListEvent(IWord word, WordList list)
+    internal AddWordListEvent(IWord word, long creationTime, WordList list)
     {
-        _word = word;
-        _length = _word.Length;
-        _list = list;
+        _Word = word;
+        _length = _Word.Length;
+        List = list;
+        CreationTime = creationTime;
+        _index = list.Length - _length;
     }
 
-    public int Index => _list.Length;
+    public int Index => _index;
     public int Length => _length;
+    public IWord Word => _Word;
+    public long Timestamp => CreationTime;
     public int GetCaretOffset(EditAction action) => 
-        action ==  EditAction.Redo ? Length : 0;
+        action ==  EditAction.Redo ? Length : 1;
 
 
     public void Undo()
     {
-        _list.Remove(_list.Length - _length, _length);
+        List.Remove(_index, _length);
     }
 
     public void Redo()
     {
-        _list.Add(_word);
+        List.Add(_Word);
+    }
+}
+
+public class CompositeEvent : IWordListEvent
+{
+    private IReadOnlyList<IWordListEvent> EventList { get; }
+
+    internal CompositeEvent(IReadOnlyList<IWordListEvent> eventList)
+    {
+        if (eventList is null || eventList.Count == 0) 
+            throw new ArgumentException("Composite Event requires at least one event", nameof(eventList));  
+        EventList = eventList;
+    }
+    
+    public int Index => EventList[^1].Index;
+
+    public int GetCaretOffset(EditAction action) => EventList[^1].GetCaretOffset(action);
+
+    public void Undo()
+    {
+        for(var i = EventList.Count - 1; i >= 0; i--) EventList[i].Undo();
+    }
+
+    public void Redo()
+    {
+        foreach (IWordListEvent e in EventList) e.Redo();
     }
 }
