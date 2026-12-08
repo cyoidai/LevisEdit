@@ -14,6 +14,7 @@ using Avalonia.Media.Imaging;
 using System.IO.Compression;
 using LevisEdit.UI.Mvvm;
 using System.ComponentModel;
+using Avalonia.Platform.Storage;
 
 namespace LevisEdit.UI.Controls;
 
@@ -209,7 +210,7 @@ public class TextCanvas : Control
         _dirtySpacing = false;
         return _cachedSpacingChanges;
     }
-    
+
     private static double GetWordLineHeight(IWord word, double defaultSpacing) => word switch
     {
         TextWord textWord => textWord.Style is { } style
@@ -488,7 +489,7 @@ public class TextCanvas : Control
 
         return new Size(availableSize.Width, totalHeight);
     }
-    
+
     #endregion RENDER_PIPELINE
 
     #region POINTER_HANDLERS
@@ -659,7 +660,7 @@ public class TextCanvas : Control
         e.Pointer.Capture(null);
         e.Handled = true;
     }
-    
+
     #endregion POINTER_HANDLERS
 
     #region TEXT_INPUT
@@ -750,7 +751,7 @@ public class TextCanvas : Control
     #endregion TEXT_INPUT
 
     #region USER_INPUT_HANDLERS
-    
+
     /// <summary>
     /// Helper for OnKeyDown.
     /// Bundles common actions into one method
@@ -1102,7 +1103,7 @@ public class TextCanvas : Control
         }
         _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
     }
-    
+
     public void Cut()
     {
         if (!HasSelection) return;
@@ -1145,27 +1146,40 @@ public class TextCanvas : Control
                 InsertText(text);
             return;
         }
+        IStorageItem? file = await clipboard.TryGetFileAsync();
+        if (file is not null)
+        {
+            Bitmap image = new(file.Path.LocalPath);
+            PasteBitmap(image);
+            return;
+        }
         var bitmap = await clipboard.TryGetBitmapAsync();
         if (bitmap is not null)
         {
-            var style = SelectedStyle;
-            if (style is ImageStyle imageStyle)
+            PasteBitmap(bitmap);
+            return;
+        }
+    }
+
+    private void PasteBitmap(Bitmap bitmap)
+    {
+        var style = SelectedStyle;
+        if (style is ImageStyle imageStyle)
+        {
+            using MemoryStream stream = new();
+            bitmap.Save(stream, new PngBitmapEncoderOptions()
             {
-                using MemoryStream stream = new();
-                bitmap.Save(stream, new PngBitmapEncoderOptions()
-                {
-                    CompressionLevel = CompressionLevel.Optimal
-                });
-                TemporaryImageWord image = new(stream.ToArray(), "image/png", imageStyle);
-                Document.Insert(_caretIndex, image);
-            }
-            else
+                CompressionLevel = CompressionLevel.Optimal
+            });
+            TemporaryImageWord image = new(stream.ToArray(), "image/png", imageStyle);
+            Document.Insert(_caretIndex, image);
+        }
+        else
+        {
+            var dialog = MessageDialog.Warning("Attempting to put non-image style onto image.");
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
             {
-                var dialog = MessageDialog.Warning("Attempting to put non-image style onto image.");
-                if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
-                {
-                    _ = dialog.ShowDialog(desktop.MainWindow);
-                }
+                _ = dialog.ShowDialog(desktop.MainWindow);
             }
         }
     }
@@ -1226,7 +1240,7 @@ public class TextCanvas : Control
         _preferEndOfLine = false;
     }
     #endregion USER_INPUT_HANDLERS
-    
+
     #region HELPERS
     private static bool IsBlankLine(TextLine line)
     {
@@ -1320,7 +1334,7 @@ public class TextCanvas : Control
 
         return currentIndex + position;
     }
-    
+
     /// <summary>
     /// Resets the blink timer for the caret
     /// </summary>
@@ -1330,7 +1344,7 @@ public class TextCanvas : Control
         _cursorBlinkTimer.Stop();
         _cursorBlinkTimer.Start();
     }
-    
+
     /// <summary>
     /// Clears selection by setting the selection anchor
     /// To the caret index, which makes our selection range 0
