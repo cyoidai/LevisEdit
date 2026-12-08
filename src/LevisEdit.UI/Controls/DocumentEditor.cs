@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
@@ -80,7 +81,7 @@ public partial class DocumentEditor : UserControl
         m_findPopup.IsOpen = true;
         m_findPopup.FocusReplaceTextBox();
     }
-    
+
     private void OnPopupReplace(object? sender, ReplaceEventArgs e)
     {
         if (string.IsNullOrEmpty(FindText) || FoundMatches.IsEmpty) return;
@@ -224,12 +225,20 @@ public partial class DocumentEditor : UserControl
         if (e.OldValue is LevisDocument oldDocument)
         {
             oldDocument.ContentChanged -= OnDocumentContentChanged;
+            oldDocument.PageStyle.PropertyChanged -= OnDocumentPageStylePropertyChanged;
         }
         if (e.NewValue is LevisDocument newDocument)
         {
             newDocument.ContentChanged += OnDocumentContentChanged;
+            newDocument.PageStyle.PropertyChanged += OnDocumentPageStylePropertyChanged;
         }
         SetPageBackgroundColor();
+    }
+
+    private void OnDocumentPageStylePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PageStyle.Color))
+            SetPageBackgroundColor();
     }
 
     private void OnDocumentContentChanged(object? sender, EventArgs e)

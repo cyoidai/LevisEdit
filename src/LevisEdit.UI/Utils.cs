@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Avalonia.Styling;
 using LevisEdit.Document;
 
@@ -9,8 +8,12 @@ public static class Utils
     public static Avalonia.Media.Color ToAvaloniaColor(System.Drawing.Color color)
         => new Avalonia.Media.Color(color.A, color.R, color.G, color.B);
 
-    public static System.Drawing.Color ToDrawingColor(Avalonia.Media.Color color)
-        => System.Drawing.Color.FromArgb(color.A, color.R, color.G, color.B);
+    public static System.Drawing.Color ToDrawingColor(Avalonia.Media.Color? color)
+    {
+        if (color is null)
+            return System.Drawing.Color.Empty;
+        return System.Drawing.Color.FromArgb(color.Value.A, color.Value.R, color.Value.G, color.Value.B);
+    }
 
     public static Avalonia.Media.TextAlignment ToAvaloniaTextAlignment(TextAlignment alignment)
     {

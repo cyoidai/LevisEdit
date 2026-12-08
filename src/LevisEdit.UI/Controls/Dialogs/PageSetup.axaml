@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:LevisEdit.UI.Controls"
+    xmlns:input="using:LevisEdit.UI.Controls.Input"
     x:Class="LevisEdit.UI.Controls.Dialogs.PageSetup"
     Width="400" Height="300"
     Title="Page Setup"
@@ -10,10 +11,29 @@
 >
     <Border Padding="8">
         <Grid RowDefinitions="*,Auto" RowSpacing="8">
-            <ScrollViewer>
-                <StackPanel Grid.Row="0">
+            <ScrollViewer Grid.Row="0">
+                <StackPanel Spacing="8">
+                    <GroupBox Header="General">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center">Page color</TextBlock>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                                <input:ColorPickerButton
+                                    x:Name="m_pageColor"
+                                    ToolTip.Tip="Text color"
+                                    DefaultLabel="Automatic"
+                                    ShowDefaultSwatch="True"
+                                />
+                                <CheckBox
+                                    x:Name="m_pageColorInvert"
+                                    Content="Invert Color"
+                                    ToolTip.Tip="Invert this color in dark mode"
+                                    IsEnabled="{Binding #m_pageColor.Color, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                />
+                            </StackPanel>
+                        </Grid>
+                    </GroupBox>
                     <GroupBox Header="Margins">
-                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*,*">
+                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
                             <Label Grid.Row="0" Grid.Column="0" Target="m_marginTop">Top</Label>
                             <NumericUpDown
                                 Grid.Row="1"

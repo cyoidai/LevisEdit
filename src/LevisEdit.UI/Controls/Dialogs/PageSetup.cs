@@ -1,3 +1,4 @@
+using System.Drawing;
 using Avalonia;
 using Avalonia.Interactivity;
 using LevisEdit.Document;
@@ -28,6 +29,7 @@ public partial class PageSetup : DialogBase
 
     private void Apply()
     {
+        Document.PageStyle.Color = new LevisColor(Utils.ToDrawingColor(m_pageColor.Color), m_pageColorInvert.IsChecked ?? false);
         Margin margin = new
         (
             top: ToDouble(m_marginTop.Value),
