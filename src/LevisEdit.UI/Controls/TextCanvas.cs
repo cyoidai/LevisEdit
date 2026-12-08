@@ -43,6 +43,7 @@ public class TextCanvas : Control
     private bool _dirtySpacing;
     private bool _isUpdatingSelectedStyle;
     private CopiedWords? _copiedWords;
+    private const double LineHeightEpsilon = 1e-8;
 
     public TextCanvas()
     {
@@ -185,46 +186,21 @@ public class TextCanvas : Control
     /// <exception cref="NotImplementedException"></exception>
     private List<int> FindSpacingChanges(double defaultSpacing)
     {
-        if (!_dirtySpacing) return _cachedSpacingChanges;
+        if (!_dirtySpacing)
+            return _cachedSpacingChanges;
 
         _cachedSpacingChanges.Clear();
         var currentIndex = 0;
         var currentLineHeight = 0.0;
+
         foreach (var word in Document.Words)
         {
-            switch (word)
+            var newLineHeight = GetWordLineHeight(word, defaultSpacing);
+
+            if (Math.Abs(newLineHeight - currentLineHeight) > LineHeightEpsilon)
             {
-                case TextWord textWord:
-                {
-                    var newLineHeight = textWord.Style is { } style
-                        ? style.LineSpacing * style.FontSize
-                        : defaultSpacing * 12.0;
-                    if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
-                    {
-                        _cachedSpacingChanges.Add(currentIndex);
-                        currentLineHeight = newLineHeight;
-                    }
-                    break;
-                }
-                case ImageWord imageWord:
-                {
-                    var newLineHeight = imageWord.Style is { } style
-                        ? style.Height
-                        : defaultSpacing * 1.0;
-                    if (Math.Abs(newLineHeight - currentLineHeight) > 0.00000001)
-                    {
-                        _cachedSpacingChanges.Add(currentIndex);
-                        currentLineHeight = newLineHeight;
-                    }
-                    break;
-                }
-                case TemporaryImageWord temporaryImageWord:
-                {
-                    _cachedSpacingChanges.Add(currentIndex);
-                    break;
-                }
-                default:
-                    throw new NotImplementedException();
+                _cachedSpacingChanges.Add(currentIndex);
+                currentLineHeight = newLineHeight;
             }
 
             currentIndex += word.Length;
@@ -233,24 +209,41 @@ public class TextCanvas : Control
         _dirtySpacing = false;
         return _cachedSpacingChanges;
     }
+    
+    private static double GetWordLineHeight(IWord word, double defaultSpacing) => word switch
+    {
+        TextWord textWord => textWord.Style is { } style
+            ? style.LineSpacing * style.FontSize
+            : defaultSpacing * 12.0,
+
+        ImageWord imageWord => imageWord.Style.Height + (imageWord.Style.OutlineWidth * 2.0),
+
+        TemporaryImageWord temporaryImageWord =>
+            temporaryImageWord.Style.Height + (temporaryImageWord.Style.OutlineWidth * 2.0),
+
+        _ => throw new NotImplementedException($"Unsupported word type: {word.GetType().Name}")
+    };
 
     private double GetMaxSpacingForLine(int start, int end, List<int> spacingChanges,
-        ref int changeCursor ,double startingHeight)
+        ref int changeCursor, double startingHeight)
     {
         var maxHeight = startingHeight;
         while (changeCursor < spacingChanges.Count && spacingChanges[changeCursor] < start) changeCursor++;
         while (changeCursor < spacingChanges.Count && spacingChanges[changeCursor] < end)
         {
-            //Maybe consider rewriting to batch the slicing
-            var endWord = Document.Slice(spacingChanges[changeCursor], 1)[0];
-            var (newSpacing, newFontSize) = endWord.Style is TextStyle style
-                ? (style.LineSpacing, style.FontSize)
-                : (1, 12.0);
-            var candidateHeight =  newSpacing * newFontSize;
-            if (maxHeight < candidateHeight)
+            var slice = Document.Slice(spacingChanges[changeCursor], 1);
+            if (slice.Count > 0)
             {
-                maxHeight = candidateHeight;
+                var candidateHeight = slice[0].Style switch
+                {
+                    TextStyle textStyle => textStyle.LineSpacing * textStyle.FontSize,
+                    ImageStyle imageStyle => imageStyle.Height + (imageStyle.OutlineWidth * 2.0),
+                    //These are the default Line spacing and Font size
+                    _ => 1.15 * 12.0
+                };
+                if (maxHeight < candidateHeight) maxHeight = candidateHeight;
             }
+
             changeCursor++;
         }
         return maxHeight;
@@ -1121,13 +1114,25 @@ public class TextCanvas : Control
         var bitmap = await clipboard.TryGetBitmapAsync();
         if (bitmap is not null)
         {
-            using MemoryStream stream = new();
-            bitmap.Save(stream, new PngBitmapEncoderOptions()
+            var style = SelectedStyle;
+            if (style is ImageStyle imageStyle)
             {
-                CompressionLevel = CompressionLevel.Optimal
-            });
-            TemporaryImageWord image = new(stream.ToArray(), "image/png");
-            Document.Insert(_caretIndex, image);
+                using MemoryStream stream = new();
+                bitmap.Save(stream, new PngBitmapEncoderOptions()
+                {
+                    CompressionLevel = CompressionLevel.Optimal
+                });
+                TemporaryImageWord image = new(stream.ToArray(), "image/png", imageStyle);
+                Document.Insert(_caretIndex, image);
+            }
+            else
+            {
+                var dialog = MessageDialog.Warning("Attempting to put non-image style onto image.");
+                if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
+                {
+                    _ = dialog.ShowDialog(desktop.MainWindow);
+                }
+            }
         }
     }
 

@@ -5,7 +5,7 @@ using LevisEdit.Document;
 
 namespace LevisEdit.UI.Converters;
 
-public class AvaloniaImageConverter
+public static class AvaloniaImageConverter
 {
     public static bool TryCreateAvaloniaImage(
         TemporaryImageWord tempWord,

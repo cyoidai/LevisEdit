@@ -34,6 +34,7 @@
                             <SplitButton.Flyout>
                                 <MenuFlyout>
                                     <MenuItem Header="Text style" Click="CreateTextStyle" />
+                                    <MenuItem Header="Image style" Click="CreateImageStyle" />
                                 </MenuFlyout>
                             </SplitButton.Flyout>
                         </SplitButton>
@@ -63,6 +64,7 @@
                         <Carousel.Items>
                             <TextBlock Text="Select a style to edit" />
                             <controls:TextStyleEdit x:Name="m_textStyleEdit" />
+                            <controls:ImageStyleEdit x:Name="m_imageStyleEdit" />
                         </Carousel.Items>
                     </Carousel>
                 </ScrollViewer>

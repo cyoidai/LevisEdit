@@ -1,0 +1,80 @@
+﻿<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:LevisEdit.UI.Converters"
+    xmlns:input="using:LevisEdit.UI.Controls.Input"
+    x:Class="LevisEdit.UI.Controls.ImageStyleEdit"
+    x:Name="m_root"
+>
+    <StackPanel Spacing="8">
+        <GroupBox Header="General">
+            <Grid
+                RowDefinitions="Auto,Auto,Auto"
+                ColumnDefinitions="Auto,*"
+                RowSpacing="8"
+                ColumnSpacing="8"
+            >
+                <Label Grid.Row="0" Grid.Column="0" Target="m_name">Name</Label>
+                <TextBox
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    x:Name="m_name"
+                    Text="{Binding #m_root.ImageStyle.Name}"
+                />
+                <Label Grid.Row="1" Grid.Column="0" Target="m_width">Width</Label>
+                <NumericUpDown
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    x:Name="m_width"
+                    Value="{Binding #m_root.ImageStyle.Width}"
+                    Minimum="0.0"
+                    Increment="1.0"
+                />
+                <Label Grid.Row="2" Grid.Column="0" Target="m_height">Height</Label>
+                <NumericUpDown
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    x:Name="m_height"
+                    Value="{Binding #m_root.ImageStyle.Height}"
+                    Minimum="0.0"
+                    Increment="1.0"
+                />
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="Outline">
+            <Grid
+                RowDefinitions="Auto,Auto"
+                ColumnDefinitions="Auto,*"
+                RowSpacing="8"
+                ColumnSpacing="8"
+            >
+                <Label Grid.Row="0" Grid.Column="0" Target="m_outlineWidth">Thickness</Label>
+                <NumericUpDown
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    x:Name="m_outlineWidth"
+                    Value="{Binding #m_root.ImageStyle.OutlineWidth}"
+                    Minimum="0.0"
+                    Increment="0.5"
+                />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Color" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                    <input:ColorPickerButton
+                        x:Name="m_outlineColor"
+                        ToolTip.Tip="Outline color"
+                        DefaultLabel="None"
+                        DefaultBrush="Transparent"
+                        Color="{Binding #m_root.ImageStyle.OutlineColor, Mode=OneWay, Converter={x:Static converters:LevisColorConverter.Instance}}"
+                    />
+                    <CheckBox
+                        x:Name="m_outlineColorInvert"
+                        Content="Invert Color"
+                        ToolTip.Tip="Invert this color in dark mode"
+                        IsChecked="{Binding #m_root.ImageStyle.OutlineColor.InvertWhenDark, Mode=OneWay}"
+                        IsEnabled="{Binding #m_outlineColor.Color, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    />
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+    </StackPanel>
+</UserControl>

@@ -18,7 +18,7 @@ namespace LevisEdit.UI.Controls.Dialogs;
 public partial class StyleEditor : DialogBase, IDisposable
 {
     private IDisposable? m_subscription;
-    private enum ConfigurationPanel { None, TextStyle }
+    private enum ConfigurationPanel { None, TextStyle, ImageStyle }
 
     public StyleEditor()
     {
@@ -38,6 +38,11 @@ public partial class StyleEditor : DialogBase, IDisposable
         {
             m_editCarousel.SelectedIndex = (int)ConfigurationPanel.TextStyle;
             m_textStyleEdit.TextStyle = textStyle;
+        }
+        else if (style is ImageStyle imageStyle)
+        {
+            m_editCarousel.SelectedIndex = (int)ConfigurationPanel.ImageStyle;
+            m_imageStyleEdit.ImageStyle = imageStyle;
         }
         else
         {
@@ -90,6 +95,8 @@ public partial class StyleEditor : DialogBase, IDisposable
 
     private void CreateTextStyle(object? sender, RoutedEventArgs eventArgs)
         => CreateStyle(new TextStyle("unnamed text style"));
+    private void CreateImageStyle(object? sender, RoutedEventArgs eventArgs)
+        => CreateStyle(new ImageStyle("unnamed image style"));
     private void CreateStyle(IStyle style)
     {
         if (Document is null) return;

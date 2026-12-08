@@ -16,6 +16,7 @@ public class ImageStyle : BaseStyle
     {}
 
     public ImageStyle(ImageStyle style)
+        :base(style._name)
     {
         _height = style._height;
         _width = style._width;

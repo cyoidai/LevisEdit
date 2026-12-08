@@ -9,6 +9,7 @@ namespace LevisEdit.Document;
 /// </summary>
 [JsonPolymorphic]
 [JsonDerivedType(typeof(TextStyle), "text")]
+[JsonDerivedType(typeof(ImageStyle), "image")]
 public interface IStyle : INotifyPropertyChanged, INotifyPropertyChanging
 {
     /// <summary>

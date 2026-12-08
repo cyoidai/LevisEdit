@@ -10,7 +10,7 @@ public class ImageWord : BaseWord<ImageStyle>
     public ImageWord(string text)
         : this(text, null)
     {}
-    public ImageWord(string imagePath, ImageStyle? style)
+    public ImageWord(string imagePath, ImageStyle style)
         : base(style)
     {
         _imagePath = imagePath;
@@ -49,7 +49,7 @@ public class TemporaryImageWord : BaseWord<ImageStyle>
     public TemporaryImageWord(byte[] data, string mimeType)
         : this(data, mimeType, null)
     {}
-    public TemporaryImageWord(byte[] data, string mimeType, ImageStyle? style)
+    public TemporaryImageWord(byte[] data, string mimeType, ImageStyle style)
         : base(style)
     {
         _data = data;
@@ -75,8 +75,8 @@ public class TemporaryImageWord : BaseWord<ImageStyle>
 
     public override IWord Slice(int start, int length)
     {
-        if(length is 1) return new TemporaryImageWord(_data, _mimeType, _style);
-        throw new NotImplementedException();
+        if (start == 0 && length == 1) return Copy();
+        return new TemporaryImageWord();
     }
 
     public override TemporaryImageWord Copy() => new(_data, _mimeType, _style);
