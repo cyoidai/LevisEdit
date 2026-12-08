@@ -39,13 +39,8 @@ public static class AvaloniaImageConverter
             using var ms = new MemoryStream(buffer, writable: false);
             var bitmap = new Bitmap(ms);
 
-            double width = tempWord.Style?.Width > 0
-                ? tempWord.Style.Width
-                : bitmap.Size.Width;
-
-            double height = tempWord.Style?.Height > 0
-                ? tempWord.Style.Height
-                : bitmap.Size.Height;
+            double width = tempWord.Style.Width;
+            double height = tempWord.Style.Height;
 
             image = bitmap;
             size = new Size(Math.Max(0, width), Math.Max(0, height));

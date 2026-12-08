@@ -297,16 +297,17 @@ public class TextCanvas : Control
             if (run is ImageTextRun imageRun && imageRun.Style.OutlineWidth > 0)
             {
                 var imageStyle = imageRun.Style;
+                var strokeWidth =  imageStyle.OutlineWidth;
+                var halfStroke = strokeWidth * 0.5;
                 var runEndIndex = runStartIndex + run.Length;
-                var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(runStartIndex));
-                var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(runEndIndex));
-                var runWidth = Math.Max(rightX - leftX, imageStyle.Width);
-
-                var topY = currentY + Math.Max(0, (line.Height - imageStyle.Height) * 0.5);
-                var outlineRect = new Rect(leftX, topY, runWidth, imageStyle.Height);
-
-                var brush = new SolidColorBrush(Utils.ToAvaloniaColor(imageStyle.OutlineColor, ActualThemeVariant));
-                var pen = new Pen(brush, imageStyle.OutlineWidth);
+                var runStartX = line.GetDistanceFromCharacterHit(new CharacterHit(runStartIndex));
+                var runTopY = currentY + Math.Max(0, (line.Height - imageRun.Size.Height) * 0.5);
+                var imageX = runStartX + strokeWidth;
+                var imageY = runTopY + strokeWidth;
+                var outlineRect = new Rect(imageX - halfStroke, imageY - halfStroke,
+                    imageStyle.Width + strokeWidth, imageStyle.Height + strokeWidth);
+                var outlineColor = Utils.ToAvaloniaColor(imageStyle.OutlineColor, ActualThemeVariant);
+                var pen = new Pen(new SolidColorBrush(outlineColor), strokeWidth);
                 context.DrawRectangle(null, pen, outlineRect);
             }
 

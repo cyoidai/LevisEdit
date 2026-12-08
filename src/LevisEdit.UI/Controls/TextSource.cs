@@ -171,28 +171,36 @@ public sealed class StyledTextRunProperties(
     public IStyle? Style { get; } = style;
 }
 
-public sealed class ImageTextRun(
-    IImage image,
-    Size size,
-    TextRunProperties properties,
-    ImageStyle style,
-    int length = 1)
-    : DrawableTextRun
+public sealed class ImageTextRun : DrawableTextRun
 {
-    private readonly Rect _imageRect = new(size);
-    public ImageStyle Style { get; } = style ?? throw new ArgumentNullException(nameof(style));
+    private readonly IImage _image;
+    private readonly Rect _imageRect;
+    private readonly double _outlinePad;
 
-    public override int Length { get; } = length;
+    public ImageTextRun(IImage image, Size size, TextRunProperties properties, ImageStyle style, int length = 1)
+    {
+        _image = image;
+        Style =  style;
+        Properties = properties;
+        Length = length;
+        _outlinePad = Style.OutlineWidth > 0 ?  Style.OutlineWidth : 0.0;
+        var padTwice = _outlinePad * 2.0;
+        Size = new Size(size.Width + padTwice, size.Height + padTwice);
+        _imageRect = new Rect(_outlinePad, _outlinePad, size.Width, size.Height);
+    }
 
-    public override Size Size { get; } = size;
-
+    public override int Length { get; }
+    public override Size Size { get; }
+    public ImageStyle Style { get; }
+    public double TotalHeight => Size.Height;
+    public double TotalWidth => Size.Width;
     public override double Baseline => Size.Height;
 
-    public override TextRunProperties Properties { get; } = properties;
+    public override TextRunProperties Properties { get; }
 
     public override void Draw(DrawingContext drawingContext, Point origin)
     {
-        drawingContext.DrawImage(image, _imageRect.Translate(origin));
+        drawingContext.DrawImage(_image, _imageRect.Translate(origin));
     }
 }
 
