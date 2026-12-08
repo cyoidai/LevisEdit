@@ -94,7 +94,7 @@
                     <MenuItem Header="Zoom _Out" Click="ZoomOut" InputGesture="Ctrl+OemMinus" />
                     <MenuItem Header="_Reset Zoom" Click="ZoomReset" />
                 </MenuItem>
-                <MenuItem Header="_Tools">
+                <MenuItem Header="_Options">
                     <MenuItem Header="_Theme">
                         <MenuItem
                             Header="_Default"
@@ -118,7 +118,6 @@
                             Command="{Binding SetDarkThemeCommand}"
                         />
                     </MenuItem>
-                    <MenuItem Header="_Options..." Command="{Binding OptionsCommand}" />
                 </MenuItem>
                 <MenuItem Header="_Help">
                     <MenuItem Header="_About LevisEdit..." Command="{Binding AboutLevisEditCommand}" />
