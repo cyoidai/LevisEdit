@@ -12,30 +12,128 @@
         Margin="8"
         Padding="4"
     >
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <Grid ColumnDefinitions="Auto,160,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="4">
+            <!-- Row 0: Toggle + Find + Results/Match/Prev/Next + Close -->
+            <Button
+                x:Name="m_toggleReplaceButton"
+                Grid.Row="0"
+                Grid.Column="0"
+                Width="28"
+                Height="28"
+                Padding="0"
+                Margin="0,0,4,0"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                ToolTip.Tip="Toggle replace"
+                Click="ToggleReplace_Click"
+            >
+                <TextBlock
+                    Text="{Binding #m_root.ReplaceArrowGlyph}"
+                    FontSize="12"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                />
+            </Button>
+
             <TextBox
                 x:Name="m_findTextBox"
+                Grid.Row="0"
+                Grid.Column="1"
                 Width="160"
                 PlaceholderText="Find"
                 AcceptsReturn="False"
-                Text="{Binding #m_root.FindText}"
+                Text="{Binding #m_root.FindText, Mode=TwoWay}"
             />
-            <TextBlock x:Name="m_results" VerticalAlignment="Center" />
-            <ToggleButton
-                ToolTip.Tip="Match case"
-                IsChecked="{Binding #m_root.MatchCase}"
+
+            <StackPanel
+                Grid.Row="0"
+                Grid.Column="2"
+                Margin="4,0,0,0"
+                Orientation="Horizontal"
+                Spacing="4"
             >
-                <PathIcon Data="{StaticResource mui_AbcRounded}" />
-            </ToggleButton>
-            <Button Click="PreviousInstance_Click">
-                <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" />
-            </Button>
-            <Button Click="NextInstance_Click">
-                <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" />
-            </Button>
-            <Button Click="Close" Background="Transparent">
+                <TextBlock
+                    x:Name="m_results"
+                    MinWidth="64"
+                    VerticalAlignment="Center"
+                />
+
+                <ToggleButton
+                    ToolTip.Tip="Match case"
+                    IsChecked="{Binding #m_root.MatchCase, Mode=TwoWay}"
+                >
+                    <PathIcon Data="{StaticResource mui_AbcRounded}" />
+                </ToggleButton>
+
+                <Button
+                    ToolTip.Tip="Previous match (Shift+Enter)"
+                    Click="PreviousInstance_Click"
+                >
+                    <PathIcon Data="{StaticResource mui_KeyboardArrowUpRounded}" />
+                </Button>
+
+                <Button
+                    x:Name="m_nextButton"
+                    ToolTip.Tip="Next match (Enter)"
+                    Click="NextInstance_Click"
+                >
+                    <PathIcon Data="{StaticResource mui_KeyboardArrowDownRounded}" />
+                </Button>
+            </StackPanel>
+
+            <Button
+                Grid.Row="0"
+                Grid.Column="3"
+                Margin="4,0,0,0"
+                ToolTip.Tip="Close (Escape)"
+                Click="Close"
+                Background="Transparent"
+            >
                 <PathIcon Data="{StaticResource mui_Close}" />
             </Button>
-        </StackPanel>
+
+            <!-- Row 1: Collapsible Replace row -->
+            <Border
+                Grid.Row="1"
+                Grid.Column="0"
+                Width="28"
+                Margin="0,0,4,0"
+                IsVisible="{Binding #m_root.IsReplaceOpen}"
+            />
+
+            <TextBox
+                x:Name="m_replaceTextBox"
+                Grid.Row="1"
+                Grid.Column="1"
+                Width="160"
+                PlaceholderText="Replace"
+                AcceptsReturn="False"
+                Text="{Binding #m_root.ReplaceText, Mode=TwoWay}"
+                IsVisible="{Binding #m_root.IsReplaceOpen}"
+            />
+
+            <StackPanel
+                x:Name="m_replaceActionsPanel"
+                Grid.Row="1"
+                Grid.Column="2"
+                Margin="4,0,0,0"
+                Orientation="Horizontal"
+                Spacing="4"
+                HorizontalAlignment="Left"
+                IsVisible="{Binding #m_root.IsReplaceOpen}"
+            >
+                <Button
+                    Content="Replace"
+                    ToolTip.Tip="Replace current match"
+                    Click="Replace_Click"
+                />
+
+                <Button
+                    Content="Replace All"
+                    ToolTip.Tip="Replace all matches"
+                    Click="ReplaceAll_Click"
+                />
+            </StackPanel>
+        </Grid>
     </Border>
 </Popup>

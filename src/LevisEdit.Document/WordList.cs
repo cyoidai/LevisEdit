@@ -402,15 +402,15 @@ public class WordList : IEnumerable<IWord>
     }
     
     #region UNDO_REDO_METHODS
-    public (IWordListEvent?, int) Undo()
+    public IWordListEvent? Undo()
     {
         VerifyThread();
-        if(_undoStack.Count == 0) return (null, 0);
+        if (_undoStack.Count == 0) return null;
         IWordListEvent lastWordListEvent = _undoStack.First();
         lastWordListEvent.Undo();
         _undoStack.RemoveFirst();
         _redoStack.AddFirst(lastWordListEvent);
-        return (lastWordListEvent, _undoStack.Count);
+        return lastWordListEvent;
     }
 
     public IWordListEvent? Redo()

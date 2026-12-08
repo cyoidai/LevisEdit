@@ -160,13 +160,6 @@ public class LevisDocument
         IsDirtyChanged?.Invoke(this, _isDirty);
     }
 
-    private void MarkClean()
-    {
-        if (!_isDirty) return;
-        _isDirty = false;
-        IsDirtyChanged?.Invoke(this, _isDirty);
-    }
-
     public static StorageFormat StorageFormatByPath(string path)
     {
         if (System.IO.Path.GetExtension(path) == ".json")
@@ -352,6 +345,13 @@ public class LevisDocument
         return this;
     }
 
+    public LevisDocument ReplaceAll(int count)
+    {
+        VerifyThread();
+        _words.ReplaceAll(count);
+        return this;
+    }
+
     /// <inheritdoc cref="WordList.ApplyStyle(int, int, IStyle?, bool)"/>
     public LevisDocument ApplyStyle(int index, int length, IStyle? style)
     {
@@ -370,9 +370,7 @@ public class LevisDocument
     /// <inheritdoc cref="WordList.Undo"/>
     public IWordListEvent? Undo()
     {
-        var (lastEvent, undoCount) = _words.Undo();
-        if (undoCount == 0 && !_isTemporary) MarkClean();
-        return lastEvent;
+        return _words.Undo();
     }
 
     /// <inheritdoc cref="WordList.Redo"/>

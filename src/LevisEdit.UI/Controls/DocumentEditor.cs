@@ -15,6 +15,7 @@ public partial class DocumentEditor : UserControl
     public DocumentEditor()
     {
         InitializeComponent();
+        InitializeFindAndReplace();
         SetCurrentValue(DocumentProperty, new LevisDocument());
         DocumentProperty.Changed.AddClassHandler<DocumentEditor>(OnDocumentChanged);
         SetPageBackgroundColor();
@@ -62,6 +63,11 @@ public partial class DocumentEditor : UserControl
         = AvaloniaProperty.Register<DocumentEditor, FindMatchState>(
             nameof(FoundMatches), coerce: CoerceFoundMatches);
 
+    private void InitializeFindAndReplace()
+    {
+        m_findPopup.Replace += OnPopupReplace;
+    }
+
     public void OpenFindPopup()
     {
         m_findPopup.IsOpen = true;
@@ -70,13 +76,50 @@ public partial class DocumentEditor : UserControl
 
     public void OpenReplacePopup()
     {
-        OpenFindPopup();
+        m_findPopup.IsReplaceOpen = true;
+        m_findPopup.IsOpen = true;
+        m_findPopup.FocusReplaceTextBox();
+    }
+    
+    private void OnPopupReplace(object? sender, ReplaceEventArgs e)
+    {
+        if (string.IsNullOrEmpty(FindText) || FoundMatches.IsEmpty) return;
+        switch (e.Kind)
+        {
+            case ReplaceKind.Single:
+                Replace(e.ReplaceText);
+                break;
+            case ReplaceKind.All:
+                ReplaceAll(e.ReplaceText);
+                break;
+        }
     }
 
     private void Find()
     {
         List<TextSpan> instances = Document.Search(FindText, MatchCase);
         FoundMatches = new FindMatchState(instances);
+    }
+
+    private void Replace(string replaceText)
+    {
+        var span = FoundMatches.Spans[FoundMatches.CurrentIndex];
+        var style = Document.Slice(span.Index, 1)[0].Style;
+        if(style is not TextStyle textStyle) throw new InvalidOperationException();
+        Document.Replace(span.Index, span.Offset, new TextWord(replaceText, textStyle));
+    }
+
+    private void ReplaceAll(string replaceText)
+    {
+        var spans = new List<TextSpan>(FoundMatches.Spans);
+        spans.Reverse();
+        foreach (var span in spans)
+        {
+            var style = Document.Slice(span.Index, 1)[0].Style;
+            if(style is not TextStyle textStyle) throw new InvalidOperationException();
+            Document.Replace(span.Index, span.Offset, new TextWord(replaceText, textStyle));
+        }
+        Document.ReplaceAll(spans.Count);
     }
 
     private void OnFindTextChanged(DocumentEditor editor, AvaloniaPropertyChangedEventArgs args) => Find();
@@ -178,7 +221,20 @@ public partial class DocumentEditor : UserControl
 
     private void OnDocumentChanged(DocumentEditor control, AvaloniaPropertyChangedEventArgs e)
     {
+        if (e.OldValue is LevisDocument oldDocument)
+        {
+            oldDocument.ContentChanged -= OnDocumentContentChanged;
+        }
+        if (e.NewValue is LevisDocument newDocument)
+        {
+            newDocument.ContentChanged += OnDocumentContentChanged;
+        }
         SetPageBackgroundColor();
+    }
+
+    private void OnDocumentContentChanged(object? sender, EventArgs e)
+    {
+        Find();
     }
 
     public LevisDocument Document

@@ -376,8 +376,11 @@ public class TextCanvas : Control
 
     private void OnFoundMatchesPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(FindMatchState.CurrentIndex))
-            InvalidateVisual();
+        if (e.PropertyName != nameof(FindMatchState.CurrentIndex)) return;
+        var span =  FoundMatches.Spans[FoundMatches.CurrentIndex];
+        _caretIndex = Math.Clamp(span.EndIndex, 0, Document.Length);
+        ClearSelection();
+        InvalidateVisual();
     }
 
     private void OnFoundMatchesChanged(TextCanvas canvas, AvaloniaPropertyChangedEventArgs e)
