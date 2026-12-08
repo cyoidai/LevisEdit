@@ -410,6 +410,7 @@ public class TextCanvas : Control
         _caretIndex = Math.Clamp(span.EndIndex, 0, Document.Length);
         ClearSelection();
         InvalidateVisual();
+        BringCaretIntoView();
     }
 
     private void OnFoundMatchesChanged(TextCanvas canvas, AvaloniaPropertyChangedEventArgs e)
@@ -480,6 +481,7 @@ public class TextCanvas : Control
         {
             _lastFormatWidth = formatWidth;
             FormatLines(formatWidth);
+            BringCaretIntoView();
         }
 
         double totalHeight = 0;
@@ -765,6 +767,7 @@ public class TextCanvas : Control
         UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
         InvalidateVisual();
+        BringCaretIntoView();
     }
 
     /// <summary>
@@ -1405,6 +1408,60 @@ public class TextCanvas : Control
             .Take(2)
             .ToList();
         return styles.Count == 1 ? styles[0] : null;
+    }
+    
+    private Rect GetCaretBounds()
+    {
+        var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
+
+        if (_formattedLines.Count == 0)
+        {
+            return new Rect(0, caretSize * 0.2, 2, caretSize + (caretSize * 0.1));
+        }
+
+        double currentY = 0;
+        var lineStartTextIndex = 0;
+
+        for (var lineIndex = 0; lineIndex < _formattedLines.Count; lineIndex++)
+        {
+            var line = _formattedLines[lineIndex];
+            var isLastLine = lineIndex == _formattedLines.Count - 1;
+            var lineTextEnd = lineStartTextIndex + line.Length;
+            var lineFullEnd = lineTextEnd + line.NewLineLength;
+
+            var isEmpty = IsBlankLine(line);
+            var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
+            var isAtLineStart = _caretIndex == lineStartTextIndex;
+            var claimsStart = isAtLineStart && (lineStartTextIndex == 0 || !_preferEndOfLine);
+
+            var isCaretInLine = isLastLine
+                ? (claimsStart || (_caretIndex > lineStartTextIndex && _caretIndex <= lineFullEnd))
+                : (isSoftWrappedEnd && _preferEndOfLine) ||
+                  claimsStart ||
+                  (_caretIndex > lineStartTextIndex && _caretIndex < lineFullEnd);
+
+            if (isCaretInLine)
+            {
+                var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
+                var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
+                var caretBottom = currentY + line.Baseline + (caretSize * 0.1);
+                var height = Math.Max(caretBottom - caretTop, 4);
+
+                // Slight horizontal pad keeps the caret from touching the viewport edge
+                return new Rect(Math.Max(0, caretX - 2), caretTop, 6, height);
+            }
+
+            currentY += line.Height;
+            lineStartTextIndex = lineFullEnd;
+        }
+
+        return new Rect(0, Math.Max(0, currentY - caretSize), 6, caretSize);
+    }
+
+    private void BringCaretIntoView()
+    {
+        var caretRect = GetCaretBounds().Inflate(new Thickness(8, 12));
+        this.BringIntoView(caretRect);
     }
     #endregion HELPERS
 
