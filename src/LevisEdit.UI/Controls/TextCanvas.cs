@@ -112,8 +112,8 @@ public class TextCanvas : Control
             )!;
 
             var lineEnd = currentCharacterIndex + line.Length + line.NewLineLength;
-            var maxHeight = GetMaxSpacingForLine(currentCharacterIndex, lineEnd, lineSpacingChanges,
-                ref changeCursor, startingHeight);
+            var maxHeight =
+                GetMaxSpacingForLine(line, currentCharacterIndex, lineEnd, lineSpacingChanges, startingHeight);
             if (maxHeight > startingHeight + 0.00000001)
             {
                 line.Dispose();
@@ -224,28 +224,38 @@ public class TextCanvas : Control
         _ => throw new NotImplementedException($"Unsupported word type: {word.GetType().Name}")
     };
 
-    private double GetMaxSpacingForLine(int start, int end, List<int> spacingChanges,
-        ref int changeCursor, double startingHeight)
+    private static double GetMaxSpacingForLine(
+        TextLine line,
+        int lineStartIndex,
+        int lineEndIndex,
+        List<int> spacingChanges,
+        double startingHeight)
     {
         var maxHeight = startingHeight;
-        while (changeCursor < spacingChanges.Count && spacingChanges[changeCursor] < start) changeCursor++;
-        while (changeCursor < spacingChanges.Count && spacingChanges[changeCursor] < end)
+        var idx = spacingChanges.BinarySearch(lineStartIndex);
+        if (idx < 0) idx = ~idx;
+        var runStart = lineStartIndex;
+        foreach (var run in line.TextRuns)
         {
-            var slice = Document.Slice(spacingChanges[changeCursor], 1);
-            if (slice.Count > 0)
+            var runEnd = runStart + run.Length;
+            if (runEnd > lineStartIndex && runStart < lineEndIndex)
             {
-                var candidateHeight = slice[0].Style switch
+                var candidateHeight = run switch
                 {
-                    TextStyle textStyle => textStyle.LineSpacing * textStyle.FontSize,
-                    ImageStyle imageStyle => imageStyle.Height + (imageStyle.OutlineWidth * 2.0),
-                    //These are the default Line spacing and Font size
+                    ImageTextRun imageRun => imageRun.Style.Height + (imageRun.Style.OutlineWidth * 2.0),
+                    { Properties: IStyledRunProperties { Style: TextStyle textStyle } } =>
+                        textStyle.LineSpacing * textStyle.FontSize,
+                    // Default line spacing (1.15) and font size (12.0) fallback
                     _ => 1.15 * 12.0
                 };
-                if (maxHeight < candidateHeight) maxHeight = candidateHeight;
+                if (maxHeight < candidateHeight)
+                {
+                    maxHeight = candidateHeight;
+                }
             }
-
-            changeCursor++;
+            runStart = runEnd;
         }
+
         return maxHeight;
     }
 
@@ -255,76 +265,100 @@ public class TextCanvas : Control
     /// </summary>
     /// <param name="context">Context for drawing</param>
     public override void Render(DrawingContext context)
+{
+    double currentY = 0;
+    var lineStartTextIndex = 0;
+    var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
+    _nextMatchIndex = 0;
+    if (_formattedLines.Count == 0)
     {
-        context.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, Bounds.Height));
-
-        double currentY = 0;
-        var lineStartTextIndex = 0;
-        var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
-        _nextMatchIndex = 0;
-        if (_formattedLines.Count == 0)
-        {
-            DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
-        }
-
-        var (selectionStart, selectionEnd) = SelectionRange;
-        var hasSelection = selectionStart != selectionEnd;
-        var lineIndex = 0;
-        foreach (var line in _formattedLines)
-        {
-            var isLastLine = lineIndex == _formattedLines.Count - 1;
-            var lineTextEnd = lineStartTextIndex + line.Length;
-            var lineFullEnd = lineTextEnd + line.NewLineLength;
-            var lineOverlapsSelection = hasSelection && (
-                (selectionEnd > lineStartTextIndex && selectionStart < lineFullEnd) ||
-                (isLastLine && selectionEnd == lineFullEnd && selectionStart <= lineFullEnd)
-            );
-            line.Draw(context, new Point(0, currentY));
-            if (lineOverlapsSelection)
-            {
-                var overlapStart = Math.Max(lineStartTextIndex, selectionStart);
-                var overlapEnd = Math.Min(lineFullEnd, selectionEnd);
-                if (overlapEnd > overlapStart)
-                {
-                    var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapStart));
-                    var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapEnd));
-                    var width = Math.Max(rightX - leftX, 1);
-
-                    context.FillRectangle(
-                        _selectionBrush,
-                        new Rect(leftX, currentY, width, line.Height));
-                }
-                if (selectionEnd > lineTextEnd || (line.Length == 0 && selectionEnd >= lineStartTextIndex))
-                {
-                    var newlineX = line.WidthIncludingTrailingWhitespace;
-                    context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
-                }
-            }
-            DrawFindMatchesOnLine(context, line, lineStartTextIndex, lineFullEnd, currentY);
-
-            var isEmpty = IsBlankLine(line);
-            var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
-            var isAtLineStart = _caretIndex == lineStartTextIndex;
-            var claimsStart = isAtLineStart && (lineStartTextIndex == 0 || !_preferEndOfLine);
-
-            var isCaretInLine = isLastLine
-                ? (claimsStart || (_caretIndex > lineStartTextIndex && _caretIndex <= lineFullEnd))
-                : (isSoftWrappedEnd && _preferEndOfLine) ||
-                  claimsStart ||
-                  (_caretIndex > lineStartTextIndex && _caretIndex < lineFullEnd);
-
-            if (IsFocused && isCaretInLine)
-            {
-                var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
-                var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
-                DrawCursor(context, caretX, caretTop, currentY + line.Baseline + (caretSize * 0.1));
-            }
-
-            currentY += line.Height;
-            lineStartTextIndex += line.Length + line.NewLineLength;
-            lineIndex++;
-        }
+        DrawCursor(context, 0, currentY + (caretSize * 0.2), caretSize + (caretSize * 0.1));
     }
+
+    var (selectionStart, selectionEnd) = SelectionRange;
+    var hasSelection = selectionStart != selectionEnd;
+    var lineIndex = 0;
+
+    foreach (var line in _formattedLines)
+    {
+        var isLastLine = lineIndex == _formattedLines.Count - 1;
+        var lineTextEnd = lineStartTextIndex + line.Length;
+        var lineFullEnd = lineTextEnd + line.NewLineLength;
+        var lineOverlapsSelection = hasSelection && (
+            (selectionEnd > lineStartTextIndex && selectionStart < lineFullEnd) ||
+            (isLastLine && selectionEnd == lineFullEnd && selectionStart <= lineFullEnd)
+        );
+
+        // 1. Image outlines & find matches
+        var runStartIndex = lineStartTextIndex;
+        foreach (var run in line.TextRuns)
+        {
+            if (run is ImageTextRun imageRun && imageRun.Style.OutlineWidth > 0)
+            {
+                var imageStyle = imageRun.Style;
+                var runEndIndex = runStartIndex + run.Length;
+                var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(runStartIndex));
+                var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(runEndIndex));
+                var runWidth = Math.Max(rightX - leftX, imageStyle.Width);
+
+                var topY = currentY + Math.Max(0, (line.Height - imageStyle.Height) * 0.5);
+                var outlineRect = new Rect(leftX, topY, runWidth, imageStyle.Height);
+
+                var brush = new SolidColorBrush(Utils.ToAvaloniaColor(imageStyle.OutlineColor, ActualThemeVariant));
+                var pen = new Pen(brush, imageStyle.OutlineWidth);
+                context.DrawRectangle(null, pen, outlineRect);
+            }
+
+            runStartIndex += run.Length;
+        }
+        DrawFindMatchesOnLine(context, line, lineStartTextIndex, lineFullEnd, currentY);
+        // 2. Line content (text runs + image runs)
+        line.Draw(context, new Point(0, currentY));
+        // 3. Selection highlight rendered last over the line
+        if (lineOverlapsSelection)
+        {
+            var overlapStart = Math.Max(lineStartTextIndex, selectionStart);
+            var overlapEnd = Math.Min(lineFullEnd, selectionEnd);
+            if (overlapEnd > overlapStart)
+            {
+                var leftX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapStart));
+                var rightX = line.GetDistanceFromCharacterHit(new CharacterHit(overlapEnd));
+                var width = Math.Max(rightX - leftX, 1);
+
+                context.FillRectangle(
+                    _selectionBrush,
+                    new Rect(leftX, currentY, width, line.Height));
+            }
+            if (selectionEnd > lineTextEnd || (line.Length == 0 && selectionEnd >= lineStartTextIndex))
+            {
+                var newlineX = line.WidthIncludingTrailingWhitespace;
+                context.FillRectangle(_selectionBrush, new Rect(newlineX, currentY, 5, line.Height));
+            }
+        }
+        // 4. Caret
+        var isEmpty = IsBlankLine(line);
+        var isSoftWrappedEnd = !isLastLine && !isEmpty && line.NewLineLength == 0 && _caretIndex == lineTextEnd;
+        var isAtLineStart = _caretIndex == lineStartTextIndex;
+        var claimsStart = isAtLineStart && (lineStartTextIndex == 0 || !_preferEndOfLine);
+
+        var isCaretInLine = isLastLine
+            ? (claimsStart || (_caretIndex > lineStartTextIndex && _caretIndex <= lineFullEnd))
+            : (isSoftWrappedEnd && _preferEndOfLine) ||
+              claimsStart ||
+              (_caretIndex > lineStartTextIndex && _caretIndex < lineFullEnd);
+
+        if (IsFocused && isCaretInLine)
+        {
+            var caretX = line.GetDistanceFromCharacterHit(new CharacterHit(_caretIndex));
+            var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
+            DrawCursor(context, caretX, caretTop, currentY + line.Baseline + (caretSize * 0.1));
+        }
+
+        currentY += line.Height;
+        lineStartTextIndex += line.Length + line.NewLineLength;
+        lineIndex++;
+    }
+}
 
 #region FIND_AND_REPLACE
 
