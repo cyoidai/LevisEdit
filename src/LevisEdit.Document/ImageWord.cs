@@ -27,12 +27,23 @@ public class ImageWord : BaseWord<ImageStyle>
     public override ImageWord Copy() => new(ImagePath, Style);
 }
 
-public class TemporaryImageWord(byte[] data, string mimeType, ImageStyle style)
-    : BaseWord<ImageStyle>(style ?? throw new ArgumentNullException(nameof(style)))
+public class TemporaryImageWord : BaseWord<ImageStyle>
 {
-    public TemporaryImageWord(ImageStyle style)
+    private byte[] _data;
+    private string _mimeType;
+
+    public TemporaryImageWord(ImageStyle? style)
         : this([], string.Empty, style)
     {}
+
+    public TemporaryImageWord(byte[] data, string mimeType, ImageStyle? style)
+    {
+        _data = data;
+        _mimeType = mimeType;
+        if (style is null)
+            throw new ArgumentException("style cannot be null");
+        _style = style;
+    }
 
     public new ImageStyle Style => _style ?? throw new InvalidOperationException("ImageWord is missing an ImageStyle");
 
@@ -40,21 +51,26 @@ public class TemporaryImageWord(byte[] data, string mimeType, ImageStyle style)
     /// Gets the raw bytes of this image. A value of null indicates this word
     /// is empty and thus contains no image.
     /// </summary>
-    // Inside TemporaryImageWord:
-    public BinaryReader? Bytes =>
-        data is { Length: > 0 }
-            ? new BinaryReader(new MemoryStream(data, writable: false))
-            : null;
-    public string MimeType => mimeType;
-    public override int Length => data.Length == 0 ? 0 : 1;
+    public BinaryReader? Bytes
+    {
+        get
+        {
+            if (_data.Length == 0)
+                return null;
+            return new BinaryReader(new MemoryStream(_data, writable: false));
+        }
+    }
+    public int Size => _data.Length;
+    public string MimeType => _mimeType;
+    public override int Length => _data.Length == 0 ? 0 : 1;
 
     public override IWord Slice(int start) => Copy();
 
     public override IWord Slice(int start, int length)
     {
         if (start == 0 && length == 1) return Copy();
-        return new TemporaryImageWord(Style);
+        return new TemporaryImageWord(_style);
     }
 
-    public override TemporaryImageWord Copy() => new(data, mimeType, Style);
+    public override TemporaryImageWord Copy() => new(_data, _mimeType, _style);
 }

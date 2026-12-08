@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -78,17 +79,35 @@ public static class DocumentJsonConverter
         JsonArray words = [];
         foreach (IWord word in document.Words)
         {
+            long styleId;
+            if (word.Style is null)
+                styleId = -1;
+            else
+                styleId = word.Style.Id;
+
             if (word is TextWord textWord)
             {
-                long styleId;
-                if (textWord.Style != null)
-                    styleId = textWord.Style.Id;
-                else
-                    styleId = -1;
                 words.Add(new JsonObject
                 {
                     ["type"] = "text",
                     ["text"] = textWord.Text,
+                    ["styleId"] = styleId
+                });
+            }
+            else if (word is TemporaryImageWord imageWord)
+            {
+                byte[] bytes;
+                BinaryReader reader = imageWord.Bytes
+                    ?? throw new NotSupportedException("Cannot serialize an empty image"); ;
+                using (reader)
+                {
+                    bytes = reader.ReadBytes(imageWord.Size);
+                }
+                words.Add(new JsonObject
+                {
+                    ["type"] = "image",
+                    ["data"] = Convert.ToBase64String(bytes),
+                    ["mimeType"] = imageWord.MimeType,
                     ["styleId"] = styleId
                 });
             }
@@ -116,20 +135,30 @@ public static class DocumentJsonConverter
         {
             JsonObject word = AsObject(node, "word");
             string type = GetRequired<string>(word, "type");
+            long styleId = GetRequired<long>(word, "styleId");
+
+            if (styleId < 0 || styleId > uint.MaxValue || !styleMap.TryGetValue((uint)styleId, out IStyle? style))
+                throw new InvalidDataException($"Found a word that references an unknown style id");
+
             if (type.Equals("text"))
             {
                 if (word.Count != 3)
                     throw new InvalidDataException("Text word must have exactly the properties \"type\", \"text\" and \"styleId\"");
                 string text = GetRequired<string>(word, "text");
-                long styleId = GetRequired<long>(word, "styleId");
                 if (styleId == -1)
                     words.Add(new TextWord(text));
-                else if (styleId < 0 || styleId > uint.MaxValue || !styleMap.TryGetValue((uint)styleId, out IStyle? style))
-                    throw new InvalidDataException($"Text word references unknown style id {styleId}");
                 else if (style is not TextStyle textStyle)
                     throw new InvalidDataException($"Text word references style id {styleId} which is not a text style");
                 else
                     words.Add(new TextWord(text, textStyle));
+            }
+            if (type == "image")
+            {
+                byte[] data = Convert.FromBase64String(GetRequired<string>(word, "data"));
+                string mimeType = GetRequired<string>(word, "mimeType");
+                if (style is null || style is not ImageStyle)
+                    throw new InvalidDataException("Image words must reference a valid style");
+                words.Add(new TemporaryImageWord(data, mimeType, (ImageStyle)style));
             }
             else
                 throw new NotSupportedException($"Unknown word type: \"{type}\"");
