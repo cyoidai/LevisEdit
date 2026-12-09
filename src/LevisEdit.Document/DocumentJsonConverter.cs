@@ -140,7 +140,7 @@ public static class DocumentJsonConverter
             if (styleId < 0 || styleId > uint.MaxValue || !styleMap.TryGetValue((uint)styleId, out IStyle? style))
                 throw new InvalidDataException($"Found a word that references an unknown style id");
 
-            if (type.Equals("text"))
+            if (type == "text")
             {
                 if (word.Count != 3)
                     throw new InvalidDataException("Text word must have exactly the properties \"type\", \"text\" and \"styleId\"");
@@ -152,7 +152,7 @@ public static class DocumentJsonConverter
                 else
                     words.Add(new TextWord(text, textStyle));
             }
-            if (type == "image")
+            else if (type == "image")
             {
                 byte[] data = Convert.FromBase64String(GetRequired<string>(word, "data"));
                 string mimeType = GetRequired<string>(word, "mimeType");
