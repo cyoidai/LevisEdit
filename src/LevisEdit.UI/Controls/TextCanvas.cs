@@ -1,20 +1,21 @@
-﻿using Avalonia;
+﻿using System.IO.Compression;
+using System.ComponentModel;
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
+using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using LevisEdit.Document;
 using IStyle = LevisEdit.Document.IStyle;
-using Avalonia.Input.Platform;
-using Avalonia.Threading;
+using LevisEdit.UI.Base;
 using LevisEdit.UI.Controls.Dialogs;
-using Avalonia.Media.Imaging;
-using System.IO.Compression;
 using LevisEdit.UI.Mvvm;
-using System.ComponentModel;
-using Avalonia.Platform.Storage;
 
 namespace LevisEdit.UI.Controls;
 
@@ -74,8 +75,6 @@ public class TextCanvas : Control
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
         = AvaloniaProperty.Register<TextCanvas, IStyle?>(
             nameof(SelectedStyle));
-    
-    public event EventHandler<LevisDocument.TextSelectionState>? SelectionOrCaretChanged;
 
     #region RENDER_PIPELINE
     /// <summary>
@@ -542,7 +541,7 @@ public class TextCanvas : Control
                 localX = Math.Min(localX, line.WidthIncludingTrailingWhitespace);
 
                 var hit = line.GetCharacterHitFromDistance(localX);
-                var newCaretIndex = 
+                var newCaretIndex =
                     lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
                 newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Length);
                 return newCaretIndex;
@@ -1331,18 +1330,24 @@ public class TextCanvas : Control
         return new LineSpan(lineIndex, line, lineStart, textEnd, fullEnd);
     }
 
-    public LevisDocument.TextSelectionState CurrentSelectionState => 
-        new (_caretIndex, SelectionRange.start, SelectionRange.end);
-    
-    private void NotifySelectionOrCaretChanged()
+    public static readonly StyledProperty<TextSelectionState> SelectionStateProperty
+        = AvaloniaProperty.Register<TextCanvas, TextSelectionState>(nameof(SelectionState));
+
+    public TextSelectionState SelectionState
     {
-        Document.SelectionState = CurrentSelectionState;
+        get => GetValue(SelectionStateProperty);
+        set => SetValue(SelectionStateProperty, value);
+    }
+
+    private void SetSelectionState()
+    {
+        SelectionState = new(_caretIndex, SelectionRange.start, SelectionRange.end);
     }
 
     private void ChangeCaretIndex(int newCaretIndex)
     {
         _caretIndex = newCaretIndex;
-        NotifySelectionOrCaretChanged();
+        SetSelectionState();
     }
 
     /// <summary>
@@ -1380,7 +1385,7 @@ public class TextCanvas : Control
     {
         if (_caretIndex == _selectionAnchor) return;
         _selectionAnchor = _caretIndex;
-        NotifySelectionOrCaretChanged();
+        SetSelectionState();
     }
 
     /// <summary>
@@ -1434,7 +1439,7 @@ public class TextCanvas : Control
             .ToList();
         return styles.Count == 1 ? styles[0] : null;
     }
-    
+
     private Rect GetCaretBounds()
     {
         var caretSize = SelectedStyle is TextStyle selectedStyle ? selectedStyle.FontSize : 16;
@@ -1471,7 +1476,7 @@ public class TextCanvas : Control
                 var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
                 var caretBottom = currentY + line.Baseline + (caretSize * 0.1);
                 var height = Math.Max(caretBottom - caretTop, 4);
-                
+
                 return new Rect(Math.Max(0, caretX - 2), caretTop, 6, height);
             }
 

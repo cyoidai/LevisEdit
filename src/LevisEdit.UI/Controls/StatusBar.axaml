@@ -12,9 +12,7 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal">
             <Button Click="OpenDocumentDetails" Background="Transparent" CornerRadius="0">
                 <Button.Content>
-                    <TextBlock>
-                        <Run Text="{Binding #m_root.WordCount}" /><Run Text=" words" />
-                    </TextBlock>
+                    <TextBlock x:Name="m_wordCountText" />
                 </Button.Content>
             </Button>
             <Button Background="Transparent" CornerRadius="0">

@@ -51,6 +51,7 @@
                         Document="{Binding #m_root.Document}"
                         SelectedStyle="{Binding #m_root.SelectedStyle, Mode=TwoWay}"
                         FoundMatches="{Binding #m_root.FoundMatches}"
+                        SelectionState="{Binding #m_root.TextSelectionState, Mode=TwoWay}"
                     />
                 </Border>
             </LayoutTransformControl>
@@ -72,6 +73,7 @@
             x:Name="m_statusBar"
             Document="{Binding #m_root.Document}"
             Zoom="{Binding #m_root.Zoom, Mode=TwoWay}"
+            TextSelectionState="{Binding #m_root.TextSelectionState}"
         />
     </Grid>
 </UserControl>

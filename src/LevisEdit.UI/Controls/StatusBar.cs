@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using LevisEdit.Document;
+using LevisEdit.UI.Base;
 using LevisEdit.UI.Controls.Dialogs;
 
 namespace LevisEdit.UI.Controls;
@@ -17,29 +18,14 @@ public partial class StatusBar : UserControl
         InitializeComponent();
         DocumentProperty.Changed.AddClassHandler<StatusBar>(OnDocumentChanged);
         m_wordCountDebounceTimer = new System.Timers.Timer(1000);
-        m_wordCountDebounceTimer.Elapsed += (object? s, ElapsedEventArgs e) =>
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                SetWordCount();
-            });
-        };
+        m_wordCountDebounceTimer.Elapsed += OnWordCountDebounceTimerElapsed;
+        TextSelectionStateProperty.Changed.AddClassHandler<StatusBar>(OnTextSelectionStateChanged);
     }
 
-    public static readonly StyledProperty<LevisDocument?> DocumentProperty
-        = AvaloniaProperty.Register<StatusBar, LevisDocument?>(nameof(Document));
+    public static readonly StyledProperty<LevisDocument> DocumentProperty
+        = AvaloniaProperty.Register<StatusBar, LevisDocument>(nameof(Document), coerce: CoerceDocument);
     public static readonly StyledProperty<double> ZoomProperty
         = AvaloniaProperty.Register<StatusBar, double>(nameof(Zoom), 1.0);
-    public static readonly StyledProperty<int> WordCountProperty
-        = AvaloniaProperty.Register<StatusBar, int>(nameof(WordCount), 0);
-
-    private void SetWordCount()
-    {
-        if (Document is null)
-            WordCount = 0;
-        else
-            WordCount = Document.WordCount;
-    }
 
     private void OpenDocumentDetails(object? sender, RoutedEventArgs eventArgs)
     {
@@ -67,7 +53,10 @@ public partial class StatusBar : UserControl
         SetWordCount();
     }
 
-    public LevisDocument? Document
+    private static LevisDocument CoerceDocument(AvaloniaObject sender, LevisDocument? document)
+        => document ?? new LevisDocument();
+
+    public LevisDocument Document
     {
         get => GetValue(DocumentProperty);
         set => SetValue(DocumentProperty, value);
@@ -79,9 +68,38 @@ public partial class StatusBar : UserControl
         set => SetValue(ZoomProperty, value);
     }
 
-    public int WordCount
+#region WORD_COUNTER
+
+    public static readonly StyledProperty<TextSelectionState> TextSelectionStateProperty
+        = AvaloniaProperty.Register<StatusBar, TextSelectionState>(nameof(TextSelectionState));
+
+    private void SetWordCount()
     {
-        get => GetValue(WordCountProperty);
-        private set => SetValue(WordCountProperty, value);
+        int wordCount = Document.WordCount;
+        if (TextSelectionState.HasSelection)
+        {
+            int start = TextSelectionState.NormalizedStart;
+            int end = TextSelectionState.NormalizedEnd;
+            int selectedWordCount = Document.GetWordCount(start, end - start);
+            m_wordCountText.Text = $"{selectedWordCount} of {wordCount} words";
+        }
+        else
+        {
+            m_wordCountText.Text = $"{wordCount} words";
+        }
     }
+
+    private void OnWordCountDebounceTimerElapsed(object? sender, ElapsedEventArgs e)
+        => Dispatcher.UIThread.Post(SetWordCount);
+
+    private void OnTextSelectionStateChanged(StatusBar control, AvaloniaPropertyChangedEventArgs args)
+        => SetWordCount();
+
+    public TextSelectionState TextSelectionState
+    {
+        get => GetValue(TextSelectionStateProperty);
+        set => SetValue(TextSelectionStateProperty, value);
+    }
+
+#endregion WORD_COUNTER
 }

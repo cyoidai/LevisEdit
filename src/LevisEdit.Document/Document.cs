@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Text.RegularExpressions;
-using Microsoft.VisualBasic.CompilerServices;
 
 namespace LevisEdit.Document;
 
@@ -19,7 +18,6 @@ public class LevisDocument
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _nextStyleId = 0;
     private readonly PageStyle _pageStyle = new();
-    public TextSelectionState SelectionState;
 
     /// <summary>
     /// Creates a new blank temporary Levis document.
@@ -397,22 +395,11 @@ public class LevisDocument
         return _words.Search(query, matchCase);
     }
 
-    public int WordCount
+    public int WordCount => GetWordCount();
+    public int GetWordCount() => GetWordCount(0, _words.Length);
+    public int GetWordCount(int index, int length)
     {
-        get
-        {
-            if (!SelectionState.HasSelection) return GetWordCount(0, false, 0);
-            var start = SelectionState.NormalizedStart;
-            var end = SelectionState.NormalizedEnd;
-            return GetWordCount(start, true, end - start);
-        }
-    }
-
-    private int GetWordCount(int index, bool selectLength, int length)
-    {
-        var endIndex = selectLength 
-            ? Math.Clamp(index + length, index, _words.Length) 
-            : _words.Length;
+        var endIndex = Math.Clamp(index + length, index, _words.Length);
         int words = 0;
         const int bufferSize = 1024;
         while (index < endIndex)
@@ -424,13 +411,6 @@ public class LevisDocument
             index += chunkLength;
         }
         return words;
-    }
-    
-    public record struct TextSelectionState(int CaretIndex, int SelectionStart, int SelectionEnd)
-    {
-        public bool HasSelection = SelectionStart != SelectionEnd;
-        public int NormalizedStart = Math.Min(SelectionStart, SelectionEnd);
-        public int NormalizedEnd = Math.Max(SelectionStart, SelectionEnd);
     }
 
 #endregion DOCUMENT_CONTENT

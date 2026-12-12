@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Media;
 using LevisEdit.Document;
+using LevisEdit.UI.Base;
 using LevisEdit.UI.Mvvm;
 
 namespace LevisEdit.UI.Controls;
@@ -39,6 +40,8 @@ public partial class DocumentEditor : UserControl
         = AvaloniaProperty.Register<DocumentEditor, bool>(nameof(IsToolbarVisible), true);
     public static readonly StyledProperty<IBrush> PageBackgroundColorProperty
         = AvaloniaProperty.Register<DocumentEditor, IBrush>(nameof(PageBackgroundColor));
+    public static readonly StyledProperty<TextSelectionState> TextSelectionStateProperty
+        = AvaloniaProperty.Register<DocumentEditor, TextSelectionState>(nameof(TextSelectionState));
 
     public void Undo() => m_textCanvas.Undo();
     public void Redo() => m_textCanvas.Redo();
@@ -282,5 +285,11 @@ public partial class DocumentEditor : UserControl
     {
         get => GetValue(PageBackgroundColorProperty);
         private set => SetValue(PageBackgroundColorProperty, value);
+    }
+
+    public TextSelectionState TextSelectionState
+    {
+        get => GetValue(TextSelectionStateProperty);
+        set => SetValue(TextSelectionStateProperty, value);
     }
 }
