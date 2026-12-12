@@ -15,12 +15,12 @@ public interface IWord
     /// </summary>
     public IStyle? Style { get; set; }
     /// <summary>
-    /// Gets the textual length of this word. For non-textual words, we assume
-    /// a length of 1.
+    /// Gets the textual length of this word. For non-textual words, this should
+    /// be 1, with the exception of empty words which should be trimmed.
     /// </summary>
     public int Length { get; }
     /// <summary>
-    /// Equivalent to a word with <see cref="Length"/> zero.
+    /// Equivalent to a word whose <see cref="Length"/> is equal to zero.
     /// </summary>
     public bool IsEmpty { get; }
     /// <summary>

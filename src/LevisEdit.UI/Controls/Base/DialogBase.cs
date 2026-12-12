@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace LevisEdit.UI.Base;
+namespace LevisEdit.UI.Controls.Base;
 
 /// <summary>
 /// This class provides a base class for dialog windows.

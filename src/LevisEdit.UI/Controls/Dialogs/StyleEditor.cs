@@ -10,7 +10,7 @@ using Avalonia.Platform.Storage;
 using DynamicData;
 using DynamicData.Binding;
 using LevisEdit.Document;
-using LevisEdit.UI.Base;
+using LevisEdit.UI.Controls.Base;
 using IStyle = LevisEdit.Document.IStyle;
 
 namespace LevisEdit.UI.Controls.Dialogs;

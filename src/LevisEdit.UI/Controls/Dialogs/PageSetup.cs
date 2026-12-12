@@ -1,8 +1,7 @@
-using System.Drawing;
 using Avalonia;
 using Avalonia.Interactivity;
 using LevisEdit.Document;
-using LevisEdit.UI.Base;
+using LevisEdit.UI.Controls.Base;
 
 namespace LevisEdit.UI.Controls.Dialogs;
 

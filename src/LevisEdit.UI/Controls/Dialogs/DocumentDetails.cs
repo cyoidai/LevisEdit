@@ -1,6 +1,6 @@
 using Avalonia;
 using LevisEdit.Document;
-using LevisEdit.UI.Base;
+using LevisEdit.UI.Controls.Base;
 
 namespace LevisEdit.UI.Controls.Dialogs;
 

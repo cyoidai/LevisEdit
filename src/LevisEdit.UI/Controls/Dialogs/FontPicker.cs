@@ -1,13 +1,10 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using LevisEdit.UI.Base;
+using LevisEdit.UI.Controls.Base;
 
 namespace LevisEdit.UI.Controls.Dialogs;
 
