@@ -185,34 +185,39 @@ public static class SerializationTest
         }
     }
 
+    private const string ValidPageStyle =
+        """{"color":{"color":null,"invertWhenDark":false},"margin":{"top":32,"bottom":32,"left":32,"right":32}}""";
+
     private const string ValidStyle =
-        """{"$type":"text","fontSize":12,"isBold":false,"isItalic":false,"isUnderline":false,"fontFamily":"Arial","isSubscript":false,"isSuperscript":false,"isStrikethrough":false,"highlightColor":"#00FFFFFF","textColor":"#FF000000","id":0,"name":"S","isInUse":false}""";
+        """{"$type":"text","id":0,"name":"S","fontFamily":"Arial","fontSize":12,"isBold":false,"isItalic":false,"isUnderline":false,"isStrikethrough":false,"isSubscript":false,"isSuperscript":false,"textColor":{"color":"#FF000000","invertWhenDark":false},"highlightColor":{"color":null,"invertWhenDark":false}}""";
+
+    private static string DocumentJson(string styles = "", string words = "") =>
+        $$"""{"pageStyle":{{ValidPageStyle}},"styles":[{{styles}}],"words":[{{words}}]}""";
 
     private static readonly object[] InvalidDocuments =
     [
-        new object[] { "unknown word type", $$"""{"styles":[],"words":[{"type":"image","text":"x","styleId":-1}]}""" },
-        new object[] { "missing word type", $$"""{"styles":[],"words":[{"text":"x","styleId":-1}]}""" },
-        new object[] { "missing word text", $$"""{"styles":[],"words":[{"type":"text","styleId":-1}]}""" },
-        new object[] { "missing styleId", $$"""{"styles":[],"words":[{"type":"text","text":"x"}]}""" },
-        new object[] { "extra word property", $$"""{"styles":[],"words":[{"type":"text","text":"x","styleId":-1,"bogus":1}]}""" },
-        new object[] { "word text of wrong type", $$"""{"styles":[],"words":[{"type":"text","text":5,"styleId":-1}]}""" },
-        new object[] { "null word", $$"""{"styles":[],"words":[null]}""" },
-        new object[] { "unknown style reference", $$"""{"styles":[{{ValidStyle}}],"words":[{"type":"text","text":"x","styleId":7}]}""" },
-        new object[] { "negative style reference", $$"""{"styles":[],"words":[{"type":"text","text":"x","styleId":-2}]}""" },
-        new object[] { "duplicate style id", $$"""{"styles":[{{ValidStyle}},{{ValidStyle}}],"words":[]}""" },
-        new object[] { "null style", $$"""{"styles":[null],"words":[]}""" },
-        new object[] { "unknown style type", $$"""{"styles":[{"$type":"image","id":0,"name":"S"}],"words":[]}""" },
-        new object[] { "unknown style property", $$"""{"styles":[{{ValidStyle.Replace("\"isInUse\"", "\"bogus\"")}}],"words":[]}""" },
-        new object[] { "missing style name", $$"""{"styles":[{{ValidStyle.Replace(",\"name\":\"S\"", "")}}],"words":[]}""" },
-        new object[] { "null style name", $$"""{"styles":[{{ValidStyle.Replace("\"name\":\"S\"", "\"name\":null")}}],"words":[]}""" },
-        new object[] { "malformed color", $$"""{"styles":[{{ValidStyle.Replace("#FF000000", "black")}}],"words":[]}""" },
-        new object[] { "legacy object color", $$"""{"styles":[{{ValidStyle.Replace("\"#FF000000\"", "{\"r\":0,\"g\":0,\"b\":0,\"a\":255}")}}],"words":[]}""" },
-        new object[] { "missing styles", """{"words":[]}""" },
-        new object[] { "missing words", """{"styles":[]}""" },
-        new object[] { "styles not an array", """{"styles":{},"words":[]}""" },
-        new object[] { "extra root property", """{"styles":[],"words":[],"bogus":1}""" },
+        new object[] { "unknown word type", DocumentJson(words: """{"type":"video","text":"x","styleId":-1}""") },
+        new object[] { "missing word type", DocumentJson(words: """{"text":"x","styleId":-1}""") },
+        new object[] { "missing word text", DocumentJson(words: """{"type":"text","styleId":-1}""") },
+        new object[] { "missing styleId", DocumentJson(words: """{"type":"text","text":"x"}""") },
+        new object[] { "extra word property", DocumentJson(words: """{"type":"text","text":"x","styleId":-1,"bogus":1}""") },
+        new object[] { "word text of wrong type", DocumentJson(words: """{"type":"text","text":5,"styleId":-1}""") },
+        new object[] { "null word", DocumentJson(words: "null") },
+        new object[] { "unknown style reference", DocumentJson(ValidStyle, """{"type":"text","text":"x","styleId":7}""") },
+        new object[] { "negative style reference", DocumentJson(words: """{"type":"text","text":"x","styleId":-2}""") },
+        new object[] { "duplicate style id", DocumentJson($"{ValidStyle},{ValidStyle}") },
+        new object[] { "null style", DocumentJson("null") },
+        new object[] { "unknown style type", DocumentJson("""{"$type":"bogus","id":0,"name":"S"}""") },
+        new object[] { "unknown style property", DocumentJson(ValidStyle.Replace("\"name\":\"S\"", "\"name\":\"S\",\"bogus\":false")) },
+        new object[] { "missing style name", DocumentJson(ValidStyle.Replace(",\"name\":\"S\"", "")) },
+        new object[] { "null style name", DocumentJson(ValidStyle.Replace("\"name\":\"S\"", "\"name\":null")) },
+        new object[] { "malformed color", DocumentJson(ValidStyle.Replace("\"#FF000000\"", "\"black\"")) },
+        new object[] { "missing styles", $$"""{"pageStyle":{{ValidPageStyle}},"words":[]}""" },
+        new object[] { "missing words", $$"""{"pageStyle":{{ValidPageStyle}},"styles":[]}""" },
+        new object[] { "styles not an array", $$"""{"pageStyle":{{ValidPageStyle}},"styles":{},"words":[]}""" },
+        new object[] { "extra root property", $$"""{"pageStyle":{{ValidPageStyle}},"styles":[],"words":[],"bogus":1}""" },
         new object[] { "root not an object", """[]""" },
-        new object[] { "truncated file", """{"styles":[""" },
+        new object[] { "truncated file", $$"""{"pageStyle":{{ValidPageStyle}},"styles":[""" },
     ];
 
     [TestCaseSource(nameof(InvalidDocuments))]
@@ -236,7 +241,7 @@ public static class SerializationTest
         string path = TemporaryRandomFilePath() + ".json";
         try
         {
-            File.WriteAllText(path, $$"""{"styles":[{{ValidStyle}}],"words":[{"type":"text","text":"x","styleId":0}]}""");
+            File.WriteAllText(path, DocumentJson(ValidStyle, """{"type":"text","text":"x","styleId":0}"""));
             LevisDocument loaded = DocumentJsonConverter.Read(path);
             Assert.That(loaded.Words.Single().Style, Is.SameAs(loaded.Styles.Single()));
         }

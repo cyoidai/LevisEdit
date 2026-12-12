@@ -34,6 +34,8 @@ public static class DocumentJsonConverter
             json = MessagePackSerializer.ConvertToJson(File.ReadAllBytes(path));
         }
         JsonObject root = AsObject(JsonNode.Parse(json), "document root");
+        if (root.Count != 3)
+            throw new InvalidDataException("Document must have exactly the properties \"pageStyle\", \"styles\" and \"words\"");
         PageStyle pageStyle = JsonSerializer.Deserialize<PageStyle>(AsObject(GetRequired(root, "pageStyle"), "\"pageStyle\""), options)
             ?? throw new InvalidDataException("Missing or invalid page style information");
         ObservableCollection<IStyle> styles = GetJsonStyles(AsArray(GetRequired(root, "styles"), "\"styles\""), options);
@@ -137,7 +139,9 @@ public static class DocumentJsonConverter
             string type = GetRequired<string>(word, "type");
             long styleId = GetRequired<long>(word, "styleId");
 
-            if (styleId < 0 || styleId > uint.MaxValue || !styleMap.TryGetValue((uint)styleId, out IStyle? style))
+            // -1 means the word has no style
+            IStyle? style = null;
+            if (styleId != -1 && (styleId < 0 || styleId > uint.MaxValue || !styleMap.TryGetValue((uint)styleId, out style)))
                 throw new InvalidDataException($"Found a word that references an unknown style id");
 
             if (type == "text")

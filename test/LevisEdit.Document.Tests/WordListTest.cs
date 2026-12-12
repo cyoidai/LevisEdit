@@ -474,9 +474,10 @@ public static class WordListTest
     [Test]
     public static void Undo_Add()
     {
+        TextStyle style1 = new(), style2 = new();
         WordList words = new WordList()
-            .Add(new TextWord("hello"), true)
-            .Add(new TextWord("world"), true);
+            .Add(new TextWord("hello", style1), true)
+            .Add(new TextWord("world", style2), true);
 
         words.Undo();
 
@@ -495,21 +496,20 @@ public static class WordListTest
     public static void Undo_Insert()
     {
         WordList words = new WordList()
-            .Insert(0, new TextWord("lorem"), true)
-            .Insert(5, new TextWord("dolor"), true)
-            .Insert(6, new TextWord("sit"), true);
+            .Insert(0, new TextWord("lorem dolor"), true)
+            .Insert(6, new TextWord("ipsum "), true);
 
         words.Undo();
 
-        Assert.That(words.Text, Is.EqualTo("loremdolor"));
+        Assert.That(words.Text, Is.EqualTo("lorem dolor"));
         Assert.That(words.Count, Is.EqualTo(1));
-        Assert.That(words.Length, Is.EqualTo(10));
+        Assert.That(words.Length, Is.EqualTo(11));
 
         words.Undo();
 
-        Assert.That(words.Text, Is.EqualTo("lorem"));
-        Assert.That(words.Count, Is.EqualTo(1));
-        Assert.That(words.Length, Is.EqualTo(5));
+        Assert.That(words.Text, Is.Empty);
+        Assert.That(words.Count, Is.EqualTo(0));
+        Assert.That(words.Length, Is.EqualTo(0));
     }
 
     [Test]
@@ -517,12 +517,12 @@ public static class WordListTest
     {
         WordList words = new WordList()
             .Add(new TextWord("hello world"), true)
-            .Remove(5, 6, true)  // "hello"
-            .Remove(0, 5, true); // ""
+            .Remove(0, 6, true)  // "world"
+            .Remove(3, 2, true); // "wor"
 
         words.Undo();
 
-        Assert.That(words.Text, Is.EqualTo("hello"));
+        Assert.That(words.Text, Is.EqualTo("world"));
         Assert.That(words.Count, Is.EqualTo(1));
         Assert.That(words.Length, Is.EqualTo(5));
 
@@ -536,9 +536,10 @@ public static class WordListTest
     [Test]
     public static void Redo_Add()
     {
+        TextStyle style1 = new(), style2 = new();
         WordList words = new WordList()
-            .Add(new TextWord("hello"), true)
-            .Add(new TextWord("world"), true);
+            .Add(new TextWord("hello", style1), true)
+            .Add(new TextWord("world", style2), true);
 
         words.Undo();
         words.Undo();
@@ -552,7 +553,7 @@ public static class WordListTest
         words.Redo();
 
         Assert.That(words.Text, Is.EqualTo("helloworld"));
-        Assert.That(words.Count, Is.EqualTo(1));
+        Assert.That(words.Count, Is.EqualTo(2));
         Assert.That(words.Length, Is.EqualTo(10));
     }
 

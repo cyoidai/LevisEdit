@@ -46,6 +46,7 @@ public abstract class BaseStyle : ObservableObject, IStyle
         get => _id;
         set => SetProperty(ref _id, value);
     }
+    [JsonRequired]
     public string Name
     {
         get => _name;
