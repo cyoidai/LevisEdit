@@ -616,9 +616,9 @@ public class TextCanvas : Control
                               newCaretSpan.Line.NewLineLength == 0 &&
                               newCaretIndex == newCaretSpan.TextEnd;
         var caretChanged = _caretIndex != newCaretIndex || _preferEndOfLine != preferEndOfLine;
-        ChangeCaretIndex(newCaretIndex);
         _preferEndOfLine = preferEndOfLine;
         _selectionAnchor = newCaretIndex;
+        ChangeCaretIndex(newCaretIndex);
         _cursorX = null;
         if (caretChanged || hadSelection) UpdateSelectedStyleFromSelection();
         e.Pointer.Capture(this);
@@ -763,10 +763,11 @@ public class TextCanvas : Control
     /// Bundles common actions into one method
     /// </summary>
     /// <param name="e">Key down event</param>
-    private void Handled(KeyEventArgs e)
+    /// <param name="keepSelection">Whether to keep or remove selection</param>
+    private void Handled(KeyEventArgs e, bool keepSelection = false)
     {
         e.Handled = true;
-        if(e.KeyModifiers != KeyModifiers.Shift && e is not { Key: Key.A, KeyModifiers: KeyModifiers.Control }) ClearSelection();
+        if(!keepSelection) ClearSelection();
         UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
         InvalidateVisual();
@@ -779,16 +780,22 @@ public class TextCanvas : Control
     /// <param name="e">Key down event</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        switch (e.Key, e.KeyModifiers)
+        var cmd = this.GetPlatformSettings()?.HotkeyConfiguration.CommandModifiers
+                  ?? (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
+        var modifiers = e.KeyModifiers;
+        if (cmd != KeyModifiers.Control)
+        {
+            var hasCmd = modifiers.HasFlag(cmd);
+            modifiers &= ~cmd & KeyModifiers.Control;
+            if(hasCmd) modifiers |= KeyModifiers.Control;
+        }
+        switch (e.Key, modifiers)
         {
             case (Key.Z, KeyModifiers.Control):
                 Undo();
                 Handled(e);
                 break;
             case (Key.Z, KeyModifiers.Control | KeyModifiers.Shift):
-                Redo();
-                Handled(e);
-                break;
             case (Key.Y, KeyModifiers.Control):
                 Redo();
                 Handled(e);
@@ -809,45 +816,45 @@ public class TextCanvas : Control
             case (Key.A, KeyModifiers.Control):
                 SelectAll();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.Home, KeyModifiers.Shift):
                 OnHome();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.End, KeyModifiers.Shift):
                 OnEnd();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.PageUp, KeyModifiers.Shift):
                 OnPageUp();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.PageDown, KeyModifiers.Shift):
                 OnPageDown();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.Left, KeyModifiers.Shift):
                 MoveLeft();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.Right, KeyModifiers.Shift):
                 MoveRight();
                 _cursorX = null;
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.Up, KeyModifiers.Shift):
                 OnCursorMoveVertical(-1);
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.Down, KeyModifiers.Shift):
                 OnCursorMoveVertical(1);
-                Handled(e);
+                Handled(e, true);
                 break;
             case (Key.Left, _):
                 MoveLeft();
@@ -1329,9 +1336,7 @@ public class TextCanvas : Control
     
     private void NotifySelectionOrCaretChanged()
     {
-        Document.SelectionState = HasSelection 
-            ? new LevisDocument.TextSelectionState(_caretIndex, _caretIndex, _selectionAnchor) 
-            : CurrentSelectionState;
+        Document.SelectionState = CurrentSelectionState;
     }
 
     private void ChangeCaretIndex(int newCaretIndex)
@@ -1373,6 +1378,7 @@ public class TextCanvas : Control
     /// </summary>
     private void ClearSelection()
     {
+        if (_caretIndex == _selectionAnchor) return;
         _selectionAnchor = _caretIndex;
         NotifySelectionOrCaretChanged();
     }
