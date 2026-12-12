@@ -175,7 +175,6 @@ public sealed class ImageTextRun : DrawableTextRun
 {
     private readonly IImage _image;
     private readonly Rect _imageRect;
-    private readonly double _outlinePad;
 
     public ImageTextRun(IImage image, Size size, TextRunProperties properties, ImageStyle style, int length = 1)
     {
@@ -183,10 +182,10 @@ public sealed class ImageTextRun : DrawableTextRun
         Style =  style;
         Properties = properties;
         Length = length;
-        _outlinePad = Style.OutlineWidth > 0 ?  Style.OutlineWidth : 0.0;
-        var padTwice = _outlinePad * 2.0;
+        var outlinePad = Style.OutlineWidth > 0 ?  Style.OutlineWidth : 0.0;
+        var padTwice = outlinePad * 2.0;
         Size = new Size(size.Width + padTwice, size.Height + padTwice);
-        _imageRect = new Rect(_outlinePad, _outlinePad, size.Width, size.Height);
+        _imageRect = new Rect(outlinePad, outlinePad, size.Width, size.Height);
     }
 
     public override int Length { get; }

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Text.RegularExpressions;
+using Microsoft.VisualBasic.CompilerServices;
 
 namespace LevisEdit.Document;
 
@@ -18,6 +19,7 @@ public class LevisDocument
     private readonly Dictionary<uint, IStyle> _styleMap = new();
     private uint _nextStyleId = 0;
     private readonly PageStyle _pageStyle = new();
+    public TextSelectionState SelectionState;
 
     /// <summary>
     /// Creates a new blank temporary Levis document.
@@ -399,18 +401,36 @@ public class LevisDocument
     {
         get
         {
-            int words = 0;
-            int index = 0;
-            const int BUFFER_SIZE = 1024;
-            while (index < _words.Length)
-            {
-                foreach (IWord word in _words.Slice(index, BUFFER_SIZE))
-                    if (word is TextWord textWord)
-                        words += Regex.Matches(textWord.Text, @"\b\w+\b").Count;
-                index += Math.Min(BUFFER_SIZE, _words.Length);
-            }
-            return words;
+            if (!SelectionState.HasSelection) return GetWordCount(0, false, 0);
+            var start = SelectionState.NormalizedStart;
+            var end = SelectionState.NormalizedEnd;
+            return GetWordCount(start, true, end - start);
         }
+    }
+
+    private int GetWordCount(int index, bool selectLength, int length)
+    {
+        var endIndex = selectLength 
+            ? Math.Clamp(index + length, index, _words.Length) 
+            : _words.Length;
+        int words = 0;
+        const int bufferSize = 1024;
+        while (index < endIndex)
+        {
+            var chunkLength = Math.Min(bufferSize, endIndex - index);
+            foreach (IWord word in _words.Slice(index, chunkLength))
+                if (word is TextWord textWord)
+                    words += Regex.Matches(textWord.Text, @"\b\w+\b").Count;
+            index += chunkLength;
+        }
+        return words;
+    }
+    
+    public record struct TextSelectionState(int CaretIndex, int SelectionStart, int SelectionEnd)
+    {
+        public bool HasSelection = SelectionStart != SelectionEnd;
+        public int NormalizedStart = Math.Min(SelectionStart, SelectionEnd);
+        public int NormalizedEnd = Math.Max(SelectionStart, SelectionEnd);
     }
 
 #endregion DOCUMENT_CONTENT

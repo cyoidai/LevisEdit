@@ -74,6 +74,8 @@ public class TextCanvas : Control
     public static readonly StyledProperty<IStyle?> SelectedStyleProperty
         = AvaloniaProperty.Register<TextCanvas, IStyle?>(
             nameof(SelectedStyle));
+    
+    public event EventHandler<LevisDocument.TextSelectionState>? SelectionOrCaretChanged;
 
     #region RENDER_PIPELINE
     /// <summary>
@@ -407,7 +409,7 @@ public class TextCanvas : Control
     {
         if (e.PropertyName != nameof(FindMatchState.CurrentIndex)) return;
         var span =  FoundMatches.Spans[FoundMatches.CurrentIndex];
-        _caretIndex = Math.Clamp(span.EndIndex, 0, Document.Length);
+        ChangeCaretIndex(Math.Clamp(span.EndIndex, 0, Document.Length));
         ClearSelection();
         InvalidateVisual();
         BringCaretIntoView();
@@ -540,7 +542,8 @@ public class TextCanvas : Control
                 localX = Math.Min(localX, line.WidthIncludingTrailingWhitespace);
 
                 var hit = line.GetCharacterHitFromDistance(localX);
-                var newCaretIndex = lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
+                var newCaretIndex = 
+                    lineStartTextIndex + (hit.FirstCharacterIndex - lineStartTextIndex) + hit.TrailingLength;
                 newCaretIndex = Math.Clamp(newCaretIndex, 0, Document.Length);
                 return newCaretIndex;
             }
@@ -613,7 +616,7 @@ public class TextCanvas : Control
                               newCaretSpan.Line.NewLineLength == 0 &&
                               newCaretIndex == newCaretSpan.TextEnd;
         var caretChanged = _caretIndex != newCaretIndex || _preferEndOfLine != preferEndOfLine;
-        _caretIndex = newCaretIndex;
+        ChangeCaretIndex(newCaretIndex);
         _preferEndOfLine = preferEndOfLine;
         _selectionAnchor = newCaretIndex;
         _cursorX = null;
@@ -645,7 +648,7 @@ public class TextCanvas : Control
         if (!point.Properties.IsLeftButtonPressed) return;
         var hitIndex = HitTestDocumentIndex(point.Position);
         if (_caretIndex == hitIndex) return;
-        _caretIndex = hitIndex;
+        ChangeCaretIndex(hitIndex);
         _cursorX = null;
         UpdateSelectedStyleFromSelection();
         ResetCaretBlink();
@@ -697,7 +700,7 @@ public class TextCanvas : Control
             {
                 var (start, end) = SelectionRange;
                 Document.Replace(start, end - start, new TextWord(text, (TextStyle?)style));
-                _caretIndex = start;
+                ChangeCaretIndex(start);
             }
             else
             {
@@ -715,7 +718,7 @@ public class TextCanvas : Control
         }
 
         _dirtySpacing = true;
-        _caretIndex += text.Length;
+        ChangeCaretIndex(_caretIndex + text.Length);
         _preferEndOfLine = false;
         _cursorX = null;
         ClearSelection();
@@ -743,7 +746,7 @@ public class TextCanvas : Control
         }
 
         _dirtySpacing = true;
-        _caretIndex += length;
+        ChangeCaretIndex(_caretIndex + length);
         _preferEndOfLine = false;
         _cursorX = null;
         ClearSelection();
@@ -911,12 +914,12 @@ public class TextCanvas : Control
         {
             var (start, end) = SelectionRange;
             Document.Remove(start, end - start);
-            _caretIndex = start;
+            ChangeCaretIndex(start);
         }
         else if (_caretIndex > 0)
         {
             Document.Remove(_caretIndex - 1);
-            --_caretIndex;
+            ChangeCaretIndex(_caretIndex - 1);
         }
         _dirtySpacing = true;
         _preferEndOfLine = false;
@@ -928,7 +931,7 @@ public class TextCanvas : Control
         {
             var (start, end) = SelectionRange;
             Document.Remove(start, end - start);
-            _caretIndex = start;
+            ChangeCaretIndex(start);
         }
         else if (_caretIndex < Document.Length)
         {
@@ -959,7 +962,7 @@ public class TextCanvas : Control
 
         if (_caretIndex < Document.Length)
         {
-            _caretIndex++;
+            ChangeCaretIndex(_caretIndex + 1);
 
             if (TryGetLineForIndex(_caretIndex - 1, false, out var prevSpan))
             {
@@ -999,7 +1002,7 @@ public class TextCanvas : Control
 
         if (_caretIndex > 0)
         {
-            _caretIndex--;
+            ChangeCaretIndex(_caretIndex - 1);
             _preferEndOfLine = false;
         }
     }
@@ -1021,7 +1024,7 @@ public class TextCanvas : Control
         var targetHit = targetLine.GetCharacterHitFromDistance(_cursorX.Value);
         var newCaretIndex = targetHit.FirstCharacterIndex + targetHit.TrailingLength;
         var maxLineIndex = targetLine.FirstTextSourceIndex + targetLine.Length;
-        _caretIndex = Math.Clamp(newCaretIndex, targetSpan.Start, maxLineIndex);
+        ChangeCaretIndex(Math.Clamp(newCaretIndex, targetSpan.Start, maxLineIndex));
         var isLastTargetLine = targetLineIndex == _formattedLines.Count - 1;
         var isEmptyTargetLine = targetLine.Length == 0 || targetSpan.Start == maxLineIndex;
         _preferEndOfLine = !isLastTargetLine &&
@@ -1038,7 +1041,7 @@ public class TextCanvas : Control
         if (!TryGetLineForIndex(_caretIndex, _preferEndOfLine, out var span))
             return;
 
-        _caretIndex = span.Start;
+        ChangeCaretIndex(span.Start);
         _preferEndOfLine = false;
     }
 
@@ -1052,7 +1055,7 @@ public class TextCanvas : Control
 
         var isLastLine = span.Index == _formattedLines.Count - 1;
 
-        _caretIndex = span.TextEnd;
+        ChangeCaretIndex(span.TextEnd);
         _preferEndOfLine = !isLastLine && !IsBlankLine(span.Line) && span.Line.NewLineLength == 0;
     }
 
@@ -1063,7 +1066,7 @@ public class TextCanvas : Control
         var currentLineIndex = GetCurrentLineIndex();
         if (currentLineIndex == _formattedLines.Count - 1)
         {
-            _caretIndex = Document.Length;
+            ChangeCaretIndex(Document.Length);
             return;
         }
         var targetLineIndex = _formattedLines.Count - 1;
@@ -1079,7 +1082,7 @@ public class TextCanvas : Control
                 break;
             }
         }
-        _caretIndex = GetIndexInLine(targetLineIndex, 0);
+        ChangeCaretIndex(GetIndexInLine(targetLineIndex, 0));
     }
 
     private void OnPageUp()
@@ -1089,7 +1092,7 @@ public class TextCanvas : Control
         var currentLineIndex = GetCurrentLineIndex();
         if (currentLineIndex == 0)
         {
-            _caretIndex = 0;
+            ChangeCaretIndex(0);
             return;
         }
         var targetLineIndex = 0;
@@ -1105,7 +1108,7 @@ public class TextCanvas : Control
                 break;
             }
         }
-        _caretIndex = GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1);
+        ChangeCaretIndex(GetIndexInLine(targetLineIndex, _formattedLines[targetLineIndex].Length - 1));
     }
 
     public void Cut()
@@ -1161,7 +1164,6 @@ public class TextCanvas : Control
         if (bitmap is not null)
         {
             PasteBitmap(bitmap);
-            return;
         }
     }
 
@@ -1216,7 +1218,7 @@ public class TextCanvas : Control
     private void UndoRedoCursorReset(IWordListEvent lastEvent, EditAction action)
     {
         var targetIndex = lastEvent.Index + lastEvent.GetCaretOffset(action);
-        _caretIndex = Math.Clamp(targetIndex, 0, Document.Length);
+        ChangeCaretIndex(Math.Clamp(targetIndex, 0, Document.Length));
         ClearSelection();
         UpdateSelectedStyleFromSelection();
     }
@@ -1240,7 +1242,7 @@ public class TextCanvas : Control
     public void SelectAll()
     {
         _selectionAnchor = 0;
-        _caretIndex = Document.Length;
+        ChangeCaretIndex(Document.Length);
         _preferEndOfLine = false;
     }
     #endregion USER_INPUT_HANDLERS
@@ -1322,6 +1324,22 @@ public class TextCanvas : Control
         return new LineSpan(lineIndex, line, lineStart, textEnd, fullEnd);
     }
 
+    public LevisDocument.TextSelectionState CurrentSelectionState => 
+        new (_caretIndex, SelectionRange.start, SelectionRange.end);
+    
+    private void NotifySelectionOrCaretChanged()
+    {
+        Document.SelectionState = HasSelection 
+            ? new LevisDocument.TextSelectionState(_caretIndex, _caretIndex, _selectionAnchor) 
+            : CurrentSelectionState;
+    }
+
+    private void ChangeCaretIndex(int newCaretIndex)
+    {
+        _caretIndex = newCaretIndex;
+        NotifySelectionOrCaretChanged();
+    }
+
     /// <summary>
     /// Gets the overall index of a given character position in a line
     /// </summary>
@@ -1356,6 +1374,7 @@ public class TextCanvas : Control
     private void ClearSelection()
     {
         _selectionAnchor = _caretIndex;
+        NotifySelectionOrCaretChanged();
     }
 
     /// <summary>
@@ -1446,8 +1465,7 @@ public class TextCanvas : Control
                 var caretTop = currentY + (line.Baseline - caretSize) + (caretSize * 0.2);
                 var caretBottom = currentY + line.Baseline + (caretSize * 0.1);
                 var height = Math.Max(caretBottom - caretTop, 4);
-
-                // Slight horizontal pad keeps the caret from touching the viewport edge
+                
                 return new Rect(Math.Max(0, caretX - 2), caretTop, 6, height);
             }
 
